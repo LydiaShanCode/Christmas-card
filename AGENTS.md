@@ -1,0 +1,21 @@
+# Agent rules
+
+Rules for any coding agent working in this repository.
+
+## Deploying
+
+When I say "deploy", "push to main", "save", "ship it" or anything like that, I want the whole loop, without further questions:
+**commit → push → deploy → send me the link so I can preview it.**
+Push to the branch I named (or to `main` if I said "push to main"), let Vercel deploy it, and finish by giving me the live preview URL.
+
+Deploy to **Vercel** using the Vercel CLI's browser sign-in. Never ask for, create or use an API token, and never paste credentials into chat.
+
+1. Sign in: run `npx -y vercel@latest login` in the background and send me the `https://vercel.com/oauth/device?user_code=…` link it prints. Wait for "Logged in". If the code expires, start a new login and send the new link. In a cloud session the sign-in doesn't persist, so sign in again each session.
+2. The session's network must allow `vercel.com` and `api.vercel.com`. If either is blocked, ask me to allow it in the environment.
+3. First deploy of a repo: `npx vercel link --yes --project <repo-name>`. This creates the project and connects GitHub, so later pushes deploy automatically (`main` is production, other branches get previews).
+4. Deploy: `npx vercel deploy --prod --yes`.
+5. Reply with the live site URL, including the page path (e.g. `https://<project>.vercel.app/some-page/`), not the Vercel dashboard or deployment-inspector link. For a branch push, the preview URL is in the "Vercel Preview Comments" check run on the commit.
+
+## General
+
+- Don't put specific AI model names in code, comments, docs or rule files.
