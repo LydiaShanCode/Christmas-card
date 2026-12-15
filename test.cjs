@@ -1,0 +1,44 @@
+const { chromium } = require("playwright");
+(async () => {
+  const b = await chromium.launch(),
+    p = await b.newPage({ viewport: { width: 1360, height: 850 } });
+  p.on("pageerror", console.error);
+  await p.goto("http://localhost:5187");
+  await p.waitForTimeout(1300);
+  await p.screenshot({ path: "/tmp/studio.jpg" });
+  await p.setViewportSize({ width: 390, height: 844 });
+  await p.screenshot({ path: "/tmp/mobile.jpg" });
+  await flow(p, b);
+  await b.close();
+})();
+async function flow(p, b) {
+  p.setDefaultTimeout(3500);
+  await p.setViewportSize({ width: 1360, height: 850 });
+  await p.click("text=Inside");
+  await p.click("[title=Draw]");
+  await p.mouse.move(500, 400);
+  await p.mouse.down();
+  await p.mouse.move(700, 500, { steps: 8 });
+  await p.mouse.up();
+  await p.click("[title=Undo]");
+  await p.click("[title=Redo]");
+  await p.click("text=Metal");
+  await p.reload();
+  await p.click("text=Inside");
+  console.log(
+    await p.evaluate(
+      () => JSON.parse(localStorage.imprint).pages[1][0].pts.length,
+    ),
+  );
+  await p.click("[aria-label=Share]");
+  await p.fill("[placeholder=Recipient]", "Sam");
+  await p.click("text=Copy card link");
+  let url = await p.inputValue("[readonly]"),
+    q = await b.newPage();
+  q.setDefaultTimeout(4000);
+  await q.goto(url);
+  console.log(await q.innerText(".envelope"));
+  for (let i = 0; i < 3; i++) await q.click(".envelope button");
+  await q.click("text=Inside");
+  console.log("opened");
+}

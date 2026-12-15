@@ -1,0 +1,1388 @@
+import React, { useState as use, useEffect, useRef } from "react";
+import { createRoot } from "react-dom/client";
+import { Button, IconButton } from "./base";
+import * as I from "lucide-react";
+import "@fontsource/great-vibes/latin.css";
+import "@fontsource/pinyon-script/latin.css";
+import "@fontsource/caveat/latin.css";
+import { strToU8, strFromU8, zlibSync, unzlibSync } from "fflate";
+import {
+  mask,
+  clearMasks,
+  stagReady,
+  materials,
+  colors,
+  fonts,
+  shapes,
+  render,
+  surface,
+  hit,
+  W,
+  H,
+} from "./render";
+import "@fontsource/mrs-saint-delafield/latin.css";
+import "@fontsource/ms-madi/latin.css";
+import stampUrl from "./stag.png";
+import "./style.css";
+const shades = [
+  ["Bordeaux", "Midnight", "Evergreen", "Ivory"],
+  ["White", "Warm Ivory", "Cream", "Blush"],
+  ["Brushed steel", "Silver", "Champagne", "Rose gold", "Gunmetal"],
+  ["Forest", "Cranberry", "Cream", "Powder blue", "Pink"],
+  ["Frost", "Ice blue"],
+  ["Opal"],
+  ["Ivory", "Natural", "Sage", "Dusty blue", "Burgundy"],
+  ["Fog", "Carmine", "Ecru", "Fir"],
+];
+const red = "#921518",
+  base = {
+    s: 1,
+    x: 750,
+    y: 480,
+    rot: 0,
+    color: red,
+    finish: "Embroidery",
+    depth: 3,
+    stitch: 6,
+    style: "Satin",
+  },
+  type = {
+    font: "Correspondence",
+    size: 109,
+    align: "center",
+    spacing: 0,
+    line: 1.2,
+    curve: 0,
+  };
+const initial = {
+  name: "Untitled card",
+  m: 6,
+  palette: colors.map((a) => a[0]),
+  format: "Folded",
+  pop: "Tree",
+  to: "",
+  from: "",
+  address: "",
+  env: "#eee1ca",
+  wax: red,
+  stamp: "Stag",
+  pages: [
+    [
+      {
+        ...base,
+        kind: "Stag",
+        autoInk: true,
+        y: 379,
+        x: 742,
+        finish: "Ink",
+        depth: 1,
+      },
+      {
+        ...base,
+        ...type,
+        text: "Merry Christmas",
+        autoInk: true,
+        y: 748,
+        rot: -3,
+        depth: 1,
+        stitch: 4,
+      },
+    ],
+    [],
+    [],
+  ],
+};
+let recipient = location.hash.startsWith("#card="),
+  start = initial;
+try {
+  start = recipient
+    ? JSON.parse(
+        strFromU8(
+          unzlibSync(
+            Uint8Array.from(atob(location.hash.slice(6)), (a) =>
+              a.charCodeAt(0),
+            ),
+          ),
+        ),
+      )
+    : JSON.parse(localStorage.imprint);
+} catch {
+  if (recipient) alert("Incomplete card link");
+  recipient = false;
+}
+// Only retire the untouched starter. Never replace an edited card or a recipient link.
+if (!recipient && start !== initial) {
+  const legacy = {
+    ...initial,
+    stamp: "Star",
+    wax: "#981527",
+    palette: [
+      "#75182a",
+      "#faf1dc",
+      "#c2c4c5",
+      "#254e3d",
+      "#ede8dc",
+      "#f0e6db",
+      "#f6edd8",
+      "#a4b7cf",
+    ],
+    pages: [
+      [
+        { ...base, kind: "Border", color: "#bf995e", finish: "Ink" },
+        { ...base, kind: "Stars", color: "#ba8737", finish: "Foil" },
+        { ...base, color: "#981527", kind: "Bow", s: 1.22, y: 248 },
+        {
+          ...base,
+          ...type,
+          color: "#981527",
+          font: "Elegant cursive",
+          size: 198,
+          text: "Merry Christmas",
+          y: 582,
+        },
+      ],
+      [],
+      [],
+    ],
+  };
+  if (JSON.stringify(start) === JSON.stringify(legacy)) start = initial;
+}
+const name = (o) => o.text ?? o.kind ?? o.pen;
+let audio;
+function play(mode = "click") {
+  try {
+    audio ??= new AudioContext();
+    audio.resume();
+    let dur = mode === "paper" ? 0.45 : mode === "pen" ? 0.1 : 0.07,
+      b = audio.createBuffer(1, audio.sampleRate * dur, audio.sampleRate),
+      a = b.getChannelData(0);
+    for (let i = 0; i < a.length; i++)
+      a[i] =
+        (Math.random() - 0.5) *
+        Math.exp((-4 * i) / a.length) *
+        (mode === "pen" ? 0.06 : 0.27);
+    let source = audio.createBufferSource(),
+      filter = audio.createBiquadFilter();
+    filter.frequency.value =
+      mode === "click" ? 1350 : mode === "pen" ? 3200 : 750;
+    source.buffer = b;
+    source.connect(filter).connect(audio.destination);
+    source.start();
+  } catch {}
+}
+function Icon({ title, icon: C, active, onClick, disabled }) {
+  return (
+    <IconButton
+      title={title}
+      label={title}
+      disabled={disabled}
+      className={active ? "active" : ""}
+      onClick={onClick}
+    >
+      <C />
+    </IconButton>
+  );
+}
+function Sample({ m, color }) {
+  return (
+    <canvas
+      width="180"
+      height="140"
+      ref={(e) =>
+        e?.getContext("2d").drawImage(surface(m, color, 180, 140), 0, 0)
+      }
+    />
+  );
+}
+function App() {
+  let [doc, set] = use(start),
+    [side, page] = use(0),
+    [sel, select] = use(-1),
+    [tool, choose] = use("Select"),
+    [panel, show] = use(""),
+    [pen, settings] = use({
+      ...base,
+      pen: "Fountain",
+      width: 9,
+      smooth: 35,
+      angle: 45,
+      finish: "Ink",
+    }),
+    [zoom, Z] = use(1),
+    [pan, P] = use([0, 0]),
+    [light, L] = use(0),
+    [tilt, T] = use([0, 0]),
+    [sound, S] = use(true),
+    [preview, V] = use(recipient),
+    [open, O] = use(0),
+    [stage, E] = use(recipient ? 1 : 0),
+    [link, U] = use(""),
+    [msg, M] = use(""),
+    [saved, A] = use(true),
+    [ready, R] = use(false),
+    [guide, G] = use([]),
+    [hide, B] = use(false);
+  let cv = useRef(),
+    history = useRef([]).current,
+    future = useRef([]).current,
+    drag = useRef(),
+    touch = useRef(new Map()).current,
+    frame = useRef(),
+    lamp = useRef(0);
+  let { m, palette, pages } = doc,
+    list = pages[side],
+    obj = list[sel],
+    target = obj || pen;
+  const fx = (mode) => sound && play(mode);
+  function record() {
+    history.push(doc);
+    if (history.length > 60) history.shift();
+    future.length = 0;
+    U("");
+  }
+  function change(p, save = true) {
+    if (save) record();
+    set({ ...doc, ...p });
+  }
+  function layers(l, save = true) {
+    change({ pages: pages.map((a, i) => (i === side ? l : a)) }, save);
+  }
+  function edit(p) {
+    if (obj && p.color) p.autoInk = false;
+    if (!obj) settings({ ...pen, ...p });
+    else if (!obj.lock)
+      layers(list.map((a, i) => (i === sel ? { ...a, ...p } : a)));
+  }
+  function reset(t = "Select", p = "") {
+    choose(t);
+    show(p);
+    select(-1);
+    G([]);
+  }
+  function go(i) {
+    page(i);
+    reset();
+    Z(1);
+    P([0, 0]);
+    T([0, 0]);
+  }
+  function undo(a, b) {
+    if (a.length) {
+      b.push(doc);
+      set(a.pop());
+      reset();
+      U("");
+    }
+  }
+  function remove(i) {
+    if (list[i] && !list[i].lock) {
+      layers(list.filter((_, j) => j !== i));
+      select(-1);
+      if (tool === "Select") show("");
+    }
+  }
+  function add(o) {
+    layers([...list, o]);
+    select(list.length);
+    choose("Select");
+    show("Edit");
+  }
+  function replay() {
+    cancelAnimationFrame(frame.current);
+    let t = performance.now();
+    function tick() {
+      let p = Math.min(1, (performance.now() - t) / 3000);
+      render(cv.current, doc, side, light, p);
+      if (p < 1) frame.current = requestAnimationFrame(tick);
+    }
+    tick();
+  }
+  useEffect(() => {
+    Promise.allSettled([
+      stagReady,
+      ...Object.values(fonts).map((f) =>
+        document.fonts.load('100px "' + f + '"'),
+      ),
+    ]).finally(() => {
+      clearMasks();
+      R(true);
+    });
+  }, []);
+  useEffect(() => {
+    if (!recipient)
+      try {
+        localStorage.imprint = JSON.stringify(doc);
+        A(true);
+      } catch {
+        A(false);
+      }
+  }, [doc]);
+  useEffect(() => {
+    cancelAnimationFrame(frame.current);
+    frame.current = requestAnimationFrame(() =>
+      render(cv.current, doc, side, light),
+    );
+    return () => cancelAnimationFrame(frame.current);
+  }, [doc, side, ready, light]);
+  function exit() {
+    E(0);
+    V(false);
+    B(false);
+    O(0);
+    go(0);
+  }
+  useEffect(() => {
+    function key(e) {
+      if (e.key === "Escape") {
+        if (preview && !recipient) exit();
+        else {
+          B(false);
+          reset();
+        }
+      }
+      if (preview || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        e.shiftKey ? undo(future, history) : undo(history, future);
+      }
+      if (["Delete", "Backspace"].includes(e.key)) remove(sel);
+    }
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  });
+  function point(e) {
+    let r = cv.current.getBoundingClientRect();
+    return [
+      Math.round(((e.clientX - r.left) * W) / r.width),
+      Math.round(((e.clientY - r.top) * H) / r.height),
+      e.pointerType === "pen"
+        ? +Math.max(0.12, e.pressure * 1.7).toFixed(2)
+        : 1,
+    ];
+  }
+  function pick(x, y) {
+    return list.findLastIndex((o) => !o.lock && hit(o, x, y));
+  }
+  function down(e) {
+    if (e.pointerType === "touch" && drag.current?.stylus) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    touch.set(e.pointerId, e);
+    if (touch.size === 2) {
+      let [a, b] = [...touch.values()];
+      if (drag.current?.drawing) set(drag.current.before);
+      drag.current = {
+        pinch: true,
+        zoom,
+        pan,
+        x: a.clientX + b.clientX,
+        y: a.clientY + b.clientY,
+        d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY),
+      };
+      return;
+    }
+    let [x, y, r] = point(e),
+      d = (drag.current = {
+        x,
+        y,
+        cx: e.clientX,
+        cy: e.clientY,
+        pan,
+        tilt,
+        open,
+        stylus: e.pointerType === "pen",
+      });
+    if (preview || tool === "Pan") return;
+    if (tool === "Draw") {
+      show("");
+      fx("pen");
+      record();
+      d.before = doc;
+      d.drawing = { ...pen, x, y, pts: [[0, 0, r]] };
+      layers([...list, d.drawing], false);
+      return;
+    }
+    let i = pick(x, y);
+    if (tool === "Erase") {
+      remove(i);
+      return;
+    }
+    if (tool === "Text" && list[i]?.text == null) {
+      add({
+        ...base,
+        ...type,
+        x,
+        y,
+        size: 96,
+        text: "Your text",
+        color: pen.color,
+        finish: pen.finish,
+      });
+      return;
+    }
+    if (i >= 0) {
+      select(i);
+      choose("Select");
+      show("Edit");
+      d.i = i;
+      d.list = list;
+    } else reset();
+  }
+  function move(e) {
+    let d = drag.current;
+    if (!d) {
+      if (
+        preview &&
+        e.pointerType === "mouse" &&
+        e.timeStamp - lamp.current > 90
+      ) {
+        lamp.current = e.timeStamp;
+        L(e.clientX / innerWidth - 0.5);
+      }
+      if (preview && e.pointerType === "mouse")
+        T([
+          (e.clientX / innerWidth - 0.5) * 13,
+          (0.5 - e.clientY / innerHeight) * 13,
+        ]);
+      return;
+    }
+    if (!touch.has(e.pointerId)) return;
+    touch.set(e.pointerId, e);
+    if (d.pinch) {
+      if (touch.size === 2) {
+        let [a, b] = [...touch.values()];
+        Z(
+          Math.max(
+            0.5,
+            Math.min(
+              4,
+              (d.zoom *
+                Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)) /
+                d.d,
+            ),
+          ),
+        );
+        P([
+          d.pan[0] + (a.clientX + b.clientX - d.x) / 2,
+          d.pan[1] + (a.clientY + b.clientY - d.y) / 2,
+        ]);
+      }
+      return;
+    }
+    let dx = e.clientX - d.cx,
+      dy = e.clientY - d.cy;
+    if (preview) {
+      if (doc.format !== "Flat" && Math.abs(dx) > Math.abs(dy))
+        fold(d.open - dx / 3);
+      else T([d.tilt[0] + dx / 4, d.tilt[1] - dy / 4]);
+      return;
+    }
+    if (tool === "Pan") {
+      P([d.pan[0] + dx, d.pan[1] + dy]);
+      return;
+    }
+    let [x, y, r] = point(e);
+    if (tool === "Erase") {
+      remove(pick(x, y));
+      return;
+    }
+    if (d.drawing) {
+      let o = d.drawing,
+        p = o.pts.at(-1),
+        k = 1 - o.smooth / 120;
+      d.drawing = {
+        ...o,
+        pts: [
+          ...o.pts,
+          [
+            Math.round(p[0] + (x - d.x - p[0]) * k),
+            Math.round(p[1] + (y - d.y - p[1]) * k),
+            r,
+          ],
+        ],
+      };
+      layers([...d.before.pages[side], d.drawing], false);
+      if (e.timeStamp - (d.last || 0) > 85) {
+        fx("pen");
+        d.last = e.timeStamp;
+      }
+    }
+    if (d.i != null) {
+      if (!d.moved) record();
+      d.moved = true;
+      let a = d.list[d.i],
+        X = a.x + x - d.x,
+        Y = a.y + y - d.y,
+        g = [];
+      if (Math.abs(X - 750) < 10) {
+        X = 750;
+        g.push("x");
+      }
+      if (Math.abs(Y - 480) < 10) {
+        Y = 480;
+        g.push("y");
+      }
+      G(g);
+      layers(
+        d.list.map((o, i) =>
+          i === d.i || (a.group && a.group === o.group && !o.lock)
+            ? { ...o, x: o.x + X - a.x, y: o.y + Y - a.y }
+            : o,
+        ),
+        false,
+      );
+    }
+  }
+  function up(e) {
+    touch.delete(e.pointerId);
+    if (!touch.size) drag.current = null;
+    G([]);
+  }
+  function fold(v) {
+    v = Math.min(100, Math.max(0, v));
+    O(v);
+    page(v > 0 ? 1 : 0);
+  }
+  function share() {
+    let data = zlibSync(strToU8(JSON.stringify(doc))),
+      s = "";
+    for (let b of data) s += String.fromCharCode(b);
+    let url = location.href.split("#")[0] + "#card=" + btoa(s);
+    U(url);
+    navigator.clipboard
+      ?.writeText(url)
+      .then(() => M("Copied"))
+      .catch(() => M("Select the link to copy"));
+  }
+  const range = (label, value, min, max, fn, step = 1) => (
+    <label>
+      {label}
+      <input
+        aria-label={label}
+        type="range"
+        {...{ min, max, step, value }}
+        onChange={(e) => fn(+e.target.value)}
+      />
+    </label>
+  );
+  const options = (label, value, values, fn) => (
+    <label>
+      {label}
+      <select value={value} onChange={(e) => fn(e.target.value)}>
+        {values.map((x) => (
+          <option key={x}>{x}</option>
+        ))}
+      </select>
+    </label>
+  );
+  const tint = (label, value, fn) => (
+    <label>
+      {label}
+      <input type="color" value={value} onChange={(e) => fn(e.target.value)} />
+    </label>
+  );
+  const btn = (title, icon, fn, active, disabled) => (
+    <Icon key={title} {...{ title, icon, active, disabled }} onClick={fn} />
+  );
+  function material(index, color = palette[index]) {
+    const next = palette.map((c, i) => (i === index ? color : c));
+    const [r, g, b] = color
+      .slice(1)
+      .match(/../g)
+      .map((x) => parseInt(x, 16));
+    const ink = r * 0.2126 + g * 0.7152 + b * 0.0722 < 128 ? "#faedcd" : red;
+    change({
+      m: index,
+      palette: next,
+      pages: pages.map((page) =>
+        page.map((o) =>
+          o.autoInk && ink !== o.color ? { ...o, color: ink } : o,
+        ),
+      ),
+    });
+  }
+  function paint(v) {
+    material(m, v);
+  }
+  let effects = (
+    <>
+      {options(
+        "Finish",
+        target.finish,
+        [
+          "Ink",
+          "Embroidery",
+          "Foil",
+          "Emboss",
+          "Deboss",
+          "Engrave",
+          "Gloss",
+          "Puff",
+        ],
+        (finish) => {
+          edit({ finish, ...(finish === "Foil" ? { color: "#dba94b" } : {}) });
+          fx();
+        },
+      )}
+      {tint("Color", target.color, (color) => edit({ color }))}
+      {target.finish === "Foil" && (
+        <div className="row">
+          {["#dba94b", "#c0c4c9", "#cc8976"].map((color) => (
+            <button
+              key={color}
+              aria-label={color}
+              className="dot"
+              style={{ background: color }}
+              onClick={() => edit({ color })}
+            />
+          ))}
+        </div>
+      )}
+      {target.finish === "Embroidery" && (
+        <>
+          {options(
+            "Stitch",
+            target.style,
+            ["Satin", "Chain", "Running"],
+            (style) => edit({ style }),
+          )}
+          {range("Length", target.stitch, 3, 17, (stitch) => edit({ stitch }))}
+        </>
+      )}
+      {target.finish !== "Ink" &&
+        range("Depth", target.depth, 1, 10, (depth) => edit({ depth }))}
+    </>
+  );
+  let tabs = (
+    <div className="tabs">
+      {["Front", "Inside", "Back"].map((s, i) => (
+        <button
+          key={s}
+          className={side === i ? "on" : ""}
+          onClick={() => {
+            go(i);
+            O(i === 1 ? 100 : 0);
+            fx("paper");
+          }}
+        >
+          {s}
+        </button>
+      ))}
+    </div>
+  );
+  let zoomer = (
+    <div className="row zoom">
+      {btn("Zoom out", I.Minus, () => Z(Math.max(0.5, zoom - 0.1)))}
+      <button
+        title="Reset view"
+        onClick={() => {
+          Z(1);
+          P([0, 0]);
+          T([0, 0]);
+        }}
+      >
+        {Math.round(zoom * 100)}%
+      </button>
+      {btn("Zoom in", I.Plus, () => Z(Math.min(4, zoom + 0.1)))}
+    </div>
+  );
+  return (
+    <main
+      onClick={() => {
+        if (hide) B(false);
+      }}
+    >
+      {!hide && !stage && (
+        <header>
+          <div className="row">
+            <strong>
+              <svg viewBox="0 0 32 32" aria-hidden="true">
+                <path d="M0 8 4 6 13 29 9 29 Z M6 5 10 3 15 29 14 29 Z M12.4 2 16 1 19 1 17.1 29 16 29Z M21.4 2 26 4 19.3 29 18.2 29 Z M28 5 32 7.6 23 29 20.5 29 Z" />
+              </svg>
+              Imprint
+            </strong>
+            {!preview && (
+              <>
+                <i />
+                <input
+                  className="name"
+                  aria-label="Card name"
+                  value={doc.name}
+                  style={{
+                    width: Math.min(24, doc.name.length * 0.88 + 1) + "ch",
+                  }}
+                  onChange={(e) => change({ name: e.target.value })}
+                />
+                {btn("Card menu", I.ChevronDown, () =>
+                  reset("Select", panel === "File" ? "" : "File"),
+                )}
+              </>
+            )}
+          </div>
+          {tabs}
+          <div className="row">
+            {!preview ? (
+              <>
+                {btn(
+                  "Undo",
+                  I.Undo2,
+                  () => undo(history, future),
+                  false,
+                  !history.length,
+                )}
+                {btn(
+                  "Redo",
+                  I.Redo2,
+                  () => undo(future, history),
+                  false,
+                  !future.length,
+                )}
+                <i />
+                <Button
+                  variant="ghost"
+                  aria-label="Preview"
+                  icon={<I.Eye />}
+                  onClick={() => {
+                    reset();
+                    V(true);
+                    O(side === 1 ? 100 : 0);
+                  }}
+                >
+                  Preview
+                </Button>
+                <Button
+                  aria-label="Share"
+                  variant="primary"
+                  trailing={<I.ArrowUpRight />}
+                  onClick={() => reset("Select", "Share")}
+                >
+                  Share
+                </Button>
+              </>
+            ) : (
+              <>
+                {btn("Sound", sound ? I.Volume2 : I.VolumeX, () => {
+                  S(!sound);
+                  if (!sound) play();
+                })}
+                {btn("Inspect", I.Maximize, () => B(true))}
+                <Button
+                  onClick={
+                    recipient
+                      ? () => {
+                          E(1);
+                          go(0);
+                          O(0);
+                        }
+                      : exit
+                  }
+                >
+                  {recipient ? "Envelope" : "Edit card"}
+                </Button>
+              </>
+            )}
+          </div>
+        </header>
+      )}
+      <section
+        className={preview ? "preview" : ""}
+        onPointerDown={(e) => {
+          if (e.target === e.currentTarget) reset();
+        }}
+      >
+        <div
+          className="holder"
+          style={{
+            transform:
+              "translate(" +
+              pan[0] +
+              "px," +
+              pan[1] +
+              "px) scale(" +
+              zoom +
+              ")",
+          }}
+        >
+          <div
+            className={"card " + doc.format + (ready ? " ready" : "")}
+            style={{
+              "--paper": palette[m],
+              transform:
+                "rotateX(" + tilt[1] + "deg) rotateY(" + tilt[0] + "deg)",
+            }}
+          >
+            <canvas
+              width={W}
+              height={H}
+              ref={cv}
+              style={{
+                cursor:
+                  preview || tool === "Pan"
+                    ? "grab"
+                    : tool === "Select"
+                      ? "default"
+                      : tool === "Text"
+                        ? "text"
+                        : "crosshair",
+              }}
+              onPointerDown={down}
+              onPointerMove={move}
+              onPointerUp={up}
+              onPointerCancel={up}
+            />
+            {guide.map((g) => (
+              <div key={g} className={g} />
+            ))}
+            {preview && doc.format !== "Flat" && open > 0 && open < 51 && (
+              <div
+                className="fold"
+                style={{ transform: "rotateY(" + -open * 1.8 + "deg)" }}
+              >
+                <canvas
+                  width={W}
+                  height={H}
+                  ref={(e) => {
+                    if (e && !e.dataset.drawn) {
+                      render(e, doc, 0, light);
+                      e.dataset.drawn = "1";
+                    }
+                  }}
+                />
+              </div>
+            )}
+            {preview && doc.format === "Pop-up" && open > 0 && (
+              <svg
+                className="pop"
+                viewBox="-120 -120 240 240"
+                style={{
+                  transform:
+                    "rotateX(" +
+                    (90 - open * 0.8) +
+                    "deg) scale(" +
+                    open / 100 +
+                    ")",
+                }}
+              >
+                <path fill={red} d={shapes[doc.pop]} />
+                {doc.pop === "Bow" && (
+                  <path fill={red} transform="scale(-1 1)" d={shapes.Bow} />
+                )}
+                {doc.pop === "Snowflake" &&
+                  [1, 2, 3, 4, 5].map((i) => (
+                    <path
+                      key={i}
+                      fill={red}
+                      transform={"rotate(" + i * 60 + ")"}
+                      d={shapes.Snowflake}
+                    />
+                  ))}
+              </svg>
+            )}
+          </div>
+        </div>
+      </section>
+      {!preview && (
+        <>
+          <nav>
+            {[
+              ["Select", I.MousePointer2],
+              ["Draw", I.PenLine],
+              ["Erase", I.Eraser],
+              ["Text", I.Type],
+              ["Decorate", I.Shapes],
+              ["Pan", I.Hand],
+              ["Layers", I.Layers],
+              ["Card", I.SlidersHorizontal],
+            ].map(([t, C]) =>
+              btn(
+                t,
+                C,
+                () =>
+                  reset(
+                    ["Draw", "Erase", "Text", "Pan"].includes(t) ? t : "Select",
+                    ["Draw", "Decorate", "Layers", "Card"].includes(t) &&
+                      panel !== t
+                      ? t
+                      : "",
+                  ),
+                panel === t || (tool === t && (!panel || panel === "Edit")),
+              ),
+            )}
+          </nav>
+          {!panel && (
+            <div className="palette" aria-label={materials[m] + " colors"}>
+              {colors[m].map((v, i) => (
+                <button
+                  key={v}
+                  title={shades[m][i]}
+                  aria-label={shades[m][i]}
+                  aria-pressed={palette[m] === v}
+                  onClick={() => paint(v)}
+                >
+                  <Sample m={m} color={v} />
+                </button>
+              ))}
+              <label title="Custom color">
+                <I.Plus />
+                <input
+                  type="color"
+                  aria-label="Custom material color"
+                  value={palette[m]}
+                  onChange={(e) => paint(e.target.value)}
+                />
+              </label>
+            </div>
+          )}
+          <footer>
+            <div className="samples">
+              {[6, 1, 0, 2, 3, 4, 5, 7].map((j) => (
+                <button
+                  key={j}
+                  aria-pressed={m === j}
+                  className={m === j ? "current" : ""}
+                  onClick={() => {
+                    fx("paper");
+                    if (m === j)
+                      reset("Select", panel === "Material" ? "" : "Material");
+                    else {
+                      material(j);
+                      cv.current.animate(
+                        [{ opacity: 0.45 }, { opacity: 1 }],
+                        350,
+                      );
+                    }
+                  }}
+                >
+                  <Sample m={j} color={palette[j]} />
+                  {materials[j]}
+                </button>
+              ))}
+            </div>
+            <div className="row utility">
+              {" "}
+              {btn("Sound", sound ? I.Volume2 : I.VolumeX, () => {
+                S(!sound);
+                if (!sound) play();
+              })}
+              {btn("Material color", I.Palette, () =>
+                reset("Select", panel === "Material" ? "" : "Material"),
+              )}
+            </div>
+            {zoomer}
+          </footer>
+          {panel && (
+            <aside className={panel}>
+              <div className="row head">
+                <span>
+                  {panel === "Edit" ? name(obj || {}) || "Edit" : panel}
+                </span>
+                {btn("Close", I.X, () => reset())}
+              </div>
+              {panel === "File" && (
+                <>
+                  <label>
+                    Title
+                    <input
+                      aria-label="Rename card"
+                      value={doc.name}
+                      onChange={(e) => change({ name: e.target.value })}
+                    />
+                  </label>
+                  <Button
+                    onClick={() => {
+                      change({ ...initial, pages: [[], [], []] });
+                      go(0);
+                    }}
+                  >
+                    Blank card
+                  </Button>
+                  <Button
+                    onClick={() => {
+                      change(initial);
+                      go(0);
+                    }}
+                  >
+                    Load stag design
+                  </Button>
+                  <small>
+                    {saved ? "Saved on this device" : "Storage full"}
+                  </small>
+                </>
+              )}
+              {panel === "Material" && (
+                <>
+                  <div className="row">
+                    {colors[m].map((v) => (
+                      <button
+                        className="dot"
+                        key={v}
+                        aria-label={v}
+                        style={{ background: v }}
+                        onClick={() => paint(v)}
+                      />
+                    ))}
+                  </div>
+                  {tint("Custom", palette[m], (v) => paint(v))}
+                </>
+              )}
+              {panel === "Card" && (
+                <>
+                  {options(
+                    "Format",
+                    doc.format,
+                    ["Flat", "Folded", "Layered", "Die-cut", "Pop-up"],
+                    (format) => change({ format }),
+                  )}
+                  {doc.format === "Pop-up" &&
+                    options(
+                      "Pop-up",
+                      doc.pop,
+                      [
+                        "Tree",
+                        "Village",
+                        "Presents",
+                        "Star",
+                        "Snowflake",
+                        "Wreath",
+                        "Reindeer",
+                        "Bow",
+                      ],
+                      (pop) => change({ pop }),
+                    )}
+                  {range("Lighting", light, -1, 1, L, 0.05)}
+                  <small>
+                    {saved ? "Saved on this device" : "Storage full"}
+                  </small>
+                </>
+              )}
+              {panel === "Decorate" && (
+                <div className="grid">
+                  {["Stag", ...Object.keys(shapes), "Border"].map((kind) => (
+                    <Button
+                      key={kind}
+                      onClick={() =>
+                        add(
+                          kind === "Stag"
+                            ? { ...initial.pages[0][0], y: 480 }
+                            : { ...base, kind },
+                        )
+                      }
+                    >
+                      <canvas
+                        width="150"
+                        height="96"
+                        ref={(c) => {
+                          if (!c) return;
+                          const ctx = c.getContext("2d");
+                          ctx.clearRect(0, 0, 150, 96);
+                          if (kind === "Border") {
+                            ctx.strokeStyle = red;
+                            ctx.lineWidth = 3;
+                            ctx.setLineDash([7, 4]);
+                            ctx.strokeRect(17, 10, 116, 76);
+                            return;
+                          }
+                          ctx.drawImage(
+                            mask({
+                              ...base,
+                              kind,
+                              s:
+                                kind === "Stag"
+                                  ? 1.7
+                                  : kind === "Bow"
+                                    ? 4
+                                    : 4.5,
+                              y: kind === "Bow" ? 365 : 480,
+                            }).canvas,
+                            0,
+                            0,
+                            150,
+                            96,
+                          );
+                          ctx.globalCompositeOperation = "source-in";
+                          ctx.fillStyle = red;
+                          ctx.fillRect(0, 0, 150, 96);
+                          ctx.globalCompositeOperation = "source-over";
+                        }}
+                      />
+                      {kind}
+                    </Button>
+                  ))}
+                </div>
+              )}
+              {panel === "Layers" &&
+                (!list.length
+                  ? "Empty side"
+                  : list
+                      .map((o, i) => (
+                        <div key={i} className="row">
+                          <button
+                            disabled={o.lock}
+                            onClick={() => {
+                              select(i);
+                              show("Edit");
+                            }}
+                          >
+                            {name(o)}
+                          </button>
+                          {btn(
+                            "Group with below",
+                            o.group ? I.Unlink : I.Link,
+                            () =>
+                              layers(
+                                list.map((a, j) =>
+                                  o.group && a.group === o.group
+                                    ? { ...a, group: null }
+                                    : !o.group && (i === j || i === j + 1)
+                                      ? {
+                                          ...a,
+                                          group:
+                                            list[i - 1]?.group || Date.now(),
+                                        }
+                                      : a,
+                                ),
+                              ),
+                            !!o.group,
+                            !i && !o.group,
+                          )}
+                          {btn(
+                            "Raise",
+                            I.ArrowUp,
+                            () => {
+                              let l = list.slice();
+                              l.splice(i + 1, 0, ...l.splice(i, 1));
+                              layers(l);
+                            },
+                            false,
+                            i === list.length - 1,
+                          )}
+                          {btn("Lock", o.lock ? I.Lock : I.Unlock, () =>
+                            layers(
+                              list.map((a, j) =>
+                                j === i ? { ...a, lock: !o.lock } : a,
+                              ),
+                            ),
+                          )}
+                        </div>
+                      ))
+                      .reverse())}
+              {panel === "Draw" && (
+                <>
+                  {options(
+                    "Tool",
+                    pen.pen,
+                    [
+                      "Fountain",
+                      "Calligraphy",
+                      "Fine liner",
+                      "Pencil",
+                      "Brush",
+                      "Chalk",
+                      "Metallic",
+                      "Needle",
+                      "Stylus",
+                    ],
+                    (p) =>
+                      settings({
+                        ...pen,
+                        pen: p,
+                        width:
+                          { "Fine liner": 3, Brush: 24, Chalk: 18, Pencil: 5 }[
+                            p
+                          ] || 10,
+                        finish:
+                          {
+                            Metallic: "Foil",
+                            Needle: "Embroidery",
+                            Stylus: "Emboss",
+                          }[p] || "Ink",
+                      }),
+                  )}
+                  {range("Width", pen.width, 1, 65, (width) => edit({ width }))}
+                  {range("Smooth", pen.smooth, 0, 100, (smooth) =>
+                    edit({ smooth }),
+                  )}
+                  {pen.pen === "Calligraphy" &&
+                    range("Angle", pen.angle, 0, 180, (angle) =>
+                      edit({ angle }),
+                    )}
+                  {effects}
+                </>
+              )}
+              {panel === "Edit" && obj && (
+                <>
+                  {obj.text != null && (
+                    <>
+                      <textarea
+                        autoFocus
+                        onFocus={(e) => e.target.select()}
+                        value={obj.text}
+                        onChange={(e) => edit({ text: e.target.value })}
+                      />
+                      {options("Font", obj.font, Object.keys(fonts), (font) =>
+                        edit({ font }),
+                      )}
+                      {range("Size", obj.size, 16, 300, (size) =>
+                        edit({ size }),
+                      )}
+                      {range("Spacing", obj.spacing, -10, 35, (spacing) =>
+                        edit({ spacing }),
+                      )}
+                      {range(
+                        "Leading",
+                        obj.line,
+                        0.6,
+                        2,
+                        (line) => edit({ line }),
+                        0.05,
+                      )}
+                      {range("Curve", obj.curve, -100, 100, (curve) =>
+                        edit({ curve }),
+                      )}
+                      {options(
+                        "Align",
+                        obj.align,
+                        ["center", "left", "right"],
+                        (align) => edit({ align }),
+                      )}
+                    </>
+                  )}
+                  {effects}
+                  {range("Scale", obj.s, 0.1, 4, (s) => edit({ s }), 0.01)}
+                  {range("Rotate", obj.rot, -180, 180, (rot) => edit({ rot }))}
+                  <div className="row">
+                    <Button
+                      onClick={() =>
+                        add({ ...obj, x: obj.x + 45, y: obj.y + 45 })
+                      }
+                    >
+                      Duplicate
+                    </Button>
+                    <Button onClick={() => remove(sel)}>Delete</Button>
+                  </div>
+                </>
+              )}
+              {panel === "Share" && (
+                <>
+                  {["to", "from", "address"].map((k) => (
+                    <input
+                      key={k}
+                      placeholder={
+                        k === "address"
+                          ? "Address"
+                          : k === "to"
+                            ? "Recipient"
+                            : "Sender"
+                      }
+                      value={doc[k]}
+                      onChange={(e) => change({ [k]: e.target.value })}
+                    />
+                  ))}
+                  {tint("Envelope", doc.env, (env) => change({ env }))}
+                  {tint("Wax seal", doc.wax, (wax) => change({ wax }))}
+                  {options(
+                    "Stamp",
+                    doc.stamp,
+                    ["Stag", "Star", "Tree", "Heart"],
+                    (stamp) => change({ stamp }),
+                  )}
+                  <Button
+                    onClick={() => {
+                      go(0);
+                      V(true);
+                      E(1);
+                    }}
+                  >
+                    Preview envelope
+                  </Button>
+                  <Button variant="primary" onClick={share}>
+                    Copy card link
+                  </Button>
+                  {link && (
+                    <>
+                      <input
+                        readOnly
+                        value={link}
+                        onFocus={(e) => e.target.select()}
+                      />
+                      <small>{msg}</small>
+                    </>
+                  )}
+                  {/localhost|127\.0\.0\.1/.test(location.hostname) && (
+                    <small>
+                      Local preview only. Host the site to share across devices.
+                    </small>
+                  )}
+                </>
+              )}
+            </aside>
+          )}
+        </>
+      )}
+      {preview && !stage && !hide && (
+        <footer className="controls">
+          {doc.format !== "Flat" && range("Open", open, 0, 100, fold)}
+          {range("Light", light, -1, 1, L, 0.01)}
+          {range("Tilt", tilt[0], -85, 85, (v) => T([v, tilt[1]]))}
+          {list.some((o) => o.pts) && <Button onClick={replay}>Replay</Button>}
+          {zoomer}
+        </footer>
+      )}
+      {stage > 0 && (
+        <>
+          {!recipient && (
+            <div className="exitMail">
+              <Button onClick={exit} icon={<I.X />}>
+                Edit card
+              </Button>
+            </div>
+          )}
+          <div className="envelope">
+            <button
+              style={{
+                backgroundColor: doc.env,
+                backgroundImage:
+                  "url(" + surface(1, doc.env, 700, 440).toDataURL() + ")",
+              }}
+              onClick={() => {
+                fx(stage === 1 ? "click" : "paper");
+                if (stage < 3) E(stage + 1);
+                else {
+                  E(0);
+                  cv.current.animate(
+                    [
+                      { transform: "translateY(45%)", opacity: 0 },
+                      { transform: "none", opacity: 1 },
+                    ],
+                    650,
+                  );
+                }
+              }}
+            >
+              <div className={"flap f" + stage} />
+              {doc.stamp === "Stag" ? (
+                <img className="stamp" src={stampUrl} alt="Stag stamp" />
+              ) : (
+                <svg viewBox="-120 -120 240 240">
+                  <path d={shapes[doc.stamp]} />
+                </svg>
+              )}
+              {stage === 1 && (
+                <b className="seal" style={{ backgroundColor: doc.wax }}>
+                  I
+                </b>
+              )}
+              <div className="address">
+                {doc.to}
+                <br />
+                {doc.address}
+              </div>
+              <small>{doc.from && "From " + doc.from}</small>
+            </button>
+            {["", "Break the seal", "Open envelope", "Pull out card"][stage]}
+          </div>
+        </>
+      )}
+    </main>
+  );
+}
+createRoot(document.getElementById("root")).render(<App />);

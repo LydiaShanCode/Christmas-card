@@ -1,0 +1,397 @@
+export const materials = [
+  "Velvet",
+  "Cotton",
+  "Metal",
+  "Felt",
+  "Vellum",
+  "Pearl",
+  "Linen",
+  "Cardstock",
+];
+export const colors = [
+  "6d0e1a 152745 124632 f5eddb",
+  "fffefa f7f4eb f6e7cd eac9be",
+  "c2c4c5 e3e4e7 e1bd86 deac99 535358",
+  "254e3d a4273c f9eed5 b2d1e6 f6c6cf",
+  "dadeda dce7e7",
+  "f0e6db",
+  "f8f6ed d2c3ab 9ba28b 90a4b8 6c1826",
+  "a4b4bf 802130 f7ecd4 2b463f",
+].map((s) => s.split(" ").map((x) => "#" + x));
+export const fonts = {
+  "Elegant cursive": "Great Vibes",
+  Calligraphy: "Pinyon Script",
+  Vintage: "Georgia",
+  Editorial: "Times New Roman",
+  Minimal: "Inter Variable",
+  Handwritten: "Caveat",
+  Correspondence: "Mrs Saint Delafield",
+  Signature: "Ms Madi",
+  Typewriter: "Courier New",
+};
+export const W = 1500,
+  H = 960;
+const { sin, cos, PI, random } = Math;
+function canvas(w, h) {
+  let el = document.createElement("canvas");
+  el.width = w;
+  el.height = h;
+  return el.getContext("2d", { willReadFrequently: true });
+}
+let cache = new Map();
+export function surface(m, color, w = W, h = H) {
+  const key = [m, color, w, h].join();
+  if (cache.has(key)) return cache.get(key);
+  let c = canvas(w, h),
+    im = c.createImageData(w, h),
+    d = im.data,
+    rgb = color
+      .slice(1)
+      .match(/../g)
+      .map((a) => parseInt(a, 16));
+  let row = Array.from({ length: h }, () => random() - 0.5),
+    col = Array.from({ length: w }, () => random() - 0.5);
+  for (let y = 0, i = 0; y < h; y++)
+    for (let x = 0; x < w; x++, i += 4) {
+      let u = x / w,
+        v = y / h,
+        n = random() - 0.5,
+        a = x + 0.9 * sin(y * 0.028 + x * 0.04) + 0.25 * n,
+        b = y + 0.98 * sin(x * 0.025 + y * 0.02),
+        t = u + 0.32 * v,
+        q = sin(x * 0.02 + sin(y * 0.028) + sin(t * 26)),
+        f = 0;
+      switch (m) {
+        case 6: {
+          let l = cos(a * 1.18),
+            k = cos(b * 1.18),
+            p = sin(a * 0.59) * sin(b * 0.59);
+          f =
+            (w === W ? 0.44 : 1.05) *
+            (21 * n +
+              10 * (row[y] + col[x]) +
+              5 * (l + k) +
+              11 * p +
+              4 * sin(a * 3) * p +
+              2 * q);
+          break;
+        }
+        case 0:
+          f =
+            20 * n +
+            6 * q +
+            21 * cos(t * 6) +
+            8 * sin(u * 13 + v * 10) +
+            6 * col[x];
+          break;
+        case 2:
+          f = 24 * row[y] + 9 * n + 42 * cos(t * 7) + 14 * sin(t * 13);
+          break;
+        case 3:
+          f = 26 * n + 4 * q;
+          break;
+        case 5:
+          f = 6 * n + 7 * q + 12 * sin(t * 11 + q);
+          break;
+        case 4:
+          f = 15 * n + 5 * q + (u < 0.12 || v > 0.86 ? -15 : 0);
+          break;
+        default:
+          f = n * (m === 1 ? 26 : 9) + q * 2;
+      }
+      for (let j = 0; j < 3; j++)
+        d[i + j] =
+          rgb[j] +
+          f +
+          6 -
+          11 * v -
+          6 * u +
+          (m === 5 ? 11 * sin(8 * t + q + 2 * j + sin(v * 10)) : 0);
+      d[i + 3] = 255;
+    }
+  c.putImageData(im, 0, 0);
+  if ([0, 1, 3, 6].includes(m))
+    for (let i = 0; i < (w * h) / (m === 3 ? 8 : 40); i++) {
+      let x = random() * w,
+        y = random() * h,
+        z = m === 0 ? 1.3 + random() * 0.5 : random() * PI,
+        L = random() * 15;
+      c.strokeStyle =
+        random() > 0.5 ? (m === 3 ? "#ffffff13" : "#ffffff20") : "#30170012";
+      c.beginPath();
+      c.moveTo(x, y);
+      c.quadraticCurveTo(
+        x + cos(z) * L * 0.5 + 2,
+        y + sin(z) * L * 0.5,
+        x + cos(z) * L,
+        y + sin(z) * L,
+      );
+      c.stroke();
+    }
+  if (cache.size > 13) cache.delete(cache.keys().next().value);
+  cache.set(key, c.canvas);
+  return c.canvas;
+}
+export const shapes = {
+  Bow: "M-12 -5 C-60 -79 -137 -84 -124 -30 C-114 16 -64 19 -12 6 C-70 4 -111 -11 -113 -38 C-110 -72 -47 -33 -12 -5 Z M-8 4 C-52 20 -46 81 -111 98 L-90 99 L-85 116 C-33 85 -46 39 -8 4Z M-12 -11 Q0 -18 12 -10 L11 10 Q0 16 -12 10Z M-19 -1 Q-68 -41 -95 -38 Q-60 -27 -19 -1Z M-16 3 Q-51 1 -85 -17 Q-50 6 -16 3Z",
+  Sparkle:
+    "M0 -80 Q5 -5 57 0 Q5 6 0 80 Q-6 6 -57 0 Q-6 -5 0 -80 M-33 -35 L3 -3 L33 35 L-3 3Z M33 -35 L3 3 L-33 35 L-3 -3Z",
+  Tree: "M0 -96L-55 -24H-32L-80 26H-48L-94 75H-9V98H9V75H94L48 26H80L32 -24H55Z",
+  Star: "M0 -90L21 -27L88 -27L34 12L55 76L0 37L-55 76L-34 12L-88 -27L-21 -27Z",
+  Heart: "M0 78C-170 -42 -45 -118 0 -51C45 -118 170 -42 0 78",
+  Ornament: "M-15 -70V-90H15V-70A76 76 0 1 1 -15 -70",
+  Snowflake:
+    "M-4 0V-49L-30 -72L-25 -78L-4 -60V-96H4V-60L25 -78L30 -72L4 -49V0Z",
+  Wreath: "M0 -86A86 86 0 1 1 -.1 -86M0 -60A60 60 0 1 0 .1 -60",
+  Presents:
+    "M-78 -19H-7V78H-78ZM7 -19H78V78H7ZM-88 -55H-7V-27H-88ZM7 -55H88V-27H7ZM0 -59Q-80 -113 -57 -69ZM0 -59Q80 -113 57 -69Z",
+  Village:
+    "M-95 65V0L-60 -38L-25 0V65ZM-20 65V-35L18 -80L55 -35V65ZM60 65V10L80 -15L100 10V65Z",
+  Reindeer:
+    "M-25 25L-46 -17L-80 -42L-40 -36L-77 -70L-88 -101L-69 -79L-60 -104L-58 -68L-21 -34L0 -39L21 -34L58 -68L60 -104L69 -79L88 -101L77 -70L40 -36L80 -42L46 -17L25 25L15 62H-15Z",
+};
+// Translate engraving density into a finish mask once. The paper shows through every hatch.
+const engraving = new Image();
+engraving.src = new URL("./stag.png", import.meta.url).href;
+let stag;
+export const stagReady = engraving.decode().then(() => {
+  const c = canvas(engraving.width, engraving.height);
+  c.drawImage(engraving, 0, 0);
+  let im = c.getImageData(0, 0, engraving.width, engraving.height);
+  for (let i = 0; i < im.data.length; i += 4) {
+    im.data[i + 3] = (250 - im.data[i]) * 1.18;
+    im.data[i] = im.data[i + 1] = im.data[i + 2] = 255;
+  }
+  c.putImageData(im, 0, 0);
+  stag = c.canvas;
+});
+export function mask(o, progress = 1) {
+  let c = canvas(W, H);
+  c.translate(o.x, o.y);
+  c.rotate((o.rot * PI) / 180);
+  c.scale(o.s, o.s);
+  c.fillStyle = c.strokeStyle = "white";
+  c.lineJoin = c.lineCap = "round";
+  if (o.pts) {
+    let p = o.pts;
+    for (let i = 0; i < p.length * progress; i++) {
+      let [x, y, r] = p[i],
+        a = p[i - 1] || p[i],
+        b = p[i + 1] || p[i];
+      c.lineWidth =
+        o.width *
+        r *
+        (p.length > 6 ? Math.min(1, (p.length - i + 1) / 5) : 1) *
+        (o.pen === "Calligraphy"
+          ? 1 + 0.65 * sin(Math.atan2(b[1] - a[1], b[0] - a[0]) + o.angle / 57)
+          : 1);
+      c.beginPath();
+      c.moveTo((x + a[0]) / 2, (y + a[1]) / 2);
+      c.quadraticCurveTo(x, y, (x + b[0]) / 2 + 0.01, (y + b[1]) / 2);
+      c.stroke();
+    }
+  } else if (o.text != null) {
+    c.font = o.size + 'px "' + fonts[o.font] + '"';
+    if (o.font === "Correspondence") c.wordSpacing = o.size * 0.17 + "px";
+    c.textAlign = o.align;
+    c.letterSpacing = o.spacing + "px";
+    let lines = o.text.split("\n");
+    lines.forEach((line, i) => {
+      let y = o.size * (0.29 + (i - (lines.length - 1) / 2) * o.line);
+      if (!o.curve) {
+        c.fillText(line, 0, y);
+        c.lineWidth = o.size * 0.011;
+        c.strokeText(line, 0, y);
+      } else {
+        let L = c.measureText(line).width,
+          x = { center: -0.5, left: 0, right: -1 }[o.align] * L;
+        for (let ch of line) {
+          let w = c.measureText(ch).width;
+          c.save();
+          c.translate(x, y + (o.curve * x * x) / 200000);
+          c.rotate(Math.atan((o.curve * x) / 100000));
+          c.textAlign = "left";
+          c.fillText(ch, 0, 0);
+          c.restore();
+          x += w;
+        }
+      }
+    });
+  } else if (o.kind === "Stag") {
+    if (stag) {
+      c.imageSmoothingQuality = "high";
+      c.drawImage(stag, -390, -260, 780, 520);
+    }
+  } else if (o.kind === "Stars") {
+    for (let [x, y, s] of [
+      [-528, -203, 0.39],
+      [500, -218, 0.44],
+      [-390, -120, 0.2],
+      [356, -135, 0.19],
+      [-491, 252, 0.36],
+      [467, 241, 0.32],
+      [210, 295, 0.21],
+      [-215, 278, 0.2],
+      [-600, -70, 0.16],
+      [595, -59, 0.17],
+    ]) {
+      c.save();
+      c.translate(x, y);
+      c.scale(s, s);
+      c.fill(new Path2D(shapes.Sparkle));
+      c.restore();
+    }
+  } else if (o.kind === "Border") {
+    c.lineWidth = 2.6;
+    c.setLineDash([10, 8]);
+    c.strokeRect(-709, -439, 1418, 878);
+  } else {
+    let path = new Path2D(shapes[o.kind]);
+    for (
+      let i = 0;
+      i < (o.kind === "Snowflake" ? 6 : o.kind === "Bow" ? 2 : 1);
+      i++
+    ) {
+      c.fill(path);
+      c.lineWidth = o.kind === "Bow" ? 2 : 1;
+      c.stroke(path);
+      if (o.kind === "Bow") c.scale(-1, 1);
+      else c.rotate(PI / 3);
+    }
+  }
+  return c;
+}
+let masks = new WeakMap();
+export function clearMasks() {
+  masks = new WeakMap();
+}
+// Cache only covered pixels for handwriting so long letters do not keep a canvas per stroke.
+function strokePixels(o) {
+  let result = masks.get(o);
+  if (result) return result;
+  let ctx = mask(o),
+    data = ctx.getImageData(0, 0, W, H).data,
+    indices = [],
+    values = [];
+  for (let i = 3; i < data.length; i += 4)
+    if (data[i]) {
+      indices.push(i);
+      values.push(data[i]);
+    }
+  ctx.canvas.width = 0;
+  result = {
+    indices: Uint32Array.from(indices),
+    values: Uint8Array.from(values),
+  };
+  masks.set(o, result);
+  return result;
+}
+const scratch = new Uint8Array(W * H * 4);
+export function hit(o, x, y) {
+  if (o.pts)
+    return strokePixels(o).indices.some(
+      (i) =>
+        Math.abs(((i >> 2) % W) - x) < 10 &&
+        Math.abs(Math.floor(i / (W * 4)) - y) < 10,
+    );
+  let c = masks.get(o);
+  if (!c) {
+    c = mask(o);
+    masks.set(o, c);
+  }
+  return c.getImageData(x - 10, y - 10, 20, 20).data.some((v) => v);
+}
+export function render(el, state, side, light = 0, progress = 1) {
+  let { m, palette, pages } = state,
+    c = el.getContext("2d"),
+    paper = surface(m, palette[m]);
+  c.drawImage(paper, 0, 0);
+  let img = c.getImageData(0, 0, W, H),
+    d = img.data;
+  if ([0, 2, 5].includes(m))
+    for (let y = 0, i = 0; y < H; y++)
+      for (let x = 0; x < W; x++, i += 4) {
+        let k = (m === 0 ? 11 : 26) * cos(x * 0.006 + y * 0.003 + light * 4);
+        for (let j = 0; j < 3; j++) d[i + j] += k;
+      }
+  let paths = pages[side].filter((o) => o.pts);
+  for (let o of pages[side]) {
+    let f = o.finish,
+      thread = f === "Embroidery",
+      dip = ["Deboss", "Engrave"].includes(f),
+      ink = o.color
+        .slice(1)
+        .match(/../g)
+        .map((a) => parseInt(a, 16)),
+      depth = o.depth || 3;
+    let indices, alpha;
+    if (o.pts && progress === 1) {
+      let pixels = strokePixels(o);
+      indices = pixels.indices;
+      alpha = scratch;
+      for (let k = 0; k < indices.length; k++)
+        alpha[indices[k]] = pixels.values[k];
+    } else {
+      let ctx = masks.get(o);
+      if (o.pts && progress < 1)
+        ctx = mask(o, Math.max(0, progress * paths.length - paths.indexOf(o)));
+      else if (!ctx) {
+        ctx = mask(o);
+        masks.set(o, ctx);
+      }
+      alpha = ctx.getImageData(0, 0, W, H).data;
+    }
+    for (let p = 0, count = indices ? indices.length : W * H; p < count; p++) {
+      let i = indices ? indices[p] : p * 4 + 3;
+      if (!alpha[i]) continue;
+      let x = (i >> 2) % W,
+        y = Math.floor(i / (4 * W)),
+        a = alpha[i] / 255,
+        off = 4 * (W + 1),
+        edge = 0;
+      for (let k = 1; k <= depth; k++)
+        edge +=
+          ((alpha[i + k * off] || 0) - (alpha[i - k * off] || 0)) /
+          (255 * depth);
+      let phase =
+          ((x * 0.83 + y * 0.55 + sin(y * 0.05) * 2) * 6.28) / (o.stitch || 6),
+        rib = sin(phase),
+        grain = sin(x * 92.1 + y * 57.1) * 7;
+      if (thread && o.style === "Running" && rib < -0.64) continue;
+      let shine = sin(x * 0.009 + y * 0.004 + light * 5),
+        shadow = i + off * Math.ceil(depth * 0.8);
+      for (let j = 0; j < 3; j++) {
+        let n = i - 3 + j,
+          b = d[n],
+          v = ink[j];
+        if (thread)
+          v =
+            v * (0.91 + 0.19 * rib) +
+            Math.max(0, rib) * 29 +
+            grain +
+            edge * 65 +
+            (o.style === "Chain" ? 25 * cos(phase + sin(y) * 2) : 0);
+        else if (f === "Foil")
+          v =
+            v * (0.86 + 0.27 * shine) +
+            65 * Math.pow(shine, 8) +
+            edge * 43 +
+            grain;
+        else if (dip || f === "Emboss")
+          v = b + (dip ? -1 : 1) * edge * 87 - depth * (dip ? 7 : 1);
+        else if (f === "Gloss")
+          v = b + 50 * Math.pow(shine, 6) - 10 + edge * 14;
+        else if (f === "Puff") v += edge * 73 + 13;
+        else
+          v +=
+            (b - 240) * (m === 6 ? 0.12 : m === 1 ? 0.09 : 0) +
+            (o.pen === "Pencil" || o.pen === "Chalk" ? grain * 5 : 0);
+        if ((thread || f === "Puff" || f === "Emboss") && !alpha[shadow])
+          d[shadow - 3 + j] *= 1 - 0.28 * a;
+        d[n] = b * (1 - a) + v * a;
+      }
+    }
+    if (indices) for (let i of indices) alpha[i] = 0;
+  }
+  c.putImageData(img, 0, 0);
+}
