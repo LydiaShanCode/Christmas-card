@@ -1,3 +1,4 @@
+export { Slider, ControlField, type SliderProps } from './components/Slider'
 import '@fontsource-variable/inter'
 import './tokens.css'
 import './base.css'

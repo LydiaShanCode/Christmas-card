@@ -339,10 +339,6 @@ input[type="color"] {
   width: 48px;
   cursor: pointer;
 }
-input[type="range"] {
-  width: 115px;
-  padding: 0;
-}
 .grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -742,12 +738,6 @@ nav.editor-tools[data-page] {
   font-size: 13px;
   font-weight: 550;
 }
-.dock-heading .dock-back {
-  gap: 3px;
-  font-size: 12px;
-  padding: 0 8px;
-  color: var(--text-secondary);
-}
 .dock-choices {
   display: grid;
   min-width: 0;
@@ -773,23 +763,11 @@ nav.editor-tools[data-page] {
   grid-template-columns: repeat(7, minmax(0, 76px));
 }
 [data-page="Draw"] .dock-choices {
-  width: 510px;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 9px 18px;
-  padding: 5px;
-}
-[data-page="Draw"] :is(.option-row,label) {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 4px;
-  color: var(--text-secondary);
-  font-size: 11px;
-}
-[data-page="Draw"] input {
-  margin: 0;
-  height: 28px;
-  width: 100%;
-  accent-color: var(--accent);
+  grid-auto-flow: column;
+  grid-template-columns: 120px;
+  grid-auto-columns: minmax(84px, 106px);
+  gap: 16px;
+  padding: 2px 4px;
 }
 .dock-choices .b-menu-popover {
   top: auto;
@@ -826,7 +804,7 @@ nav.editor-tools[data-page] {
   top: 4px;
   right: 4px;
 }
-@media (max-width: 780px) {
+@media (max-width: 900px) {
   .dock-page {
     width: 100%;
     flex-direction: column;
@@ -845,7 +823,12 @@ nav.editor-tools[data-page] {
   nav.editor-tools[data-page] { width: min(490px, calc(100vw - 16px)); padding: 6px; }
   [data-page="Games"] .dock-choices { width: 100%; }
   [data-page="Decorate"] .grid {grid-template-columns: repeat(5, minmax(0,1fr));}
-  [data-page="Draw"] .dock-choices { width: 100%; gap: 8px; }
+  [data-page="Draw"] .dock-choices {
+    width: 100%;
+    grid-auto-flow: row;
+    grid-template-columns: repeat(3, minmax(0,1fr));
+    gap: 8px 14px;
+  }
   .dock-choices .material-picker .b-menu__item {width: auto; flex: 1; min-width: 0;}
   .dock-choices .material-picker .b-menu__check {right: 0;}
   .dock-choices .material-picker { flex-wrap: wrap; }
@@ -862,6 +845,7 @@ nav.editor-tools[data-page] {
 }
 @media (max-width: 410px) {
   [data-page="Draw"] .dock-choices {grid-template-columns: repeat(2,minmax(0,1fr));}
+  [data-page="Draw"] .dock-choices > :last-child:nth-child(odd) {grid-column: 1 / -1;}
   [data-page="Decorate"] .grid {grid-template-columns: repeat(4,minmax(0,1fr));}
 }
 @media (max-height: 540px) {

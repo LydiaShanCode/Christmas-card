@@ -21,7 +21,8 @@ import {
   MenuItem,
   Pressable,
   Dropdown,
-  useBrand,
+  Slider,
+  ControlField,
 } from "./base";
 import * as I from "lucide-react";
 import "@fontsource/great-vibes/latin.css";
@@ -278,7 +279,6 @@ function Sample({ m, color }) {
   );
 }
 function App() {
-  useBrand("imprint-brand", "quiet-luxury");
   const [appearance] = use(() => {
     try {
       return localStorage.getItem("imprint-appearance") || "Light";
@@ -994,33 +994,16 @@ function App() {
     </span>
   );
   const range = (label, value, min, max, fn, step = 1) => (
-    <label>
-      {label}
-      <input
-        aria-label={label}
-        type="range"
-        {...{ min, max, step, value }}
-        onChange={(e) => fn(+e.target.value)}
-      />
-    </label>
+    <Slider {...{label, value, min, max, step}} onChange={fn}
+      unit={label === "Angle" ? "°" : label === "Smooth" ? "%" : ""} />
   );
-  const options = (label, value, values, fn) => (
-    <div className="option-row">
-      <span title={label}>{label}</span>
-      <Dropdown
-        label={label}
-        value={value}
-        options={Object.fromEntries(values.map((x) => [x, x]))}
-        onChange={fn}
-      />
-    </div>
-  );
-  const tint = (label, value, fn) => (
-    <label>
-      {label}
-      <input type="color" value={value} onChange={(e) => fn(e.target.value)} />
-    </label>
-  );
+  const options = (label, value, values, fn) => {
+    const dropdown = <Dropdown label={label} value={value}
+      options={Object.fromEntries(values.map((x) => [x, x]))} onChange={fn} />;
+    return panel === "Draw"
+      ? <ControlField label={label}>{dropdown}</ControlField>
+      : <div className="option-row"><span title={label}>{label}</span>{dropdown}</div>;
+  };
   const btn = (title, icon, fn, active, disabled) => (
     <Icon key={title} {...{ title, icon, active, disabled }} onClick={fn} />
   );
@@ -1046,9 +1029,7 @@ function App() {
       ),
     });
   }
-  const finishDetails = m === 4 ? null :
-    finish === "Ink"
-      ? tint("Color", target.color, (color) => edit({ color }))
+  const finishDetails = m === 4 || finish === "Ink" ? null
       : range("Depth", target.depth, 1, 10, (depth) => edit({ depth }));
   const editingText = !preview && panel === "Edit" && obj?.text != null;
   function motionControl(layer, label, apply) {
@@ -1409,9 +1390,6 @@ function App() {
             )}
             {panel === "Draw" && (
               <>
-                {motionControl(activePen, "Animation", (animation) =>
-                  edit({ animation }),
-                )}
                 {options(
                   "Tool",
                   activePen.pen,
@@ -1444,6 +1422,9 @@ function App() {
                 {pen.pen === "Calligraphy" &&
                   range("Angle", pen.angle, 0, 180, (angle) => edit({ angle }))}
                 {finishDetails}
+                {motionControl(activePen, "Animation", (animation) =>
+                  edit({ animation }),
+                )}
               </>
             )}
           </ToolDock>

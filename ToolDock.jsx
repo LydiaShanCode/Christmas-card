@@ -1,9 +1,10 @@
 import React, { useLayoutEffect, useRef } from "react";
 import { ChevronLeft } from "lucide-react";
-import { Button } from "./base";
+import { IconButton } from "./base";
 import { ToolIcon } from "./ToolIcons";
 
 export function ToolDock({ page, back, primary, children }) {
+  const keyboard = useRef(false);
   const shell = useRef(null);
   const previous = useRef(null);
   useLayoutEffect(() => {
@@ -44,7 +45,7 @@ export function ToolDock({ page, back, primary, children }) {
         document.activeElement === document.body ||
         dock.contains(document.activeElement)
       )
-        focus?.focus({ preventScroll: true });
+        if (keyboard.current) focus?.focus({ preventScroll: true });
     }
     return () => observer.disconnect();
   }, [page]);
@@ -53,6 +54,8 @@ export function ToolDock({ page, back, primary, children }) {
       className="editor-tools"
       aria-label="Card tools"
       data-page={page || undefined}
+      onPointerDownCapture={() => { keyboard.current = false; }}
+      onKeyDownCapture={() => { keyboard.current = true; }}
       onKeyDown={(e) => {
         if (page !== "Material" || !e.target.closest(".b-menu__item")) return;
         const items = [
@@ -78,15 +81,9 @@ export function ToolDock({ page, back, primary, children }) {
       ) : (
         <div className="dock-page" key={page}>
           <div className="dock-heading">
-            <Button
-              className="dock-back"
-              variant="ghost"
-              icon={<ChevronLeft />}
-              onClick={back}
-              aria-label="Back to tools"
-            >
-              Back
-            </Button>
+            <IconButton className="dock-back" label="Back to tools" onClick={back}>
+              <ChevronLeft />
+            </IconButton>
             {page !== "Material" && <ToolIcon name={page} />}
             <strong>{page === "Material" ? "Materials" : page}</strong>
           </div>

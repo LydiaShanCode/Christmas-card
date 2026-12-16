@@ -170,8 +170,8 @@
   gap: 5px;
   font-size: 12px;
 }
-.art-tools input[type="range"] {
-  width: 70px;
+.art-tools .b-control-field {
+  width: 106px;
 }
 .art-tools .row {
   display: flex;
