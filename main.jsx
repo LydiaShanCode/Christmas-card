@@ -71,7 +71,7 @@ const initial = {
   to: "",
   from: "",
   address: "",
-  env: "#ffffff",
+  env: "#ad302b",
   wax: red,
   stamp: "None",
   pages: [
@@ -165,7 +165,11 @@ if (!recipient && start?.m === 1) {
 }
 // Update the former stock stationery only for local drafts. Keep received
 // cards and individually chosen envelope colours intact.
-if (!recipient && start?.env === "#eee1ca") {
+if (
+  !recipient &&
+  !start?.customEnvelope &&
+  ["#eee1ca", "#ffffff"].includes(start?.env)
+) {
   start = { ...start, env: initial.env };
 }
 const name = (o) => o.text ?? o.kind ?? o.pen;
@@ -730,7 +734,7 @@ function App() {
   }
   const packing = stage === 4 || stage === 5;
   const envelopePaper = React.useMemo(
-    () => "url(" + surface(1, doc.env, 700, 440).toDataURL() + ")",
+    () => "url(" + surface(7, doc.env, 1040, 650).toDataURL() + ")",
     [doc.env],
   );
   const subject = doc.from ? "A card from " + doc.from : "A card for you";
@@ -1636,7 +1640,9 @@ function App() {
                       onChange={(e) => change({ [k]: e.target.value })}
                     />
                   ))}
-                  {tint("Envelope", doc.env, (env) => change({ env }))}
+                  {tint("Envelope", doc.env, (env) =>
+                    change({ env, customEnvelope: true }),
+                  )}
                   {tint("Wax seal", doc.wax, (wax) => change({ wax }))}
                   {options(
                     "Stamp",
@@ -1754,9 +1760,16 @@ function App() {
               </Button>
             </div>
           )}
-          <div className="envelope">
+          <div className={stage === 3 ? "envelope opened" : "envelope"}>
             <button
               style={{
+                "--address-ink":
+                  parseInt(doc.env.slice(1, 3), 16) * 0.299 +
+                    parseInt(doc.env.slice(3, 5), 16) * 0.587 +
+                    parseInt(doc.env.slice(5), 16) * 0.114 <
+                  145
+                    ? "#fff2dc"
+                    : "#252523",
                 backgroundColor: doc.env,
                 backgroundImage: envelopePaper,
                 "--stock": envelopePaper,
@@ -1776,6 +1789,17 @@ function App() {
                 }
               }}
             >
+              {stage === 3 && (
+                <canvas
+                  aria-hidden="true"
+                  className="enclosed"
+                  width={W}
+                  height={H}
+                  ref={(el) => {
+                    if (el) render(el, doc, 0, lightX, 1, lightY);
+                  }}
+                />
+              )}
               <div className="pocket-front" />
               <div className={"pocket-flap f" + stage} />
               {postage}

@@ -444,7 +444,6 @@ input[type="range"] {
   perspective: 1300px;
 }
 .envelope button {
-  width: min(80vw, 680px);
   aspect-ratio: 1.6;
   position: relative;
   box-shadow:
@@ -839,7 +838,7 @@ aside :is(input, textarea):focus-visible,
 }
 .envelope .address,
 .envelope button small {
-  color: #252523;
+  color: var(--address-ink);
 }
 @media (prefers-reduced-motion: reduce) {
   main {
