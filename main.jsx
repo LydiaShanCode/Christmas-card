@@ -533,6 +533,22 @@ function App() {
     touch.clear();
     go(0);
   }
+  function zoomBy(factor) {
+    Z((value) => Math.max(0.5, Math.min(4, value * factor)));
+  }
+  useEffect(() => {
+    if (preview) return;
+    const surface = cv.current.closest("section");
+    function wheel(e) {
+      if (!e.deltaY || drag.current || e.target.closest("input, [contenteditable]")) return;
+      e.preventDefault();
+      const pixels = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 800 : 1);
+      const rate = e.ctrlKey ? 0.01 : 0.002;
+      zoomBy(Math.exp(-pixels * rate));
+    }
+    surface.addEventListener("wheel", wheel, { passive: false });
+    return () => surface.removeEventListener("wheel", wheel);
+  }, [preview]);
   useEffect(() => {
     function key(e) {
       if (e.key === "Escape") {
@@ -553,6 +569,15 @@ function App() {
         return;
       }
       if (e.target.isContentEditable) return;
+      if (!e.altKey && ["+", "=", "-", "0"].includes(key)) {
+        e.preventDefault();
+        if (key === "0") {
+          Z(1);
+          P([0, 0]);
+          T([0, 0]);
+        } else zoomBy(key === "-" ? 1 / 1.1 : 1.1);
+        return;
+      }
       if (["Delete", "Backspace"].includes(e.key)) remove(sel);
     }
     window.addEventListener("keydown", key);
@@ -1017,22 +1042,6 @@ function App() {
   const drawing = strokes.some((o) => o.animation !== strokes[0].animation)
     ? { ...strokes[0], animation: "Mixed" }
     : strokes[0];
-  let zoomer = (
-    <div className="row zoom">
-      {btn("Zoom out", I.Minus, () => Z(Math.max(0.5, zoom - 0.1)))}
-      <button
-        title="Reset view"
-        onClick={() => {
-          Z(1);
-          P([0, 0]);
-          T([0, 0]);
-        }}
-      >
-        {Math.round(zoom * 100)}%
-      </button>
-      {btn("Zoom in", I.Plus, () => Z(Math.min(4, zoom + 0.1)))}
-    </div>
-  );
   return (
     <main className="ql-grain" style={{ "--satin": satin }}>
       {!preview && (
@@ -1301,7 +1310,6 @@ function App() {
               ))}
             </Menu>
           </nav>
-          <footer>{zoomer}</footer>
           {panel && panel !== "Edit" && (
             <aside className={panel}>
               <div className="row head">

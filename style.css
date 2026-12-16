@@ -68,15 +68,13 @@ main.ql-grain,
   background: url("./round-lace.png") center / contain no-repeat;
 }
 header,
-footer,
 .row,
 nav {
   display: flex;
   align-items: center;
   gap: 6px;
 }
-header,
-footer {
+header {
   position: absolute;
   left: 0;
   right: 0;
@@ -279,28 +277,6 @@ nav.editor-tools .b-button.active[data-variant="ghost"] {
     0 1px 2px #17130a17;
   border-radius: 50%;
 }
-footer {
-  justify-content: flex-end;
-  bottom: 0;
-  height: var(--foot);
-}
-.zoom {
-  align-self: flex-end;
-  margin-bottom: calc(var(--foot) * 0.23);
-  gap: 3px;
-}
-.zoom {
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-  font-weight: 500;
-}
-.zoom button[title="Reset view"] {
-  padding: 0 3px;
-}
-.zoom svg {
-  width: 15px;
-  height: 15px;
-}
 header [aria-label="Sound"] svg {
   color: #bcbcbc;
 }
@@ -491,19 +467,6 @@ aside.File {
   .holder {
     width: min(91vw, calc((100dvh - var(--bar) - var(--foot) - 26px) * 1.5625));
   }
-  footer {
-    height: 98px;
-    padding: 0;
-  }
-  .zoom {
-    position: absolute;
-    bottom: 79px;
-    margin: 0;
-    gap: 0;
-  }
-  .zoom {
-    right: 8px;
-  }
   aside,
   aside.File {
     top: auto;
@@ -593,9 +556,6 @@ aside .head span {
   :root {
     --bar: 48px;
     --foot: 78px;
-  }
-  .zoom {
-    bottom: 22px;
   }
   aside,
   aside.File {
@@ -769,9 +729,6 @@ nav > .b-button:nth-child(7)::before {
 .material-picker .b-menu__icon {
   width: 32px;
 }
-footer .zoom {
-  margin-bottom: 31px;
-}
 @media (max-width: 760px) {
   nav.editor-tools {
     bottom: calc(14px + env(safe-area-inset-bottom));
@@ -798,10 +755,6 @@ footer .zoom {
   .material-trigger canvas {
     width: 24px;
     height: 21px;
-  }
-  footer .zoom {
-    margin: 0;
-    bottom: calc(71px + env(safe-area-inset-bottom));
   }
 }
 @media (max-height: 520px) {
