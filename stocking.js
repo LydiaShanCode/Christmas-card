@@ -55,11 +55,6 @@ export function advanceStocking(state, dt) {
 export const center = ([x, y]) => [27 + x * 39, 23.5 + y * 39];
 
 export function stockingArt(die, ink) {
-  const sock = die(
-    "M-16 -18Q-19 -18 -19 -15V-10Q-19 -7 -16 -7V8Q-16 18 -5 18H10C22 18 22 2 11 2H4V-7Q7 -7 7 -10V-15Q7 -18 4 -18Z",
-    ink,
-    "M-16 -7H4 M-15 -15v5 M-10 -15v5 M-5 -15v5 M0 -15v5 M-16 7Q-5 7 -5 18 M11 2Q4 10 11 18 M-12 -3L-6 1L0 -3 M-12 1L-6 5L0 1",
-  );
   const cookie = die(
     "M-5 -17Q0 -20 5 -17Q11 -18 13 -12Q19 -9 17 -3Q21 2 16 7Q16 13 10 14Q7 20 1 18Q-5 21 -9 16Q-16 16 -16 9Q-21 5 -18 0Q-20 -6 -15 -9Q-14 -15 -8 -15Z",
     ink,
@@ -68,11 +63,42 @@ export function stockingArt(die, ink) {
   return (ctx, { trail, cookie: target, direction }) => {
     const frame = new Path2D();
     frame.roundRect(4, 4, 592, 312, 12);
+    // The heel follows the last segment, even while the toe turns a corner.
+    const tail = trail.at(-1);
+    const [hx, hy] = center(tail);
+    const dx = trail.at(-2)[0] - tail[0], dy = trail.at(-2)[1] - tail[1];
+    function available(side) {
+      const x = tail[0] + side * dy, y = tail[1] - side * dx;
+      return x >= 0 && x < cols && y >= 0 && y < rows &&
+        ![target, ...trail].some(([a, b]) => a === x && b === y);
+    }
+    const side = available(1) ? 1 : available(-1) ? -1 : 0;
+    const length = side ? 38 : 10;
+    const heel = new DOMMatrix([dx, dy, -dy * (side || 1), dx * (side || 1), hx, hy]);
     const knit = new Path2D();
-    knit.moveTo(...center(trail.at(-1)));
-    for (let i = trail.length - 2; i > 0; i--) knit.lineTo(...center(trail[i]));
+    const start = heel.transformPoint({x: 0, y: -length});
+    knit.moveTo(start.x, start.y);
+    for (let i = trail.length - 1; i > 0; i--) {
+      const [x, y] = center(trail[i]);
+      const radius = i === trail.length - 1 ? Math.min(12, length) : 14;
+      knit.arcTo(x, y, ...center(trail[i - 1]), radius);
+    }
     const [x, y] = center(trail[0]);
-    knit.lineTo(x - direction[0] * 21, y - direction[1] * 21);
+    knit.lineTo(x, y);
+    const cuff = new Path2D();
+    const band = new Path2D();
+    band.roundRect(-12, -length - 10, 24, 12, 3);
+    cuff.addPath(band, heel);
+    const seams = new Path2D();
+    seams.addPath(new Path2D("M-10 -4 Q3 -5 4 10"), heel);
+    seams.addPath(new Path2D("M-5 -10 Q-12 0 -5 10"),
+      new DOMMatrix([direction[0], direction[1], -direction[1], direction[0], x, y]));
+    const ribs = new Path2D();
+    for (let u = -8; u <= 8; u += 4) {
+      ribs.moveTo(u, -length - 7);
+      ribs.lineTo(u, -length - 2);
+    }
+    seams.addPath(ribs, heel);
     ctx.save();
     ctx.lineJoin = ctx.lineCap = "round";
     function stroke(path, size, color, offset = 0) {
@@ -85,27 +111,34 @@ export function stockingArt(die, ink) {
     }
     stroke(frame, 1.4, ink ? "#000" : "#57473266");
     if (!ink) stroke(frame, 1.4, "#fffe", 1);
-    if (ink) stroke(knit, 16, "#000");
+    if (ink) stroke(knit, 20, "#000");
     else {
-      stroke(knit, 17, "#45342570", 1.6);
-      stroke(knit, 17, "#fffffffa", -1.4);
-      stroke(knit, 15, "#dbd8d2");
-      stroke(knit, 11, "#e9e7e3");
+      stroke(knit, 21, "#45342570", 1.5);
+      stroke(knit, 21, "#fffffffa", -1.3);
+      stroke(knit, 19, "#dbd8d2");
+      stroke(knit, 16, "#e9e7e3");
     }
+    ctx.save();
     ctx.lineCap = "butt";
-    ctx.setLineDash([5, 8]);
+    ctx.setLineDash([3, 9]);
     if (ink) ctx.globalCompositeOperation = "destination-out";
-    stroke(knit, 15, ink ? "#fffd" : "#554b403d");
-    if (!ink) stroke(knit, 15, "#fffb", -1);
+    stroke(knit, 16, ink ? "#fff5" : "#554b402e");
+    if (!ink) stroke(knit, 16, "#fff9", -0.8);
     ctx.restore();
-    function stamp(sprite, cell, flip) {
+    ctx.fillStyle = ink ? "#000" : "#e9e5df";
+    ctx.fill(cuff);
+    if (ink) ctx.globalCompositeOperation = "destination-out";
+    else stroke(cuff, 1.5, "#47392b99", 1);
+    stroke(cuff, 1.2, ink ? "#fff9" : "#fffe", -0.5);
+    stroke(seams, 1.2, ink ? "#fffd" : "#47392ba0");
+    if (!ink) stroke(seams, 1, "#fffe", 1);
+    ctx.restore();
+    function stamp(sprite, cell) {
       ctx.save();
       ctx.translate(...center(cell));
-      if (flip) ctx.scale(-1, 1);
       ctx.drawImage(sprite, -40, -24, 80, 240);
       ctx.restore();
     }
-    stamp(sock, trail[0], direction[0] < 0);
     stamp(cookie, target);
   };
 }
