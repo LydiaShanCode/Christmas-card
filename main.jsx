@@ -1276,6 +1276,7 @@ function App() {
               "Erase",
               "Text",
               "Decorate",
+              "Games",
               "Pan",
               "Animate",
               "Layers",
@@ -1287,7 +1288,7 @@ function App() {
                 () =>
                   reset(
                     ["Draw", "Erase", "Text", "Pan"].includes(t) ? t : "Select",
-                    ["Draw", "Decorate", "Animate", "Layers", "Card"].includes(
+                    ["Draw", "Decorate", "Games", "Animate", "Layers", "Card"].includes(
                       t,
                     ) && panel !== t
                       ? t
@@ -1399,14 +1400,18 @@ function App() {
                   </small>
                 </>
               )}
-              {panel === "Decorate" && (
-                <div className="grid">
+              {panel === "Games" && (
+                <div className="grid game-picker">
                   {games.map(kind => (
                     <Button key={kind} onClick={() => addGame(kind)} disabled={pages[gameSide].some(isGame)}>
                       {kind === "Garland" ? <I.BellRing size={29} /> : <I.Trees size={29} />}
                       {kind}{gameSide !== side ? " · back" : ""}
                     </Button>
                   ))}
+                </div>
+              )}
+              {panel === "Decorate" && (
+                <div className="grid">
                   {["Stag", ...Object.keys(shapes), "Border"].map((kind) => (
                     <Button
                       key={kind}

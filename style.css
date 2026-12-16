@@ -527,6 +527,9 @@ aside.File {
   gap: 4px;
   font-size: 11px;
 }
+.grid.game-picker {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
 .grid canvas {
   width: 54px;
   height: 36px;
@@ -684,11 +687,11 @@ nav > .b-button {
   border-radius: 8px;
   padding: 0;
 }
-nav > .b-button:nth-child(7) {
+nav > .b-button[aria-label="Animate"] {
   margin-left: 12px;
   position: relative;
 }
-nav > .b-button:nth-child(7)::before {
+nav > .b-button[aria-label="Animate"]::before {
   content: "";
   position: absolute;
   left: -9px;
@@ -736,13 +739,13 @@ nav > .b-button:nth-child(7)::before {
     gap: 0;
   }
   nav > .b-button {
-    width: min(calc((100vw - 90px) / 9), 40px);
+    width: min(calc((100vw - 90px) / 10), 40px);
     height: 40px;
   }
-  nav > .b-button:nth-child(7) {
+  nav > .b-button[aria-label="Animate"] {
     margin: 0;
   }
-  nav > .b-button:nth-child(7)::before {
+  nav > .b-button[aria-label="Animate"]::before {
     display: none;
   }
   .material-picker {

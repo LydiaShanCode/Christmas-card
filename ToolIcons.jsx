@@ -232,6 +232,17 @@ const tools = {
       <circle cx="41" cy="54" r="2.5" fill={brass} />
     </g>
   ),
+  Games: (
+    <g transform="rotate(-10 32 32)">
+      <rect x="2" y="16" width="60" height="39" rx="15" fill="#675f55" />
+      <rect x="2" y="12" width="60" height="39" rx="15" fill="url(#tool-key)" stroke="#90897e" />
+      <circle cx="18" cy="31" r="12" fill="#c8c2b9" stroke="#fffc" />
+      <path d="M14 21h8v6h6v8h-6v6h-8v-6H8v-8h6Z" fill={graphite} stroke="#232320" />
+      <circle cx="43" cy="35" r="6" fill="url(#tool-cherry)" stroke="#77241a" />
+      <circle cx="54" cy="26" r="5" fill={brass} stroke="#815027" />
+      <path d="M29 44h6" stroke="#504941" strokeWidth="3" strokeLinecap="round" />
+    </g>
+  ),
   Animate: (
     <g transform="rotate(-6 32 32)">
       <rect

@@ -60,7 +60,14 @@ const assert = require("node:assert/strict");
       page.getByRole("button", { name, exact: true });
     await p.goto(process.env.SITE || "http://localhost:5187");
     await p.waitForSelector(".card.ready");
+    for (const width of [320, 390, 1280]) {
+      await p.setViewportSize({width, height:820});
+      const bar = await p.locator(".editor-tools").boundingBox();
+      assert.ok(bar.x >= 0 && bar.x + bar.width <= width);
+    }
     await button(p, "Decorate").click();
+    assert.equal(await p.locator(".game-picker").count(), 0);
+    await button(p, "Games").click();
     await button(p, garland ? "Garland · back" : "Reindeer run · back").click();
     await p.waitForTimeout(400);
     const game = p.locator(".flight canvas");
