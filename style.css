@@ -126,13 +126,6 @@ header .row:first-child i {
     width: auto !important;
   }
 }
-.name + button {
-  margin-left: -3px;
-}
-.name + button svg {
-  width: 14px;
-  color: var(--icon-default);
-}
 header .b-button:not(.b-button--icon) {
   height: 35px;
   gap: 8px;
@@ -495,9 +488,6 @@ aside.File {
   .name,
   header i {
     display: none;
-  }
-  .name + button {
-    margin-left: 0;
   }
   .row {
     gap: 1px;

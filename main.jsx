@@ -16,7 +16,6 @@ import {
   MenuItem,
   Pressable,
   Dropdown,
-  BrandSwitcher,
   useBrand,
 } from "./base";
 import * as I from "lucide-react";
@@ -249,8 +248,8 @@ function Sample({ m, color }) {
   );
 }
 function App() {
-  const choice = useBrand("imprint-brand", "quiet-luxury");
-  const [appearance, setAppearance] = use(() => {
+  useBrand("imprint-brand", "quiet-luxury");
+  const [appearance] = use(() => {
     try {
       return localStorage.getItem("imprint-appearance") || "Light";
     } catch {
@@ -1056,9 +1055,6 @@ function App() {
                 }}
                 onChange={(e) => change({ name: e.target.value })}
               />
-              {btn("Card menu", I.ChevronDown, () =>
-                reset("Select", panel === "File" ? "" : "File"),
-              )}
             </>
           </div>
 
@@ -1325,45 +1321,6 @@ function App() {
                 <span>{panel}</span>
                 {btn("Close", I.X, () => reset())}
               </div>
-              {panel === "File" && (
-                <>
-                  <BrandSwitcher {...choice} />
-                  {options(
-                    "Appearance",
-                    appearance,
-                    ["Light", "Dark", "System"],
-                    setAppearance,
-                  )}
-                  <hr />
-                  <label>
-                    Title
-                    <input
-                      aria-label="Rename card"
-                      value={doc.name}
-                      onChange={(e) => change({ name: e.target.value })}
-                    />
-                  </label>
-                  <Button
-                    onClick={() => {
-                      change({ ...initial, pages: [[], []] });
-                      go(0);
-                    }}
-                  >
-                    Blank card
-                  </Button>
-                  <Button
-                    onClick={() => {
-                      change(initial);
-                      go(0);
-                    }}
-                  >
-                    Load stag design
-                  </Button>
-                  <small>
-                    {saved ? "Saved on this device" : "Storage full"}
-                  </small>
-                </>
-              )}
               {panel === "Card" && (
                 <>
                   {options(
