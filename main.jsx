@@ -1,3 +1,4 @@
+import { play } from "./audio";
 import {brushPen} from "./brush";
 import { games, isGame } from "./games";
 import { CardGame } from "./Flight";
@@ -211,28 +212,6 @@ const sealLetters = (value) =>
   Array.from(value.toUpperCase().replace(/[^\p{L}\p{N}]/gu, ""))
     .slice(0, 3)
     .join("");
-let audio;
-function play(mode = "click") {
-  try {
-    audio ??= new AudioContext();
-    audio.resume();
-    let dur = mode === "paper" ? 0.45 : mode === "pen" ? 0.1 : 0.07,
-      b = audio.createBuffer(1, audio.sampleRate * dur, audio.sampleRate),
-      a = b.getChannelData(0);
-    for (let i = 0; i < a.length; i++)
-      a[i] =
-        (Math.random() - 0.5) *
-        Math.exp((-4 * i) / a.length) *
-        (mode === "pen" ? 0.06 : 0.27);
-    let source = audio.createBufferSource(),
-      filter = audio.createBiquadFilter();
-    filter.frequency.value =
-      mode === "click" ? 1350 : mode === "pen" ? 3200 : 750;
-    source.buffer = b;
-    source.connect(filter).connect(audio.destination);
-    source.start();
-  } catch {}
-}
 function Icon({ title, icon: C, active, onClick, disabled }) {
   return (
     <IconButton
@@ -364,6 +343,7 @@ function App() {
   }
   function undo(a, b) {
     if (a.length) {
+      fx("undo");
       b.push(doc);
       set(a.pop());
       reset();
@@ -373,6 +353,7 @@ function App() {
   function remove(i, face = side) {
     const item = pages[face][i];
     if (item && !item.lock) {
+      fx("remove");
       change({
         pages: pages.map((page, index) =>
           index === face ? page.filter((_, j) => j !== i) : page,
@@ -383,6 +364,7 @@ function App() {
     }
   }
   function add(o) {
+    fx("select");
     layers([...list, o]);
     select(list.length);
     choose("Select");
@@ -390,6 +372,7 @@ function App() {
   }
   const gameSide = side === 0 && list.length && !pages[1].length ? 1 : side;
   function addGame(kind) {
+    fx("select");
     const game = { ...base, kind };
     change({ pages: pages.map((items, i) => i === gameSide ? [...items, game] : items) });
     go(gameSide);
@@ -869,7 +852,7 @@ function App() {
     U(url);
     navigator.clipboard
       ?.writeText(url)
-      .then(() => M("Copied"))
+      .then(() => { M("Copied"); fx("copy"); })
       .catch(() => M("Select the link to copy"));
   }
   const mailing = preview && !recipient;
@@ -914,7 +897,7 @@ function App() {
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const stamp = stage === 7;
     const sound = setTimeout(
-      () => fx(stamp ? "click" : "paper"),
+      () => fx(stamp ? "stamp" : "paper"),
       reduced ? 0 : stamp ? 620 : 500,
     );
     const done = setTimeout(
@@ -1051,7 +1034,7 @@ function App() {
           <div className="row">
             {btn("Sound", sound ? I.Volume2 : I.VolumeX, () => {
               S(!sound);
-              if (!sound) play();
+              if (!sound) play("enabled");
             })}
             <Button
               aria-label="Share"
@@ -1256,7 +1239,7 @@ function App() {
         <>
           <ToolDock
             page={panel && panel !== "Edit" ? panel : ""}
-            back={() => reset()}
+            back={() => { fx("collapse"); reset(); }}
             primary={
               <>
                 {["Select", "Draw", "Erase", "Text", "Decorate", "Games"].map(
@@ -1264,11 +1247,14 @@ function App() {
                     btn(
                       t,
                       <ToolIcon name={t} />,
-                      () =>
+                      () => {
+                        const opens = ["Draw", "Decorate", "Games"].includes(t);
+                        fx(opens ? "expand" : "tap");
                         reset(
                           ["Draw", "Erase", "Text"].includes(t) ? t : "Select",
-                          ["Draw", "Decorate", "Games"].includes(t) ? t : "",
-                        ),
+                          opens ? t : "",
+                        );
+                      },
                       panel === t ||
                         (tool === t && (!panel || panel === "Edit")),
                     ),
@@ -1277,7 +1263,7 @@ function App() {
                   <Pressable
                     className="material-trigger"
                     title="Material"
-                    onClick={() => reset("Select", "Material")}
+                    onClick={() => { fx("expand"); reset("Select", "Material"); }}
                     aria-label={"Material: " + materials[m]}
                   >
                     <span className="stock-fan" aria-hidden="true">
@@ -1576,7 +1562,7 @@ function App() {
                 "--stock": envelopePaper,
               }}
               onClick={() => {
-                fx(stage === 1 ? "click" : "paper");
+                fx(stage === 1 ? "stamp" : "paper");
                 if (stage < 3) E(stage + 1);
                 else {
                   E(0);

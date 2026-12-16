@@ -19,6 +19,7 @@
     "@fontsource/mrs-saint-delafield": "^5.3.1",
     "@fontsource/ms-madi": "^5.3.1",
     "@fontsource/pinyon-script": "^5.3.1",
+    "@web-kits/audio": "^0.2.0",
     "fflate": "^0.8.4",
     "lucide-react": "0.468.0",
     "react": "^18.3.1",

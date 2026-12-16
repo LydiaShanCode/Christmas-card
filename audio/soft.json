@@ -1,0 +1,115 @@
+{
+  "name": "Soft",
+  "author": "Raphael Salaja",
+  "version": "1.0.0",
+  "description": "A warm triangle-wave pack with gentle envelopes and rounded timbre, intended for calm, friendly products that need reassuring feedback without sharp attacks or harsh brightness.",
+  "sounds": {
+    "tap": {
+      "source": {
+        "type": "triangle",
+        "frequency": 800
+      },
+      "envelope": {
+        "attack": 0.005,
+        "decay": 0.08,
+        "sustain": 0,
+        "release": 0.03
+      },
+      "gain": 0.15
+    },
+    "expand": {
+      "source": {
+        "type": "triangle",
+        "frequency": {
+          "start": 400,
+          "end": 600
+        }
+      },
+      "envelope": {
+        "attack": 0.008,
+        "decay": 0.15,
+        "sustain": 0.02,
+        "release": 0.06
+      },
+      "gain": 0.1
+    },
+    "collapse": {
+      "source": {
+        "type": "triangle",
+        "frequency": {
+          "start": 600,
+          "end": 400
+        }
+      },
+      "envelope": {
+        "attack": 0.008,
+        "decay": 0.15,
+        "sustain": 0.02,
+        "release": 0.06
+      },
+      "gain": 0.1
+    },
+    "toggle-on": {
+      "layers": [
+        {
+          "source": {
+            "type": "triangle",
+            "frequency": 440
+          },
+          "envelope": {
+            "attack": 0.008,
+            "decay": 0.12,
+            "sustain": 0,
+            "release": 0.05
+          },
+          "gain": 0.15
+        },
+        {
+          "source": {
+            "type": "triangle",
+            "frequency": 660
+          },
+          "envelope": {
+            "attack": 0.008,
+            "decay": 0.12,
+            "sustain": 0,
+            "release": 0.05
+          },
+          "delay": 0.05,
+          "gain": 0.13
+        }
+      ]
+    },
+    "copy": {
+      "layers": [
+        {
+          "source": {
+            "type": "triangle",
+            "frequency": 700
+          },
+          "envelope": {
+            "attack": 0.005,
+            "decay": 0.06,
+            "sustain": 0,
+            "release": 0.025
+          },
+          "gain": 0.13
+        },
+        {
+          "source": {
+            "type": "triangle",
+            "frequency": 900
+          },
+          "envelope": {
+            "attack": 0.005,
+            "decay": 0.06,
+            "sustain": 0,
+            "release": 0.025
+          },
+          "delay": 0.06,
+          "gain": 0.11
+        }
+      ]
+    }
+  }
+}
