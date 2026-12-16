@@ -244,19 +244,31 @@ aside {
   gap: 4px;
 }
 nav.editor-tools .b-button svg.tool-object {
-  width: 32px;
-  height: 32px;
-  max-width: 96%;
-  max-height: 96%;
+  width: var(--object);
+  height: var(--object);
+  flex: none;
   overflow: visible;
   pointer-events: none;
+  transform-origin: 50% 90%;
   filter: drop-shadow(0 1px 1px #321e1038);
+  transition: transform 240ms cubic-bezier(.2,.8,.25,1.12), filter 180ms ease;
 }
-nav.editor-tools .b-button.active[data-variant="ghost"] {
-  background: #e8e6e2;
-  box-shadow:
-    inset 0 1px 3px #36241233,
-    0 1px 0 #fff;
+nav.editor-tools > .b-button[data-variant="ghost"] {
+  background: transparent;
+  overflow: visible;
+  position: relative;
+}
+nav.editor-tools > .b-button.active {
+  z-index: 1;
+}
+nav.editor-tools > .b-button.active svg.tool-object {
+  transform: translateY(-6%) scale(1.62);
+  filter: drop-shadow(0 3px 2px #321e1038);
+}
+@media (hover:hover) {
+  nav.editor-tools > .b-button:not(.active):hover svg.tool-object {
+    transform: translateY(-7%) scale(1.1);
+  }
 }
 .dot {
   display: grid;
@@ -671,48 +683,68 @@ aside .b-dropdown .b-menu__item {
 }
 
 nav.editor-tools {
+  --slot: clamp(43px, 5.6vw, 56px);
+  --object: calc(var(--slot) * .79);
   background: #fff;
   top: auto;
-  bottom: calc(24px + env(safe-area-inset-bottom));
+  bottom: calc(20px + env(safe-area-inset-bottom));
   left: 50%;
   transform: translateX(-50%);
   flex-direction: row;
-  gap: 4px;
+  gap: 0;
   width: max-content;
   align-items: center;
+  padding: 5px 10px;
+  border-radius: 16px;
 }
 nav > .b-button {
-  width: 36px;
-  height: 36px;
+  width: var(--slot);
+  height: var(--slot);
   border-radius: 8px;
   padding: 0;
 }
-nav > .b-button[aria-label="Animate"] {
-  margin-left: 12px;
-  position: relative;
-}
-nav > .b-button[aria-label="Animate"]::before {
-  content: "";
-  position: absolute;
-  left: -9px;
-  height: 22px;
-  border-left: 1px solid var(--border-default);
-}
 .material-picker {
-  border-left: 1px solid var(--border-default);
-  padding-left: 7px;
-  margin-left: 4px;
+  margin-left: 5px;
 }
 .material-trigger {
-  display: flex;
-  gap: 5px;
-  align-items: center;
-  padding: 5px;
+  display: grid;
+  place-items: center;
+  width: calc(var(--slot) * 1.22);
+  height: var(--slot);
   border-radius: 7px;
-  color: var(--text-secondary);
 }
-.material-trigger:is(:hover, [aria-expanded="true"]) {
-  background: var(--bg-selected);
+.stock-fan {
+  position: relative;
+  width: 49%;
+  aspect-ratio: .73;
+  pointer-events: none;
+}
+.stock-fan span {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 95%;
+  transform: rotate(var(--angle));
+  transition: transform 240ms ease;
+}
+.stock-fan span:nth-child(1) { --angle: -21deg; }
+.stock-fan span:nth-child(2) { --angle: -8deg; }
+.stock-fan span:nth-child(3) { --angle: 5deg; }
+.stock-fan span:nth-child(4) { --angle: 18deg; }
+.material-trigger:is(:hover, [aria-expanded="true"]) .stock-fan span {
+  transform: translateY(-5%) rotate(calc(var(--angle) * 1.28)) scale(1.1);
+}
+.material-trigger .stock-fan canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 1.5px;
+  background: white;
+  box-shadow: 0 0 0 .5px #594d3926, -1px 1px 3px #38281838;
+}
+@media (prefers-reduced-motion: reduce) {
+  nav.editor-tools .b-button svg.tool-object, .stock-fan span {
+    transition: none;
+  }
 }
 .material-picker canvas {
   width: 32px;
@@ -735,38 +767,23 @@ nav > .b-button[aria-label="Animate"]::before {
 }
 @media (max-width: 760px) {
   nav.editor-tools {
+    --slot: min(calc((100vw - 32px) / 11.22), 46px);
     bottom: calc(14px + env(safe-area-inset-bottom));
-    gap: 0;
+    padding: 4px 6px;
+    border-radius: 12px;
   }
-  nav > .b-button {
-    width: min(calc((100vw - 90px) / 10), 40px);
-    height: 40px;
+  nav > .b-button, .material-trigger {
+    height: max(36px, var(--slot));
   }
-  nav > .b-button[aria-label="Animate"] {
-    margin: 0;
-  }
-  nav > .b-button[aria-label="Animate"]::before {
-    display: none;
-  }
-  .material-picker {
-    padding-left: 4px;
-    margin-left: 2px;
-  }
-  .material-trigger {
-    gap: 2px;
-    padding: 4px;
-  }
-  .material-trigger canvas {
-    width: 24px;
-    height: 21px;
+  .material-picker { margin-left: 0; }
+  nav.editor-tools > .b-button.active svg.tool-object {
+    transform: translateY(-30%) scale(1.65);
   }
 }
 @media (max-height: 520px) {
   nav.editor-tools {
+    --slot: min(38px, calc((100vw - 32px) / 11.22));
     bottom: 8px;
-  }
-  nav > .b-button {
-    height: 32px;
   }
 }
 

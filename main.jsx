@@ -1315,8 +1315,13 @@ function App() {
                   title="Material"
                   aria-label={"Material: " + materials[m]}
                 >
-                  <Sample m={m} color={palette[m]} />
-                  <I.ChevronUp size={14} />
+                  <span className="stock-fan" aria-hidden="true">
+                    {[...[2, 4, 5, 7].filter(j => j !== m), m].map(j => (
+                      <span key={j} data-stock={materials[j]}>
+                        <Sample m={j} color={palette[j]} />
+                      </span>
+                    ))}
+                  </span>
                 </Pressable>
               }
             >

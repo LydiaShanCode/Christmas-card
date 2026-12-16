@@ -101,7 +101,7 @@ const tools = {
     </g>
   ),
   Draw: (
-    <g transform="rotate(33 32 32)">
+    <g transform="translate(0 2)">
       <path d="M21 58L24 28H40L43 58Q32 62 21 58" fill={black} />
       <path
         d="M23 34Q32 36 41 34M22 55Q32 57 42 55"
@@ -125,7 +125,7 @@ const tools = {
     </g>
   ),
   Erase: (
-    <g transform="rotate(31 32 32)">
+    <g transform="translate(0 2)">
       <rect x="17" y="7" width="32" height="52" rx="5" fill="#a7655b" />
       <rect
         x="16"
@@ -149,20 +149,48 @@ const tools = {
   ),
   Text: (
     <>
-      <circle cx="32" cy="35" r="26" fill={black} />
-      <circle cx="32" cy="31" r="26" fill={steel} stroke="#67635d" />
-      <circle
-        cx="32"
-        cy="31"
-        r="22"
-        fill="url(#tool-key)"
-        stroke="#4f473b"
-        strokeWidth="2"
-      />
+      <defs>
+        <linearGradient id="rose-case">
+          {["#854d58", "#eeb3bb", "#bc7886", "#facad0", "#9a596a"].map(
+            (color, i) => (
+              <stop key={i} offset={i / 4} stopColor={color} />
+            ),
+          )}
+        </linearGradient>
+      </defs>
+      <rect x="6" y="19" width="52" height="42" rx="6" fill="#824755" />
+      <rect x="2" y="11" width="60" height="17" rx="3" fill="url(#rose-case)" />
+      <rect x="0" y="16" width="64" height="6" rx="2" fill={ivory} />
+      <rect x="5" y="15" width="54" height="9" rx="2" fill={black} />
       <path
-        fill="#28221e"
-        d="M19 18H45L46 27H44Q42 21 38 21H35V40Q35 43 41 43V45H23V43Q29 43 29 40V21H25Q21 21 20 27H18Z"
+        d="M18 22L17 -1H46L47 22Z"
+        fill="#fff"
+        stroke="#d7d0c9"
+        strokeWidth=".6"
       />
+      <path d="M4 20H60" stroke={steel} strokeWidth="1.5" />
+      <path
+        d="M4 24H60L58 54Q57 60 53 60H11Q6 60 6 54Z"
+        fill="url(#rose-case)"
+        stroke="#965965"
+      />
+      <path d="M25 24H39L42 36H22Z" fill={graphite} />
+      <path d="M9 39H55L52 55H12Z" fill="#613741" />
+      {[0, 1, 2].map((row) =>
+        Array.from({ length: 10 - row }, (_, i) => (
+          <rect
+            key={i}
+            x={10.8 + row * 2.15 + i * 4.32}
+            y={39.5 + row * 4.1}
+            width="3.6"
+            height="3.5"
+            rx=".85"
+            fill="url(#tool-key)"
+          />
+        )),
+      )}
+      <rect x="21" y="52" width="22" height="2.6" rx=".8" fill="#fffaf5" />
+      <path d="M7 26H22M42 26H57M11 58H52" stroke="#ffedf1" strokeWidth=".9" />
     </>
   ),
   Decorate: (
@@ -233,15 +261,40 @@ const tools = {
     </g>
   ),
   Games: (
-    <g transform="rotate(-10 32 32)">
-      <rect x="2" y="16" width="60" height="39" rx="15" fill="#675f55" />
-      <rect x="2" y="12" width="60" height="39" rx="15" fill="url(#tool-key)" stroke="#90897e" />
-      <circle cx="18" cy="31" r="12" fill="#c8c2b9" stroke="#fffc" />
-      <path d="M14 21h8v6h6v8h-6v6h-8v-6H8v-8h6Z" fill={graphite} stroke="#232320" />
-      <circle cx="43" cy="35" r="6" fill="url(#tool-cherry)" stroke="#77241a" />
-      <circle cx="54" cy="26" r="5" fill={brass} stroke="#815027" />
-      <path d="M29 44h6" stroke="#504941" strokeWidth="3" strokeLinecap="round" />
-    </g>
+    <>
+      <path d="M13 4H51V51Q51 62 39 62H13Z" fill="#827a6c" />
+      <path
+        d="M12 2H50V49Q50 60 38 60H12Z"
+        fill="url(#tool-ivory)"
+        stroke="#a79c89"
+      />
+      <rect x="15" y="7" width="32" height="24" rx="3" fill={graphite} />
+      <rect
+        x="20"
+        y="10"
+        width="22"
+        height="18"
+        fill="#273e3a"
+        stroke="#121716"
+      />
+      <path d="M21 11H41L21 22Z" fill="#ffffff15" />
+      <path d="M20 36H24V40H28V44H24V48H20V44H16V40H20Z" fill={black} />
+      {[0, 1].map((i) => (
+        <circle
+          key={i}
+          cx={36 + i * 8}
+          cy={42 - i * 4}
+          r="3.4"
+          fill="url(#tool-cherry)"
+          stroke="#67292d"
+        />
+      ))}
+      <path
+        d="M24 53l4 -2M31 53l4 -2M39 51l2 5M42 50l2 5M45 49l2 4"
+        stroke="#72685b"
+        strokeWidth="1.4"
+      />
+    </>
   ),
   Animate: (
     <g transform="rotate(-6 32 32)">
