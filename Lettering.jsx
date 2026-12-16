@@ -1,6 +1,8 @@
+import { FontPicker } from "./FontPicker";
+import { fontFamily } from "./render";
 import React, { useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { RichText, IconButton, Dropdown, Input } from "./base";
+import { RichText, IconButton, Input } from "./base";
 import {
   AlignLeft,
   AlignCenter,
@@ -17,7 +19,6 @@ import "./lettering.css";
 export function Lettering({
   layer: o,
   edit,
-  fonts,
   finish,
   close,
   move,
@@ -57,7 +58,7 @@ export function Lettering({
                 ref={field}
                 style={{
                   transform: "translate(-" + shift + "%,-50%)",
-                  fontFamily: '"' + fonts[o.font] + '"',
+                  fontFamily: fontFamily(o.font),
                   fontSize: o.size / 15 + "cqw",
                   lineHeight: o.line,
                   letterSpacing: o.spacing / 15 + "cqw",
@@ -87,14 +88,7 @@ export function Lettering({
               >
                 <Move />
               </IconButton>
-              <Dropdown
-                label="Font"
-                value={o.font}
-                options={Object.fromEntries(
-                  Object.keys(fonts).map((k) => [k, k]),
-                )}
-                onChange={(font) => edit({ font })}
-              />
+              <FontPicker value={o.font} onChange={(font) => edit({ font })} />
               <Input
                 aria-label="Size"
                 type="number"

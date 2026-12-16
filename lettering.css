@@ -173,3 +173,24 @@
   display: flex;
   gap: 3px;
 }
+.letter-tools .font-picker .b-menu {
+  max-height: min(360px, 40dvh);
+  scroll-padding-top: 80px;
+}
+.font-picker .font-search {
+  position: sticky;
+  top: -4px;
+  z-index: 1;
+  display: grid;
+  gap: 4px;
+  padding: 4px;
+  background: var(--bg-raised);
+}
+.font-picker small {
+  display: block;
+  padding: 6px 8px;
+  color: var(--text-secondary);
+}
+.font-picker .b-menu__text {
+  line-height: 30px;
+}

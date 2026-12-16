@@ -41,6 +41,12 @@ export const fonts = {
   Signature: "Ms Madi",
   Typewriter: "Courier New",
 };
+export function fontFamily(key) {
+  const family = key?.startsWith("local:") ? key.slice(6) : fonts[key];
+  return (
+    JSON.stringify(family || fonts.Minimal) + ', "Inter Variable", sans-serif'
+  );
+}
 export const W = 1500,
   H = 960;
 const { sin, cos, PI, random } = Math;
@@ -214,9 +220,8 @@ export function mask(o, progress = 1, action = null) {
       (mark & 2 ? "italic " : "") +
       (mark & 1 ? "700 " : "") +
       o.size +
-      'px "' +
-      fonts[o.font] +
-      '"';
+      "px " +
+      fontFamily(o.font);
     const lines = o.text.split("\n");
     let offset = 0;
     lines.forEach((line, i) => {

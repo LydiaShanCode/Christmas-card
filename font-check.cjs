@@ -1,0 +1,62 @@
+const { chromium } = require("playwright");
+const assert = require("node:assert/strict");
+(async () => {
+  const browser = await chromium.launch();
+  try {
+    const p = await browser.newPage({ viewport: { width: 1360, height: 850 } });
+    p.setDefaultTimeout(4500);
+    await p.addInitScript(() => {
+      window.requests = 0;
+      window.queryLocalFonts = async () => {
+        window.requests++;
+        return [
+          { family: "Arial" },
+          { family: "Arial" },
+          { family: "Verdana" },
+        ];
+      };
+    });
+    await p.goto(process.env.SITE || "http://localhost:5187/");
+    const button = (name) => p.getByRole("button", { name, exact: true });
+    const select = async () => {
+      await p.waitForSelector(".card.ready");
+      await button("Layers").click();
+      await button("Merry Christmas").click();
+    };
+    const option = (name) =>
+      p.getByRole("menuitemradio", { name, exact: true });
+    const state = () =>
+      p.evaluate(
+        () =>
+          JSON.parse(localStorage.imprint).pages[0].find((o) => o.text).font,
+      );
+    await select();
+    await button(/^Font:/).click();
+    assert.equal(await p.evaluate(() => window.requests), 0);
+    await option("Minimal").click();
+    assert.equal(await state(), "Minimal");
+    await button("Font: Minimal").click();
+    await button("Show device fonts").click();
+    await p.getByLabel("Search fonts").fill("ari");
+    await option("Arial").waitFor();
+    assert.equal(await option("Arial").count(), 1);
+    await p.screenshot({ path: "/tmp/font.png" });
+    await option("Arial").click();
+    assert.equal(await state(), "local:Arial");
+    await p.reload();
+    await select();
+    await p.evaluate(() => (window.queryLocalFonts = undefined));
+    await button("Font: Arial").click();
+    await p.getByLabel("Search fonts").fill("Avenir Next");
+    await p.getByRole("menuitem", { name: /Use “Avenir Next”/ }).click();
+    assert.equal(await state(), "local:Avenir Next");
+    await button("Done editing").click();
+    await button("Share").click();
+    await p.getByText(/Device fonts aren/).waitFor();
+    console.log(
+      "Font switching, permission trigger, search, persistence, manual entry and sharing notice passed",
+    );
+  } finally {
+    await browser.close();
+  }
+})();

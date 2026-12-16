@@ -1178,7 +1178,6 @@ function App() {
                 key={sel}
                 layer={obj}
                 edit={edit}
-                fonts={fonts}
                 finish={finishPicker}
                 close={() => reset()}
                 move={down}
@@ -1708,6 +1707,14 @@ function App() {
                   >
                     Preview envelope
                   </Button>
+                  {pages.some((page) =>
+                    page.some((o) => o.font?.startsWith("local:")),
+                  ) && (
+                    <small>
+                      Device fonts aren’t included in the link. Recipients
+                      without them will see Inter.
+                    </small>
+                  )}
                   <Button variant="ghost" onClick={share}>
                     Copy card link
                   </Button>
