@@ -66,7 +66,6 @@ const red = "#921518",
     curve: 0,
   };
 const initial = {
-  name: "Untitled card",
   m: 7,
   palette: colors.map((a) => a[0]),
   format: "Flat",
@@ -121,6 +120,7 @@ try {
 // Only retire the untouched starter. Never replace an edited card or a recipient link.
 if (!recipient && start !== initial) {
   const legacy = {
+    name: "Untitled card",
     ...initial,
     m: 1,
     format: "Folded",
@@ -1036,19 +1036,7 @@ function App() {
     <main className="ql-grain" style={{ "--satin": satin }}>
       {!preview && (
         <header>
-          <div className="row">
-            <span className="watermark ql-deboss">Imprint</span>
-            <input
-              className="name"
-              aria-label="Card name"
-              value={doc.name}
-              style={{
-                width: Math.min(24, doc.name.length * 0.88 + 1) + "ch",
-              }}
-              onChange={(e) => change({ name: e.target.value })}
-            />
-          </div>
-
+          <span className="watermark ql-deboss">Imprint</span>
           <div className="row">
             {btn("Sound", sound ? I.Volume2 : I.VolumeX, () => {
               S(!sound);

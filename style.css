@@ -97,24 +97,7 @@ i {
   font-size: 15px;
   font-weight: 620;
   letter-spacing: -0.05em;
-  margin-right: 10px;
   user-select: none;
-}
-.name {
-  border: none;
-  background: none;
-  font-size: 13px;
-  letter-spacing: -0.015em;
-  color: var(--text-secondary);
-  min-width: 50px;
-  padding: 0;
-  field-sizing: content;
-  max-width: 16ch;
-}
-@supports (field-sizing: content) {
-  .name {
-    width: auto !important;
-  }
 }
 header .b-button:not(.b-button--icon) {
   height: 35px;
@@ -452,9 +435,6 @@ aside.File {
   .holder {
     width: min(68vw, calc((100dvh - var(--bar) - var(--foot) - 75px) * 1.5625));
   }
-  .name {
-    display: none;
-  }
 }
 @media (min-width: 761px) and (max-width: 960px) {
   header .row:last-child i {
@@ -484,9 +464,6 @@ aside.File {
   }
   header {
     height: 60px;
-  }
-  .name {
-    display: none;
   }
   .row {
     gap: 1px;
@@ -663,8 +640,7 @@ aside.File input:not([type]) {
 aside.File label {
   color: var(--text-secondary);
 }
-aside :is(input, textarea):focus-visible,
-.name:focus-visible {
+aside :is(input, textarea):focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
