@@ -343,22 +343,13 @@ export function clearDies() {
   dies.clear();
   bytes = 0;
 }
-export function stampMetal(
-  metal,
-  o,
-  finish,
-  alpha,
-  indices,
-  replay,
-  opacity = 1,
-  press = 1,
-) {
+export function reliefPoints(image, o, finish, alpha, indices, replay) {
   let points = replay ? null : dies.get(o);
   if (!points) {
     points = die(
       alpha,
-      metal.image.width,
-      metal.image.height,
+      image.width,
+      image.height,
       o.depth,
       finish,
       o.kind === "Stag",
@@ -366,6 +357,9 @@ export function stampMetal(
     );
     if (!replay) remember(o, points);
   }
+  return points;
+}
+export function stampMetal(metal, points, opacity, press) {
   reflect(metal, points, 1, opacity, press);
 }
 function reflect(metal, points, weight, opacity = 1, press = 1) {

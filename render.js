@@ -1,7 +1,15 @@
+import { paperGrain, shadePaper } from "./cardstock";
 import { textRuns } from "./base/components/RichText";
 import { pose, landStag } from "./reaction";
 import { animated, timeline } from "./motion";
-import { makeMetal, hasDie, stampMetal, clearDies, cornerStuds } from "./metal";
+import {
+  makeMetal,
+  reliefPoints,
+  hasDie,
+  stampMetal,
+  clearDies,
+  cornerStuds,
+} from "./metal";
 export function finishFor(layer, m) {
   return m === 2 &&
     layer.autoInk &&
@@ -74,6 +82,7 @@ export function surface(m, color, w = W, h = H) {
       .slice(1)
       .match(/../g)
       .map((a) => parseInt(a, 16));
+  const pulp = m === 7 && w === W && h === H ? paperGrain(w, h) : null;
   let row = Array.from({ length: h }, () => random() - 0.5),
     col = Array.from({ length: w }, () => random() - 0.5);
   for (let y = 0, i = 0; y < h; y++)
@@ -120,6 +129,14 @@ export function surface(m, color, w = W, h = H) {
           break;
         default:
           f = n * (m === 1 ? 26 : 9) + q * 2;
+      }
+      if (pulp) {
+        const tone = pulp[i / 4] - 12 - 8 * v - 5 * u;
+        d[i] = rgb[0] + tone;
+        d[i + 1] = rgb[1] + tone - 1;
+        d[i + 2] = rgb[2] + tone - 4;
+        d[i + 3] = 255;
+        continue;
       }
       for (let j = 0; j < 3; j++)
         d[i + j] =
@@ -412,9 +429,14 @@ export function render(
         .match(/../g)
         .map((a) => parseInt(a, 16)),
       depth = o.depth || 3;
-    const relief = metal && (dip || f === "Emboss");
+    const relief = (metal || m === 7) && (dip || f === "Emboss");
+    function stamp(alpha, indices) {
+      const points = reliefPoints(img, o, f, alpha, indices, replay);
+      if (metal) stampMetal(metal, points, opacity, press);
+      else shadePaper(d, points, light, rise, opacity, press);
+    }
     if (relief && !replay && hasDie(o)) {
-      stampMetal(metal, o, f, null, null, false, opacity, press);
+      stamp();
       continue;
     }
     let indices, alpha;
@@ -434,7 +456,7 @@ export function render(
       alpha = ctx.getImageData(0, 0, W, H).data;
     }
     if (relief) {
-      stampMetal(metal, o, f, alpha, indices, replay, opacity, press);
+      stamp(alpha, indices);
       if (indices) for (const i of indices) alpha[i] = 0;
       continue;
     }
