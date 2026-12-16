@@ -19,3 +19,8 @@ Deploy to **Vercel** using the Vercel CLI's browser sign-in. Never ask for, crea
 ## General
 
 - Don't put specific AI model names in code, comments, docs or rule files.
+
+## Design system controls
+
+- Never use native HTML `<select>` elements, including in examples, prototypes, or brand-specific UI. Use the shared `Dropdown` built on `Menu` for single selection and `Menu` for actions.
+- If a control is missing, add and document it in design-system-base for all brands before using it. Keep Imprint's copy in sync.

@@ -434,6 +434,7 @@ aside {
   overflow: auto;
 }
 aside .row,
+.option-row,
 label {
   display: flex;
   justify-content: space-between;
@@ -451,8 +452,7 @@ aside .head {
   font-size: 14px;
 }
 aside input,
-textarea,
-select {
+textarea {
   min-width: 0;
   border: 1px solid var(--border-default);
   border-radius: 7px;
@@ -1030,19 +1030,19 @@ aside.File hr {
   border-top: 1px solid var(--border-default);
   width: 100%;
 }
-aside.File select,
+aside .b-dropdown,
 aside.File input:not([type]) {
   width: 124px;
 }
 aside.File label {
   color: var(--text-secondary);
 }
-aside :is(input, textarea, select):focus-visible,
+aside :is(input, textarea):focus-visible,
 .name:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
-[data-brand="quiet-luxury"] aside :is(input:not([type]), textarea, select) {
+[data-brand="quiet-luxury"] aside :is(input:not([type]), textarea) {
   box-shadow: var(--ql-inset);
 }
 [data-brand="quiet-luxury"] aside .head {
@@ -1067,4 +1067,17 @@ aside :is(input, textarea, select):focus-visible,
   .samples canvas {
     transition: none;
   }
+}
+
+.option-row {
+  gap: 8px;
+  color: var(--text-secondary);
+}
+aside .b-dropdown .b-menu {
+  max-height: min(220px, 35dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+aside .b-dropdown .b-menu__item {
+  flex-shrink: 0;
 }

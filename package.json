@@ -5,6 +5,7 @@
   "type": "module",
   "description": "Imprint stationery studio",
   "scripts": {
+    "prebuild": "node scripts/check-select.mjs",
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",

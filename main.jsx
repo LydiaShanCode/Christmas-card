@@ -1,7 +1,7 @@
 import React, { useState as use, useEffect, useRef } from "react";
 import { useDeviceTilt, lighting } from "./orientation";
 import { createRoot } from "react-dom/client";
-import { Button, IconButton, BrandSwitcher, useBrand } from "./base";
+import { Button, IconButton, Dropdown, BrandSwitcher, useBrand } from "./base";
 import * as I from "lucide-react";
 import "@fontsource/great-vibes/latin.css";
 import "@fontsource/pinyon-script/latin.css";
@@ -622,18 +622,15 @@ function App() {
     </label>
   );
   const options = (label, value, values, fn) => (
-    <label>
+    <div className="option-row">
       {label}
-      <select
-        aria-label={label}
+      <Dropdown
+        label={label}
         value={value}
-        onChange={(e) => fn(e.target.value)}
-      >
-        {values.map((x) => (
-          <option key={x}>{x}</option>
-        ))}
-      </select>
-    </label>
+        options={Object.fromEntries(values.map((x) => [x, x]))}
+        onChange={fn}
+      />
+    </div>
   );
   const tint = (label, value, fn) => (
     <label>
