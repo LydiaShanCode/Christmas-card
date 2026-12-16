@@ -13,6 +13,22 @@ const assert = require("node:assert/strict");
   collision.gates[0].x = 106;
   collision.y = 45;
   assert.equal(advance(collision, 1 / 120), false);
+  const garland = process.argv.includes("--garland");
+  if (garland) {
+    const { freshGarland, advanceGarland, steer, directions } =
+      await import("./garland.js");
+    const g = freshGarland();
+    steer(g, directions.ArrowLeft);
+    for (let i = 0; i < 5; i++) assert.ok(advanceGarland(g, 0.26));
+    assert.equal(g.score, 1);
+    assert.equal(g.beads.length, 6);
+    for (const d of ["ArrowUp", "ArrowLeft", "ArrowDown"])
+      steer(g, directions[d]);
+    assert.ok(advanceGarland(g, 0.26));
+    assert.ok(advanceGarland(g, 0.26));
+    steer(g, directions.ArrowDown);
+    assert.equal(advanceGarland(g, 0.26), false);
+  }
   const browser = await chromium.launch();
   try {
     const p = await browser.newPage({
@@ -30,20 +46,30 @@ const assert = require("node:assert/strict");
     await p.goto(process.env.SITE || "http://localhost:5187");
     await p.waitForSelector(".card.ready");
     await button(p, "Decorate").click();
-    await button(p, "Game on back").click();
+    await button(
+      p,
+      garland ? "Garland · back" : "Winter flight · back",
+    ).click();
     await p.waitForTimeout(400);
     const game = p.locator(".flight canvas");
-    await game.screenshot({ path: "/tmp/flight.png" });
+    await game.screenshot({
+      path: garland ? "/tmp/garland.png" : "/tmp/flight.png",
+    });
     assert.equal(await button(p, "Play again").count(), 0);
     await game.tap();
     await button(p, "Play again").waitFor();
     assert.equal(
       await p.locator(".flight-result > span").innerText(),
-      "Score 0",
+      garland ? "Score 1" : "Score 0",
     );
     await button(p, "Play again").click();
-    await p.keyboard.press("Space");
+    await p.keyboard.press(garland ? "ArrowUp" : "Space");
     await button(p, "Play again").waitFor();
+    if (garland)
+      assert.equal(
+        await p.locator(".flight-result > span").innerText(),
+        "Score 0",
+      );
     await button(p, "Share").click();
     await button(p, "Insert card").click();
     await p.getByLabel("Your initials").fill("LS");
@@ -62,8 +88,27 @@ const assert = require("node:assert/strict");
     await q.locator(".card > canvas").tap({ position: { x: 15, y: 15 } });
     await q.locator(".flight canvas").waitFor();
     await q.waitForTimeout(600);
-    await q.locator(".flight canvas").tap();
+    if (garland) {
+      const b = await q.locator(".flight canvas").boundingBox();
+      const cdp = await q.context().newCDPSession(q);
+      for (const [type, y] of [
+        ["touchStart", 0.6],
+        ["touchMove", 0.2],
+        ["touchEnd", 0],
+      ])
+        await cdp.send("Input.dispatchTouchEvent", {
+          type,
+          touchPoints: y
+            ? [{ x: b.x + b.width / 2, y: b.y + b.height * y }]
+            : [],
+        });
+    } else await q.locator(".flight canvas").tap();
     await button(q, "Play again").waitFor();
+    if (garland)
+      assert.equal(
+        await q.locator(".flight-result > span").innerText(),
+        "Score 0",
+      );
     assert.deepEqual(errors, []);
     console.log("Game, replay and recipient touch passed");
   } finally {

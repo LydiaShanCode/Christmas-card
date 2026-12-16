@@ -1,3 +1,4 @@
+import { isGame } from "./games";
 const smooth = (t) => {
   t = Math.max(0, Math.min(1, t));
   return t * t * (3 - 2 * t);
@@ -6,7 +7,7 @@ const pulse = (t, attack, end) =>
   smooth(t / attack) * smooth((end - t) / (end - attack));
 
 export function interactive(o) {
-  return !!o.kind && o.kind !== "Border" && o.kind !== "Winter flight";
+  return !!o.kind && o.kind !== "Border" && !isGame(o);
 }
 
 const seconds = (now, start) => (now - start) / 1000;

@@ -1,3 +1,4 @@
+import { isGame } from "./games";
 import { mergeRelief } from "./relief";
 import { pearlSurface, shadePearl } from "./pearl";
 import { paperGrain, shadePaper } from "./cardstock";
@@ -225,7 +226,7 @@ export function mask(o, progress = 1, action = null) {
   if (action) pose(c, o, action);
   c.fillStyle = c.strokeStyle = "white";
   c.lineJoin = c.lineCap = "round";
-  if (o.kind === "Winter flight") {
+  if (isGame(o)) {
     c.fillRect(-600, -320, 1200, 640);
     return c;
   }
@@ -458,7 +459,7 @@ export function render(
   const dies = [];
   const time = progress < 1 ? timeline(pages[side], progress) : null;
   for (let o of pages[side]) {
-    if (o.kind === "Winter flight") continue;
+    if (isGame(o)) continue;
     const t = time ? time(o) : 1;
     if (t <= 0) continue;
     const action = reaction?.get(o);

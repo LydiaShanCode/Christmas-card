@@ -1,4 +1,5 @@
-import { Flight } from "./Flight";
+import { games, isGame } from "./games";
+import { CardGame } from "./Flight";
 import { envelopeStock } from "./cardstock";
 import { ToolIcon, ToolMaterials } from "./ToolIcons";
 import { Selection, transformLayer } from "./Selection";
@@ -391,8 +392,8 @@ function App() {
     show("Edit");
   }
   const gameSide = side === 0 && list.length && !pages[1].length ? 1 : side;
-  function addGame() {
-    const game = { ...base, kind: "Winter flight" };
+  function addGame(kind) {
+    const game = { ...base, kind };
     change({ pages: pages.map((items, i) => i === gameSide ? [...items, game] : items) });
     go(gameSide);
   }
@@ -1198,8 +1199,8 @@ function App() {
               onPointerUp={up}
               onPointerCancel={up}
             />
-            {list.map((layer, i) => layer.kind === "Winter flight" && (
-              <Flight key={side + "-" + i + "-" + preview} layer={layer} ink={m === 4}
+            {list.map((layer, i) => isGame(layer) && (
+              <CardGame key={layer.kind + side + "-" + i + "-" + preview} layer={layer} ink={m === 4}
                 enabled={ready && !stage && (preview || (tool === "Select" && !panel))} />
             ))}
             {editingText && (
@@ -1250,7 +1251,7 @@ function App() {
                 duplicate={() => add({ ...obj, x: obj.x + 45, y: obj.y + 45 })}
                 remove={() => remove(sel)}
               >
-                {obj.kind !== "Winter flight" && finishDetails}
+                {!isGame(obj) && finishDetails}
               </Selection>
             )}
             {guide.map((g) => (
@@ -1394,10 +1395,12 @@ function App() {
               )}
               {panel === "Decorate" && (
                 <div className="grid">
-                  <Button onClick={addGame} disabled={list.some(o => o.kind === "Winter flight")}>
-                    <I.Bird size={29} />
-                    {gameSide !== side ? "Game on back" : "Add game"}
-                  </Button>
+                  {games.map(kind => (
+                    <Button key={kind} onClick={() => addGame(kind)} disabled={pages[gameSide].some(isGame)}>
+                      {kind === "Garland" ? <I.BellRing size={29} /> : <I.Bird size={29} />}
+                      {kind}{gameSide !== side ? " · back" : ""}
+                    </Button>
+                  ))}
                   {["Stag", ...Object.keys(shapes), "Border"].map((kind) => (
                     <Button
                       key={kind}
@@ -1460,7 +1463,7 @@ function App() {
                   )}
                   {list.map(
                     (layer, i) =>
-                      layer.kind !== "Winter flight" && !layer.pts &&
+                      !isGame(layer) && !layer.pts &&
                       !layer.lock && (
                         <React.Fragment key={i}>
                           {motionControl(

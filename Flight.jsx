@@ -1,3 +1,10 @@
+import {
+  freshGarland,
+  advanceGarland,
+  directions,
+  steer,
+  garlandArt,
+} from "./garland";
 import React, { useEffect, useRef, useState } from "react";
 import { Button } from "./base";
 import { W, H } from "./render";
@@ -92,25 +99,33 @@ function artwork(ink) {
   return { trees, body, wing };
 }
 
-export function Flight({ layer, ink, enabled }) {
+export function CardGame({ layer, ink, enabled }) {
+  const garland = layer.kind === "Garland";
+  const start = garland ? freshGarland : fresh;
+  const stepGame = garland ? advanceGarland : advance;
+  const gesture = useRef(null);
   const canvas = useRef(null),
     run = useRef(null);
   const [score, setScore] = useState(null);
   const [running, setRunning] = useState(false);
-  const flap = () => {
+  const play = (direction) => {
     if (!enabled) return;
-    if (!run.current) run.current = fresh();
-    run.current.speed = -220;
+    if (!run.current) run.current = start();
+    if (garland) steer(run.current, direction);
+    else run.current.speed = -220;
     setRunning(true);
     setScore(null);
     canvas.current.focus({ preventScroll: true });
   };
   useEffect(() => {
     const ctx = canvas.current.getContext("2d");
-    const { trees, body, wing } = artwork(ink);
+    const drawGarland = garland && garlandArt(die, ink);
+    const sprites = garland ? null : artwork(ink);
     ctx.setTransform(2, 0, 0, 2, 0, 0);
     function paint(state) {
       ctx.clearRect(0, 0, width, height);
+      if (drawGarland) return drawGarland(ctx, state);
+      const { trees, body, wing } = sprites;
       ctx.strokeStyle = ink ? "#921518" : "#49362666";
       for (const y of [1, height - 2]) {
         ctx.fillStyle = ctx.strokeStyle;
@@ -134,7 +149,7 @@ export function Flight({ layer, ink, enabled }) {
       ctx.clearRect(0, 0, width, height);
       return;
     }
-    paint(run.current || fresh());
+    paint(run.current || start());
     if (!enabled || !running) return;
     let frame, last;
     function tick(now) {
@@ -143,7 +158,7 @@ export function Flight({ layer, ink, enabled }) {
       if (run.current) {
         while (dt > 0) {
           const step = Math.min(dt, 1 / 120);
-          if (!advance(run.current, step)) {
+          if (!stepGame(run.current, step)) {
             setRunning(false);
             setScore(run.current.score);
             run.current = null;
@@ -157,7 +172,7 @@ export function Flight({ layer, ink, enabled }) {
     }
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [ink, enabled, score, running]);
+  }, [ink, enabled, score, running, garland]);
   return (
     <div
       className={"flight" + (ink ? " printed" : "")}
@@ -175,26 +190,62 @@ export function Flight({ layer, ink, enabled }) {
         height="640"
         ref={canvas}
         role="button"
-        aria-label="Winter flight. Tap or press Space to flap"
+        aria-label={
+          garland
+            ? "Garland. Swipe or use arrow keys to guide the bell to stars"
+            : "Winter flight. Tap or press Space to flap"
+        }
         tabIndex={enabled && score === null ? 0 : -1}
         aria-hidden={score !== null}
         onPointerDown={(e) => {
           if (e.button === 0 && score === null) {
             e.preventDefault();
-            flap();
+            if (!garland) return play();
+            e.currentTarget.setPointerCapture(e.pointerId);
+            gesture.current = [e.clientX, e.clientY];
           }
         }}
+        onPointerCancel={() => (gesture.current = null)}
+        onPointerUp={(e) => {
+          if (!garland || !gesture.current) return;
+          const [x, y] = gesture.current;
+          gesture.current = null;
+          let dx = e.clientX - x,
+            dy = e.clientY - y;
+          if (Math.hypot(dx, dy) < 8) {
+            if (!run.current) return play();
+            const [a, b] = run.current.beads[0];
+            dx =
+              e.nativeEvent.offsetX -
+              ((21 + a * 31) * e.currentTarget.clientWidth) / 600;
+            dy =
+              e.nativeEvent.offsetY -
+              ((20.5 + b * 31) * e.currentTarget.clientHeight) / 320;
+          } else {
+            const angle = (layer.rot * Math.PI) / 180;
+            [dx, dy] = [
+              dx * Math.cos(angle) + dy * Math.sin(angle),
+              dy * Math.cos(angle) - dx * Math.sin(angle),
+            ];
+          }
+          play(
+            Math.abs(dx) > Math.abs(dy)
+              ? [Math.sign(dx), 0]
+              : [0, Math.sign(dy) || 1],
+          );
+        }}
         onKeyDown={(e) => {
-          if ([" ", "Enter", "ArrowUp"].includes(e.key)) {
+          const direction = garland ? directions[e.key] : null;
+          if (direction || [" ", "Enter", "ArrowUp"].includes(e.key)) {
             e.preventDefault();
-            if (!e.repeat && score === null) flap();
+            if (!e.repeat && score === null) play(direction);
           }
         }}
       />
       {score !== null && (
         <div className="flight-result">
           <span role="status">Score {score}</span>
-          <Button autoFocus onClick={flap}>
+          <Button autoFocus onClick={() => play()}>
             Play again
           </Button>
         </div>
