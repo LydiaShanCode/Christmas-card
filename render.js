@@ -1,3 +1,4 @@
+import { mergeRelief } from "./relief";
 import { pearlSurface, shadePearl } from "./pearl";
 import { paperGrain, shadePaper } from "./cardstock";
 import { textRuns } from "./base/components/RichText";
@@ -5,7 +6,7 @@ import { pose, landStag, branchPose, starPose } from "./reaction";
 import { animated, timeline } from "./motion";
 import {
   makeMetal,
-  reliefPoints,
+  dieHeights,
   hasDie,
   stampMetal,
   clearDies,
@@ -450,6 +451,7 @@ export function render(
       d[i + 2] *= gain;
     }
   }
+  const dies = [];
   const time = progress < 1 ? timeline(pages[side], progress) : null;
   for (let o of pages[side]) {
     const t = time ? time(o) : 1;
@@ -479,14 +481,17 @@ export function render(
         .map((a) => parseInt(a, 16)),
       depth = o.depth || 3;
     const relief = (metal || m === 7 || m === 5) && (dip || f === "Emboss");
-    function stamp(alpha, indices) {
-      const points = reliefPoints(img, o, f, alpha, indices, replay);
-      if (metal) stampMetal(metal, points, opacity, press);
-      else if (m === 5) shadePearl(d, points, light, rise, opacity, press);
-      else shadePaper(d, points, light, rise, opacity, press);
+    function collectDie(alpha, indices) {
+      dies.push({
+        samples: dieHeights(img, o, f, alpha, indices, replay),
+        strength: opacity * press,
+        // The stag die includes a broad swell underneath its fine hatching.
+        // Compare its height in the same units as a solid vector die.
+        profile: o.kind === "Stag" ? 4.84 / 1.65 : 1,
+      });
     }
     if (relief && !replay && hasDie(o)) {
-      stamp();
+      collectDie();
       continue;
     }
     let indices, alpha;
@@ -508,7 +513,7 @@ export function render(
       alpha = ctx.getImageData(0, 0, W, H).data;
     }
     if (relief) {
-      stamp(alpha, indices);
+      collectDie(alpha, indices);
       if (indices) for (const i of indices) alpha[i] = 0;
       continue;
     }
@@ -574,6 +579,12 @@ export function render(
       }
     }
     if (indices) for (let i of indices) alpha[i] = 0;
+  }
+  if (dies.length) {
+    const points = mergeRelief(dies, W, H);
+    if (metal) stampMetal(metal, points, 1, 1);
+    else if (m === 5) shadePearl(d, points, light, rise, 1, 1);
+    else shadePaper(d, points, light, rise, 1, 1);
   }
   c.putImageData(img, 0, 0);
 }

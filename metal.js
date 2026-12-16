@@ -299,7 +299,7 @@ function die(alpha, W, H, depth, finish, illustration, indices) {
         broad +
         (cut ? raw[p] * 0.16 : 0));
   }
-  let data = new Float32Array(min(area, 8192) * 5),
+  let data = new Float32Array(min(area, 8192) * 3),
     used = 0;
   for (let y = 1, p = w + 1; y < h - 1; y++, p += 2)
     for (let x = 1; x < w - 1; x++, p++) {
@@ -308,18 +308,15 @@ function die(alpha, W, H, depth, finish, illustration, indices) {
         ny = heights[p + w] - heights[p - w];
       const slope = sqrt(nx * nx + ny * ny);
       if (abs(z) + slope < 0.001) continue;
-      const k = 2.12 / (0.93 + slope);
       const occlusion = max(0, roll[p] - round[p]) * 79 + max(0, -z) * 4;
       if (used === data.length) {
-        const expanded = new Float32Array(min(area * 5, used * 2));
+        const expanded = new Float32Array(min(area * 3, used * 2));
         expanded.set(data);
         data = expanded;
       }
       data[used++] = (y + y0) * W + x + x0;
-      data[used++] = nx * k;
-      data[used++] = ny * k;
+      data[used++] = z;
       data[used++] = occlusion;
-      data[used++] = cut ? raw[p] : 0;
     }
   return data.subarray(0, used);
 }
@@ -343,7 +340,7 @@ export function clearDies() {
   dies.clear();
   bytes = 0;
 }
-export function reliefPoints(image, o, finish, alpha, indices, replay) {
+export function dieHeights(image, o, finish, alpha, indices, replay) {
   let points = replay ? null : dies.get(o);
   if (!points) {
     points = die(
