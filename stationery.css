@@ -12,7 +12,7 @@
 }
 .pocket-back,
 .pocket-front,
-.pocket-flap {
+.pocket-flap::before {
   position: absolute;
   inset: 0;
   background: var(--stock) center / cover;
@@ -25,24 +25,71 @@
 .pocket-front {
   clip-path: polygon(0 0, 50% 51%, 100% 0, 100% 100%, 0 100%);
   background:
-    linear-gradient(130deg, #ffffff31, transparent 45%, #47331218),
+    linear-gradient(128deg, #23180b1c, transparent 55%, #47331212),
     var(--stock) center / cover;
 }
 .pocket-front::after {
   content: "";
   position: absolute;
   inset: 0;
-  clip-path: polygon(0 100%, 48% 44%, 52% 44%, 100% 100%);
+  clip-path: polygon(
+    0 100%,
+    0.6% 93%,
+    2% 89%,
+    48% 34%,
+    52% 34%,
+    98% 89%,
+    99.4% 93%,
+    100% 100%
+  );
   background:
-    linear-gradient(#fff3, #fff0),
+    linear-gradient(165deg, #31261614, #fff2 85%),
     var(--stock) center / cover;
 }
+.pocket-front::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #463a2d36;
+  clip-path: polygon(
+    0 100%,
+    0.45% 93%,
+    2% 88.6%,
+    48% 33.55%,
+    52% 33.55%,
+    98% 88.6%,
+    99.55% 93%,
+    100% 100%
+  );
+}
 .pocket-flap {
-  clip-path: polygon(0 0, 100% 0, 52% 54%, 50% 55%, 48% 54%);
-  background:
-    linear-gradient(165deg, #fff3, transparent 33%, #39230f20 55%),
-    var(--stock) center / cover;
+  position: absolute;
+  inset: 0;
   transform-origin: top;
+  transition: transform 0.65s ease;
+}
+.pocket-flap::before {
+  content: "";
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    99.55% 6%,
+    98.5% 10%,
+    97% 13%,
+    52% 62%,
+    50% 63%,
+    48% 62%,
+    3% 13%,
+    1.5% 10%,
+    0.45% 6%
+  );
+  background:
+    linear-gradient(155deg, #fff3, transparent 30%, #39230f14 62%),
+    var(--stock) center / cover;
+}
+.envelope .pocket-flap,
+.pocket .pocket-flap {
+  filter: drop-shadow(0 1px 0.6px #24190b48) drop-shadow(1px 3px 4px #31241624);
 }
 .packing {
   --time: 4s;
@@ -177,47 +224,37 @@
   73%,
   100% {
     transform: perspective(1200px) rotateX(0);
-    filter: brightness(1);
+    filter: drop-shadow(0 1px 0.6px #24190b48)
+      drop-shadow(1px 3px 4px #31241624);
   }
 }
 .stationery .seal {
-  position: absolute;
-  left: 44%;
-  top: 44%;
-  width: 12%;
-  aspect-ratio: 1;
-  display: grid;
-  place-items: center;
-  font: italic 5cqw Georgia;
-  color: #24000080;
-  text-shadow: 0 1px 1px #ffddaa80;
   animation: pool-wax var(--time) both;
 }
 .stationery .seal,
 .envelope .seal {
-  border-radius: 48% 53% 46% 56% / 52% 46% 54% 49%;
-  background-image: linear-gradient(145deg, #fff5, transparent 45%, #0004);
-  box-shadow:
-    0 2px 2px #0004,
-    0 5px 8px #0002,
-    inset 0 2px 2px #fff6,
-    inset 0 -2px 2px #0006;
-}
-.seal::before {
-  content: "";
   position: absolute;
-  inset: 12%;
-  border-radius: 50%;
-  box-shadow:
-    inset 0 2px 3px #0006,
-    0 1px 1px #fff5;
-  border: 1px solid #56191333;
+  width: 20%;
+  aspect-ratio: 1;
+  left: 40%;
+  top: 44%;
+  filter: drop-shadow(0 1px 1px #32160966) drop-shadow(1px 4px 4px #32160944);
+}
+.wax-face {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background:
+    linear-gradient(var(--wax), var(--wax)),
+    url("./wax-stag.png") center / contain no-repeat;
+  background-blend-mode: color;
+  mask: url("./wax-stag.png") center / contain no-repeat;
 }
 .seal-press {
   position: absolute;
-  width: 11%;
+  width: 19%;
   aspect-ratio: 1;
-  left: 44.5%;
+  left: 40.5%;
   top: 44.8%;
   border-radius: 50%;
   background: radial-gradient(
@@ -314,10 +351,10 @@
   filter: sepia(0.3);
 }
 .mail-name {
-  inset: 66% 8% auto;
+  inset: 76% 8% auto;
   text-align: center;
   overflow-wrap: anywhere;
-  font: 6cqw/1 "Mrs Saint Delafield";
+  font: 4.5cqw/1 "Mrs Saint Delafield";
   max-height: 25%;
   overflow: hidden;
 }

@@ -543,39 +543,9 @@ input[type="range"] {
 .envelope small {
   font: 14px Georgia;
 }
-.flap {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    160deg,
-    #ffffff32 0%,
-    #ffffff18 30%,
-    #00000020 60%
-  );
-  clip-path: polygon(0 0, 100% 0, 50% 55%);
-  transform-origin: top;
-  transition: 0.6s;
-}
 .f3 {
   transform: rotateX(175deg);
-  background: inherit;
   filter: brightness(0.88);
-}
-.envelope b {
-  position: absolute;
-  left: 45%;
-  top: 45%;
-  width: 10%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  color: #0005;
-  text-shadow: 0 1px 1px #fff4;
-  font: italic min(4vw, 31px) Georgia;
-  box-shadow:
-    1px 4px 6px #0004,
-    inset 0 0 0 5px #0002;
 }
 .envelope svg {
   position: absolute;
@@ -844,26 +814,6 @@ aside.Share {
   }
 }
 
-.envelope button::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: conic-gradient(
-    from 58deg,
-    #0002,
-    transparent 3deg,
-    transparent 60deg,
-    #0002 64deg,
-    transparent 65deg,
-    transparent 177deg,
-    #0002 180deg,
-    transparent 184deg,
-    transparent 240deg,
-    #0001 244deg,
-    transparent 245deg
-  );
-}
 .envelope .address {
   position: absolute;
   inset: 62% 7% auto;
@@ -889,16 +839,6 @@ aside.Share {
   box-shadow: 0 1px 3px #1111;
   object-fit: contain;
   mix-blend-mode: multiply;
-}
-.envelope .seal {
-  border-radius: 48% 52% 49% 45%;
-  background-image: linear-gradient(145deg, #ffffff45, transparent 45%, #0003);
-  box-shadow:
-    0 2px 2px #0004,
-    0 5px 8px #0002,
-    inset 0 0 0 4px #0001,
-    inset 0 2px 2px #fff6,
-    inset 0 -2px 2px #0006;
 }
 .grid .b-button {
   height: 72px;
@@ -1003,7 +943,9 @@ aside .head span {
   filter: sepia(0.21);
 }
 .envelope .address {
-  top: 66%;
+  top: 76%;
+  font-size: min(4vw, 31px);
+  max-height: 21%;
 }
 .card.metal:not(.Layered) {
   box-shadow:

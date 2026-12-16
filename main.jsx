@@ -77,9 +77,9 @@ const initial = {
   to: "",
   from: "",
   address: "",
-  env: "#eee1ca",
+  env: "#ffffff",
   wax: red,
-  stamp: "Stag",
+  stamp: "None",
   pages: [
     [
       {
@@ -128,6 +128,7 @@ try {
 if (!recipient && start !== initial) {
   const legacy = {
     ...initial,
+    env: "#eee1ca",
     stamp: "Star",
     wax: "#981527",
     palette: [
@@ -160,6 +161,11 @@ if (!recipient && start !== initial) {
     ],
   };
   if (JSON.stringify(start) === JSON.stringify(legacy)) start = initial;
+}
+// Update the former stock stationery only for local drafts. Keep received
+// cards and individually chosen envelope colours intact.
+if (!recipient && start?.env === "#eee1ca") {
+  start = { ...start, env: initial.env };
 }
 const name = (o) => o.text ?? o.kind ?? o.pen;
 let audio;
@@ -751,7 +757,7 @@ function App() {
     </>
   );
   const postage =
-    doc.stamp === "Stag" ? (
+    doc.stamp === "None" ? null : doc.stamp === "Stag" ? (
       <img className="stamp" src={stampUrl} alt="Stag stamp" />
     ) : (
       <svg viewBox="-120 -120 240 240" aria-hidden="true">
@@ -759,9 +765,12 @@ function App() {
       </svg>
     );
   const wax = (
-    <b className="seal" style={{ backgroundColor: doc.wax }}>
-      I
-    </b>
+    <span className="seal" role="img" aria-label="Stag wax seal">
+      <span
+        className="wax-face"
+        style={{ "--wax": doc.wax === red ? "transparent" : doc.wax }}
+      />
+    </span>
   );
   const range = (label, value, min, max, fn, step = 1) => (
     <label>
@@ -1072,7 +1081,7 @@ function App() {
               <>
                 {wax}
                 <div className="seal-press" />
-                <div className="postage">{postage}</div>
+                {postage && <div className="postage">{postage}</div>}
                 <div className="mail-name">
                   {doc.to}
                   <br />
@@ -1657,7 +1666,7 @@ function App() {
                   {options(
                     "Stamp",
                     doc.stamp,
-                    ["Stag", "Star", "Tree", "Heart"],
+                    ["None", "Stag", "Star", "Tree", "Heart"],
                     (stamp) => change({ stamp }),
                   )}
                   <Button
@@ -1768,6 +1777,7 @@ function App() {
               style={{
                 backgroundColor: doc.env,
                 backgroundImage: envelopePaper,
+                "--stock": envelopePaper,
               }}
               onClick={() => {
                 fx(stage === 1 ? "click" : "paper");
@@ -1784,7 +1794,8 @@ function App() {
                 }
               }}
             >
-              <div className={"flap f" + stage} />
+              <div className="pocket-front" />
+              <div className={"pocket-flap f" + stage} />
               {postage}
               {stage === 1 && wax}
               <div className="address">
