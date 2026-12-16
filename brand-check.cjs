@@ -36,7 +36,7 @@ const assert = require("node:assert/strict");
       await select().selectOption("quiet-luxury");
       await materials.click();
       await snap("quiet");
-      await p.getByLabel("Title in Default").fill("Winter");
+      await p.getByLabel("Title in No brand").fill("Winter");
       assert.equal(
         await p.getByLabel("Title in Quiet Luxury").inputValue(),
         "Winter",
