@@ -24,8 +24,8 @@ async function flow(p, b) {
   await p.mouse.down();
   await p.mouse.move(700, 500, { steps: 8 });
   await p.mouse.up();
-  await p.click("[title=Undo]");
-  await p.click("[title=Redo]");
+  await p.keyboard.press("Control+z");
+  await p.keyboard.press("Control+Shift+z");
   await p.getByTitle("Material").click();
   await p.getByRole("menuitemradio", { name: "Metal" }).click();
   await p.reload();

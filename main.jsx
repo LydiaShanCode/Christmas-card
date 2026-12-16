@@ -542,18 +542,18 @@ function App() {
           reset();
         }
       }
-      if (e.target.isContentEditable) {
-        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
-          e.preventDefault();
-          e.shiftKey ? undo(future, history) : undo(history, future);
-        }
+      if (preview || e.target.matches?.(
+        "textarea, select, input:not([type=checkbox],[type=radio],[type=range],[type=button])",
+      )) return;
+      const key = e.key.toLowerCase();
+      const redoY = e.ctrlKey && !e.shiftKey && key === "y";
+      if (!e.altKey && (((e.metaKey || e.ctrlKey) && key === "z") || redoY)) {
+        e.preventDefault();
+        if (e.shiftKey || redoY) undo(future, history);
+        else undo(history, future);
         return;
       }
-      if (preview || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
-        e.preventDefault();
-        e.shiftKey ? undo(future, history) : undo(history, future);
-      }
+      if (e.target.isContentEditable) return;
       if (["Delete", "Backspace"].includes(e.key)) remove(sel);
     }
     window.addEventListener("keydown", key);
@@ -1063,21 +1063,6 @@ function App() {
           </div>
 
           <div className="row">
-            {btn(
-              "Undo",
-              I.Undo2,
-              () => undo(history, future),
-              false,
-              !history.length,
-            )}
-            {btn(
-              "Redo",
-              I.Redo2,
-              () => undo(future, history),
-              false,
-              !future.length,
-            )}
-            <i />
             <Button
               aria-label="Share"
               variant="primary"

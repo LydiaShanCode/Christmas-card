@@ -54,7 +54,7 @@ const { tmpdir } = require("node:os");
     await click("Card");
     await p.getByLabel("Corner studs").uncheck();
     assert.notEqual(await signature(), base);
-    await click("Undo");
+    await p.keyboard.press("Control+z");
     assert.equal(await signature(), base);
     await p.getByTitle("Material").click();
     await p.getByRole("menuitemradio", { name: "Cardstock" }).click();

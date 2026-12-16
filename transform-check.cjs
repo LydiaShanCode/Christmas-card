@@ -40,7 +40,16 @@ const assert = require("node:assert/strict");
     assert.ok((await state()).s > initial.s);
     const after = await corner();
     assert.ok(Math.hypot(before.x - after.x, before.y - after.y) < 2);
-    await button("Undo").click();
+    assert.equal(await button("Undo").count(), 0);
+    assert.equal(await button("Redo").count(), 0);
+    const resized = await state();
+    await p.keyboard.press("Control+z");
+    await p.waitForTimeout(150);
+    assert.deepEqual(await state(), initial);
+    await p.keyboard.press("Control+y");
+    await p.waitForTimeout(150);
+    assert.deepEqual(await state(), resized);
+    await p.keyboard.press("Control+z");
     await p.waitForTimeout(150);
     assert.deepEqual(await state(), initial);
     if (!(await p.locator(".selection").count())) {
