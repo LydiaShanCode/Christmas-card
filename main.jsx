@@ -1,3 +1,4 @@
+import {brushPen} from "./brush";
 import { games, isGame } from "./games";
 import { CardGame } from "./Flight";
 import { envelopeStock } from "./cardstock";
@@ -651,6 +652,7 @@ function App() {
       fx("pen");
       record();
       d.before = doc;
+      d.sampleTime = e.timeStamp;
       d.drawing = { ...activePen, x, y, pts: [[0, 0, r]] };
       layers([...list, d.drawing], false);
       return;
@@ -744,20 +746,27 @@ function App() {
       return;
     }
     if (d.drawing) {
-      let o = d.drawing,
-        p = o.pts.at(-1),
-        k = 1 - o.smooth / 120;
-      d.drawing = {
-        ...o,
-        pts: [
-          ...o.pts,
-          [
-            Math.round(p[0] + (x - d.x - p[0]) * k),
-            Math.round(p[1] + (y - d.y - p[1]) * k),
-            r,
-          ],
-        ],
-      };
+      const o = d.drawing;
+      const pts = o.pts.slice();
+      const brush = brushPen(o.pen);
+      const samples = brush && e.nativeEvent.getCoalescedEvents?.();
+      for (const sample of samples?.length ? samples : [e]) {
+        const [sx, sy, pressure] = sample === e ? [x,y,r] : point(sample);
+        const p = pts.at(-1);
+        const dx = sx - d.x - p[0], dy = sy - d.y - p[1];
+        const distance = Math.hypot(dx,dy);
+        if (brush && distance < 1.5) continue;
+        let weight = pressure;
+        if (brush && !d.stylus) {
+          const speed = distance / Math.max(4,sample.timeStamp - d.sampleTime);
+          weight = +(0.74 + 0.52 / (1 + speed)).toFixed(2);
+        }
+        const k = brush ? 1 : 1 - o.smooth / 120;
+        pts.push([Math.round(p[0]+dx*k), Math.round(p[1]+dy*k),weight]);
+        d.sampleTime = sample.timeStamp;
+      }
+      if (pts.length === o.pts.length) return;
+      d.drawing = {...o,pts};
       layers([...d.before.pages[side], d.drawing], false);
       if (e.timeStamp - (d.last || 0) > 85) {
         fx("pen");
@@ -826,7 +835,8 @@ function App() {
       return;
     }
     const el = cv.current.parentElement;
-    const edge = side ? 90 : -90;
+    // Keep a nonzero projected width so the compositor keeps scheduling frames.
+    const edge = side ? 89.8 : -89.8;
     const turn = (from, to, easing) =>
       el.animate(
         [{ rotate: "y " + from + "deg" }, { rotate: "y " + to + "deg" }],
@@ -1431,7 +1441,7 @@ function App() {
                       pen: p,
                       explicitFinish: true,
                       width:
-                        { "Fine liner": 3, Brush: 24, Chalk: 18, Pencil: 5 }[
+                        { "Fine liner": 3, Calligraphy: 16, Brush: 24, Chalk: 18, Pencil: 5 }[
                           p
                         ] || 10,
                     }),

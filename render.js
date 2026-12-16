@@ -1,3 +1,4 @@
+import {brushPen,paintBrush} from "./brush";
 import { inkDensity } from "./vellum";
 import { isGame } from "./games";
 import { mergeRelief } from "./relief";
@@ -231,7 +232,9 @@ export function mask(o, progress = 1, action = null) {
     c.fillRect(-600, -320, 1200, 640);
     return c;
   }
-  if (o.pts) {
+  if (o.pts && brushPen(o.pen)) {
+    paintBrush(c,o,progress);
+  } else if (o.pts) {
     let p = o.pts;
     for (let i = 0; i < p.length * progress; i++) {
       let [x, y, r] = p[i],
@@ -240,10 +243,7 @@ export function mask(o, progress = 1, action = null) {
       c.lineWidth =
         o.width *
         r *
-        (p.length > 6 ? Math.min(1, (p.length - i + 1) / 5) : 1) *
-        (o.pen === "Calligraphy"
-          ? 1 + 0.65 * sin(Math.atan2(b[1] - a[1], b[0] - a[0]) + o.angle / 57)
-          : 1);
+        (p.length > 6 ? Math.min(1, (p.length - i + 1) / 5) : 1);
       c.beginPath();
       c.moveTo((x + a[0]) / 2, (y + a[1]) / 2);
       c.quadraticCurveTo(x, y, (x + b[0]) / 2 + 0.01, (y + b[1]) / 2);
