@@ -1198,8 +1198,8 @@ function App() {
                 duplicate={() => add({ ...obj, x: obj.x + 45, y: obj.y + 45 })}
                 adjustments={
                   <>
-                    {range("Spacing", obj.spacing, -10, 35, (spacing) =>
-                      edit({ spacing }),
+                    {range("Letter spacing", obj.spacing ?? 0, -10, 35,
+                      (spacing) => edit({ spacing }), 0.5
                     )}
                     {range(
                       "Leading",

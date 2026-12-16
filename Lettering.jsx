@@ -10,6 +10,7 @@ import {
   Check,
   Copy,
   Move,
+  MoveHorizontal,
   SlidersHorizontal,
   Trash2,
   MoreHorizontal,
@@ -32,6 +33,7 @@ export function Lettering({
     bar = useRef(null);
   const [panel, setPanel] = useState("");
   const [size, setSize] = useState(String(o.size));
+  const [spacingDraft, setSpacingDraft] = useState(null);
   const shift = { left: 0, center: 50, right: 100 }[o.align];
   useInlineBar(field, bar);
   const toggle = (name) => setPanel((old) => (old === name ? "" : name));
@@ -102,6 +104,27 @@ export function Lettering({
                 onBlur={() => setSize(String(o.size))}
                 onKeyDown={(e) => {
                   if (e.key === "Enter") e.target.blur();
+                }}
+              />
+              <Input
+                className="character-spacing"
+                icon={<MoveHorizontal />}
+                type="number"
+                aria-label="Character spacing"
+                title="Character spacing"
+                min={-10}
+                max={35}
+                step={0.5}
+                value={spacingDraft ?? o.spacing ?? 0}
+                onChange={(e) => {
+                  const value = e.target.valueAsNumber;
+                  setSpacingDraft(e.target.value);
+                  if (Number.isFinite(value) && value >= -10 && value <= 35)
+                    edit({ spacing: value });
+                }}
+                onBlur={() => setSpacingDraft(null)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") e.currentTarget.blur();
                 }}
               />
               {formatting}

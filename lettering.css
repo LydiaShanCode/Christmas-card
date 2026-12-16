@@ -57,6 +57,10 @@
   width: 48px;
   padding: 0 5px;
 }
+.letter-tools > .b-input.character-spacing {
+  width: 70px;
+  gap: 2px;
+}
 .letter-tools input[type="number"] {
   appearance: textfield;
   text-align: center;
@@ -101,10 +105,10 @@
 }
 @media (max-width: 600px) {
   .letter-tools {
-    width: min(354px, calc(100vw - 16px));
+    width: min(330px, calc(100vw - 16px));
   }
   .letter-tools > .b-dropdown {
-    width: min(151px, calc(100vw - 213px));
+    width: min(151px, calc(100vw - 189px));
   }
   .letter-tools > .option-row {
     order: 2;
