@@ -71,7 +71,7 @@ const red = "#921518",
   };
 const initial = {
   name: "Untitled card",
-  m: 1,
+  m: 7,
   palette: colors.map((a) => a[0]),
   format: "Folded",
   pop: "Tree",
@@ -129,6 +129,7 @@ try {
 if (!recipient && start !== initial) {
   const legacy = {
     ...initial,
+    m: 1,
     env: "#eee1ca",
     stamp: "Star",
     wax: "#981527",
@@ -162,6 +163,12 @@ if (!recipient && start !== initial) {
     ],
   };
   if (JSON.stringify(start) === JSON.stringify(legacy)) start = initial;
+}
+// Retire Cotton in local drafts while preserving previously shared cards.
+if (!recipient && start?.m === 1) {
+  const palette = [...start.palette];
+  palette[7] = palette[1] === colors[1][0] ? colors[7][0] : palette[1];
+  start = { ...start, m: 7, palette };
 }
 // Update the former stock stationery only for local drafts. Keep received
 // cards and individually chosen envelope colours intact.
@@ -1317,7 +1324,7 @@ function App() {
           )}
           <footer>
             <div className="samples">
-              {[1, 2, 4, 5, 7].map((j) => (
+              {[2, 4, 5, 7].map((j) => (
                 <button
                   key={j}
                   aria-pressed={m === j}
