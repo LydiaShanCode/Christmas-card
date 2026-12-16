@@ -1,0 +1,22 @@
+.b-dropdown {
+  width: 100%;
+  min-width: 0;
+}
+.b-dropdown .b-dropdown__trigger {
+  justify-content: space-between;
+  font: var(--text-small);
+}
+.b-dropdown__trigger > span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.b-dropdown__trigger > svg {
+  width: 14px;
+  height: 14px;
+  color: var(--icon-default);
+  flex-shrink: 0;
+}
+.b-dropdown__trigger:focus-visible {
+  outline: none;
+}

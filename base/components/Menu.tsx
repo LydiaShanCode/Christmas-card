@@ -53,11 +53,12 @@ export interface MenuProps {
   trigger: ReactElement<{ onClick?: () => void; 'aria-expanded'?: boolean; 'aria-haspopup'?: string }>
   children: ReactNode
   align?: 'start' | 'end'
-  width?: number
+  width?: number | string
+  label?: string
   className?: string
 }
 
-export function Menu({ trigger, children, align = 'start', width = 220, className }: MenuProps) {
+export function Menu({ trigger, children, align = 'start', width = 220, label, className }: MenuProps) {
   const [open, setOpen] = useState(false)
   const [mounted, setMounted] = useState(false)
   const root = useRef<HTMLSpanElement>(null)
@@ -67,18 +68,37 @@ export function Menu({ trigger, children, align = 'start', width = 220, classNam
     if (open) setMounted(true)
   }, [open])
 
+  const focusTrigger = () => root.current?.querySelector<HTMLElement>('[aria-haspopup="menu"]')?.focus()
+
+  useLayoutEffect(() => {
+    if (!open || !mounted) return
+    const menu = list.current
+    const item = menu?.querySelector<HTMLElement>('[aria-checked="true"]:not(:disabled)')
+      ?? menu?.querySelector<HTMLElement>('.b-menu__item:not(:disabled)')
+    item?.focus({ preventScroll: true })
+  }, [mounted, open])
+
   useEffect(() => {
     if (!open) return
     const onDown = (e: PointerEvent) => {
       if (!root.current?.contains(e.target as Node)) setOpen(false)
     }
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false)
-      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      if (e.key === 'Escape' || e.key === 'Tab') {
+        if (e.key === 'Escape') {
+          e.preventDefault()
+          e.stopPropagation()
+        }
+        setOpen(false)
+        focusTrigger()
+        return
+      }
+      if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) {
         e.preventDefault()
         const items = [...(list.current?.querySelectorAll<HTMLButtonElement>('.b-menu__item:not(:disabled)') ?? [])]
         const i = items.indexOf(document.activeElement as HTMLButtonElement)
-        const next = e.key === 'ArrowDown' ? (i + 1) % items.length : (i - 1 + items.length) % items.length
+        if (!items.length) return
+        const next = e.key === 'Home' ? 0 : e.key === 'End' ? items.length - 1 : e.key === 'ArrowDown' ? (i + 1) % items.length : (i - 1 + items.length) % items.length
         items[next]?.focus()
       }
     }
@@ -91,7 +111,18 @@ export function Menu({ trigger, children, align = 'start', width = 220, classNam
   }, [open])
 
   return (
-    <span ref={root} className={cx('b-menu-root', className)}>
+    <span ref={root} className={cx('b-menu-root', className)}
+      onKeyDown={e => {
+        if (!open && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+          e.preventDefault()
+          e.stopPropagation()
+          setOpen(true)
+        }
+      }}
+      onBlur={e => {
+        if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false)
+      }}
+    >
       {cloneElement(trigger, {
         onClick: () => setOpen((o) => !o),
         'aria-expanded': open,
@@ -100,6 +131,7 @@ export function Menu({ trigger, children, align = 'start', width = 220, classNam
       {mounted && (
         <div
           ref={list}
+          aria-hidden={!open}
           className="b-menu-popover"
           data-open={open || undefined}
           data-align={align}
@@ -108,10 +140,13 @@ export function Menu({ trigger, children, align = 'start', width = 220, classNam
             if (!open && e.propertyName === 'opacity') setMounted(false)
           }}
           onClick={(e) => {
-            if ((e.target as HTMLElement).closest('.b-menu__item')) setOpen(false)
+            if ((e.target as HTMLElement).closest('.b-menu__item')) {
+              setOpen(false)
+              focusTrigger()
+            }
           }}
         >
-          <MenuList>{children}</MenuList>
+          <MenuList aria-label={label}>{children}</MenuList>
         </div>
       )}
     </span>

@@ -71,6 +71,8 @@
 }
 
 .b-menu__check {
+  width: 14px;
+  height: 14px;
   flex-shrink: 0;
   fill: none;
   stroke: var(--text-primary);
@@ -108,11 +110,13 @@
   top: calc(100% + 4px);
   left: 0;
   z-index: 50;
+  visibility: hidden;
   opacity: 0;
   transform: scale(0.97);
   transform-origin: top left;
   pointer-events: none;
   transition:
+    visibility 0s linear 120ms,
     opacity 120ms var(--ease-out),
     transform 120ms var(--ease-out);
 }
@@ -124,10 +128,12 @@
 }
 
 .b-menu-popover[data-open] {
+  visibility: visible;
+  transition-delay: 0s;
   opacity: 1;
   transform: scale(1);
   pointer-events: auto;
-  transition-duration: var(--duration-base);
+  transition-duration: 0s, var(--duration-base), var(--duration-base);
 }
 
 @starting-style {

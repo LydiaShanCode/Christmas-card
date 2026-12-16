@@ -28,3 +28,5 @@ export { StatusIcon, PriorityIcon, statusLabel, priorityLabel } from './componen
 export type { Status, Priority } from './components/IssueMarks'
 export { cx } from './cx'
 export { brands, BrandSwitcher, useBrand, type BrandName } from './brands/BrandSwitcher'
+export { Dropdown, type DropdownProps } from './components/Dropdown'
+export { Pressable } from './components/Pressable'

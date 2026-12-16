@@ -14,7 +14,15 @@ const assert = require("node:assert/strict");
       await p.waitForTimeout(400);
       await p.screenshot({ path: "/tmp/" + name + ".jpg", quality: 90 });
     }
-    const select = () => p.getByLabel("Brand", { exact: true });
+    const select = () => p.getByRole("button", { name: /^Brand: / });
+    const choose = async (value) => {
+      await select().click();
+      const menu = p.getByRole("menu", { name: "Brand" });
+      await menu.getByRole("menuitemradio", {
+        name: value === "base" ? "No brand" : "Quiet Luxury",
+      }).click();
+      await menu.waitFor({ state: "hidden" });
+    };
     const root = () =>
       p.evaluate(() => [
         document.documentElement.dataset.brand,
@@ -23,17 +31,22 @@ const assert = require("node:assert/strict");
     if (process.env.BASE_DOCS) {
       await p.goto("http://localhost:5190/#/quiet-luxury");
       await p.waitForURL("**/#/");
-      assert.equal(await select().inputValue(), "base");
+      assert.equal(await select().innerText(), "No brand");
+      await select().press("ArrowDown");
+      await p.getByRole("menuitemradio", { checked: true }).waitFor();
+      await p.keyboard.press("ArrowDown");
+      await p.keyboard.press("Escape");
+      assert.equal(await select().getAttribute("aria-expanded"), "false");
       const materials = p.locator('nav a[href="#/quiet-luxury"]');
       assert.equal(await materials.count(), 0);
       assert.equal(await p.locator(".ql-proof").count(), 0);
-      await select().selectOption("quiet-luxury");
+      await choose("quiet-luxury");
       await materials.click();
       await p.waitForSelector(".ql-proof");
-      await select().selectOption("base");
+      await choose("base");
       await p.waitForURL("**/#/");
       assert.equal(await p.locator("[data-brand=quiet-luxury]").count(), 0);
-      await select().selectOption("quiet-luxury");
+      await choose("quiet-luxury");
       await materials.click();
       await snap("quiet");
       await p.getByLabel("Title in No brand").fill("Winter");
@@ -62,7 +75,7 @@ const assert = require("node:assert/strict");
       await p.getByRole("link", { name: "Button", exact: true }).click();
       await p.locator(".ds-title").first().waitFor();
       await snap("mobilebutton");
-      await select().selectOption("base");
+      await choose("base");
       await p.setViewportSize({ width: 1240, height: 860 });
     }
     await p.goto("http://localhost:5187");
@@ -73,14 +86,14 @@ const assert = require("node:assert/strict");
     await snap("qlstudio");
     await p.getByTitle("Card menu").click();
     await snap("qlfile");
-    await select().selectOption("base");
+    await choose("base");
     assert.deepEqual(await root(), ["base", "light"]);
     await p.getByLabel("Appearance", { exact: true }).selectOption("Dark");
     await p.reload();
     await p.waitForSelector(".ready");
     assert.deepEqual(await root(), ["base", "dark"]);
     await p.getByTitle("Card menu").click();
-    await select().selectOption("quiet-luxury");
+    await choose("quiet-luxury");
     await snap("qldark");
     assert.equal(await draft(), before);
     await p.setViewportSize({ width: 390, height: 844 });

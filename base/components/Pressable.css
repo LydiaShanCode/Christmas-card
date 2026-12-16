@@ -1,0 +1,16 @@
+:where(.b-pressable) {
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+.b-pressable:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.b-pressable:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
