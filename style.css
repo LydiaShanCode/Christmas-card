@@ -94,6 +94,13 @@ i {
   border-left: 1px solid var(--border-strong);
   margin: 0 11px;
 }
+.watermark {
+  font-size: 15px;
+  font-weight: 620;
+  letter-spacing: -0.05em;
+  margin-right: 10px;
+  user-select: none;
+}
 .name {
   border: none;
   background: none;

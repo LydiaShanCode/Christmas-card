@@ -1038,6 +1038,7 @@ function App() {
       {!preview && (
         <header>
           <div className="row">
+            <span className="watermark ql-deboss">Imprint</span>
             <input
               className="name"
               aria-label="Card name"
