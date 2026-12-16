@@ -1,3 +1,9 @@
+import cursor from "./tools/cursor.png";
+import typewriter from "./tools/typewriter.png";
+import pen from "./tools/pen.png";
+import stamp from "./tools/stamp.png";
+import eraser from "./tools/eraser.png";
+import handheld from "./tools/console.png";
 import React from "react";
 
 // Shared materials keep the light source consistent across the small tools.
@@ -20,26 +26,7 @@ const finishes = {
     "#494847",
     "#cccac5",
   ],
-  lacquer: [
-    "#080909",
-    "#27282b",
-    "#636568",
-    "#242426",
-    "#09090a",
-    "#19191a",
-    "#454546",
-  ],
-  cherry: [
-    "#571612",
-    "#b73720",
-    "#f07a52",
-    "#ac311e",
-    "#6e160e",
-    "#942517",
-    "#4c120d",
-  ],
   slate: ["#4c6173", "#9cb1bd", "#597486", "#203344"],
-  rubber: ["#ffdfd1", "#f9ac9c", "#d36f63"],
   ivory: ["#fffef9", "#fff9e9", "#e8d9bf", "#b5a387"],
   graphite: ["#74787d", "#36383b", "#151618", "#25262a"],
 };
@@ -79,158 +66,19 @@ export function ToolMaterials() {
 }
 const brass = "url(#tool-brass)",
   steel = "url(#tool-steel)",
-  black = "url(#tool-lacquer)",
   ivory = "url(#tool-ivory)",
   graphite = "url(#tool-graphite)";
 const glove =
   "M22 56C21 49 11 43 6 32C4 27 9 24 13 28L18 33L14 14C13 8 20 6 22 12L26 26L24 7C24 1 32 1 33 7L35 24L36 9C37 4 44 5 44 11L43 26L47 16C49 11 55 14 54 19L51 34Q51 44 45 51L45 56Z";
-const cursor = "M10 5L55 34L36 36L28 54Z";
+const photos = {
+  Select: cursor,
+  Draw: pen,
+  Erase: eraser,
+  Text: typewriter,
+  Decorate: stamp,
+  Games: handheld,
+};
 const tools = {
-  Select: (
-    <g strokeLinejoin="round">
-      <path
-        d={cursor}
-        transform="translate(0 3)"
-        fill="#474747"
-        stroke="#454545"
-        strokeWidth="4"
-      />
-      <path d={cursor} fill={graphite} stroke={steel} strokeWidth="4" />
-      <path d="M12 8L28 48L30 33L50 33Z" fill="#ffffff14" />
-      <path d="M11 6L53 33" stroke="#fff" strokeWidth="1.5" />
-    </g>
-  ),
-  Draw: (
-    <g transform="translate(0 2)">
-      <path d="M21 58L24 28H40L43 58Q32 62 21 58" fill={black} />
-      <path
-        d="M23 34Q32 36 41 34M22 55Q32 57 42 55"
-        stroke={brass}
-        strokeWidth="3"
-      />
-      <path
-        d="M24 30L21 18Q28 11 32 0Q36 11 43 18L40 30Z"
-        fill={brass}
-        stroke="#825524"
-        strokeWidth="1.3"
-      />
-      <path
-        d="M32 2V19M24 20L27 26H37L40 20"
-        stroke="#513317"
-        strokeWidth="1.4"
-        fill="none"
-      />
-      <circle cx="32" cy="18" r="2.8" fill="#201913" />
-      <path d="M24 30Q32 32 40 30" stroke={black} strokeWidth="4" />
-    </g>
-  ),
-  Erase: (
-    <g transform="translate(0 2)">
-      <rect x="17" y="7" width="32" height="52" rx="5" fill="#a7655b" />
-      <rect
-        x="16"
-        y="4"
-        width="30"
-        height="51"
-        rx="5"
-        fill="url(#tool-rubber)"
-        stroke="#c78070"
-      />
-      <path d="M15 23H46L50 26V49L46 47H15Z" fill="#152b3c" />
-      <path d="M15 23H46V47H15Z" fill="url(#tool-slate)" />
-      <path d="M16 25H45M16 44H45" stroke="#f7eace" strokeWidth="2" />
-      <path
-        d="M18 20V10Q18 6 23 6H41"
-        fill="none"
-        stroke="#fff8"
-        strokeWidth="2"
-      />
-    </g>
-  ),
-  Text: (
-    <>
-      <defs>
-        <linearGradient id="rose-case">
-          {["#854d58", "#eeb3bb", "#bc7886", "#facad0", "#9a596a"].map(
-            (color, i) => (
-              <stop key={i} offset={i / 4} stopColor={color} />
-            ),
-          )}
-        </linearGradient>
-      </defs>
-      <rect x="6" y="19" width="52" height="42" rx="6" fill="#824755" />
-      <rect x="2" y="11" width="60" height="17" rx="3" fill="url(#rose-case)" />
-      <rect x="0" y="16" width="64" height="6" rx="2" fill={ivory} />
-      <rect x="5" y="15" width="54" height="9" rx="2" fill={black} />
-      <path
-        d="M18 22L17 -1H46L47 22Z"
-        fill="#fff"
-        stroke="#d7d0c9"
-        strokeWidth=".6"
-      />
-      <path d="M4 20H60" stroke={steel} strokeWidth="1.5" />
-      <path
-        d="M4 24H60L58 54Q57 60 53 60H11Q6 60 6 54Z"
-        fill="url(#rose-case)"
-        stroke="#965965"
-      />
-      <path d="M25 24H39L42 36H22Z" fill={graphite} />
-      <path d="M9 39H55L52 55H12Z" fill="#613741" />
-      {[0, 1, 2].map((row) =>
-        Array.from({ length: 10 - row }, (_, i) => (
-          <rect
-            key={i}
-            x={10.8 + row * 2.15 + i * 4.32}
-            y={39.5 + row * 4.1}
-            width="3.6"
-            height="3.5"
-            rx=".85"
-            fill="url(#tool-key)"
-          />
-        )),
-      )}
-      <rect x="21" y="52" width="22" height="2.6" rx=".8" fill="#fffaf5" />
-      <path d="M7 26H22M42 26H57M11 58H52" stroke="#ffedf1" strokeWidth=".9" />
-    </>
-  ),
-  Decorate: (
-    <g transform="rotate(12 32 32)">
-      <rect
-        x="12"
-        y="46"
-        width="40"
-        height="12"
-        rx="3"
-        fill={brass}
-        stroke="#87572b"
-      />
-      <path
-        d="M15 45Q26 40 25 32C25 26 18 23 18 14C18 -1 46 -1 46 14C46 23 39 26 39 32Q38 40 49 45Z"
-        fill="url(#tool-cherry)"
-        stroke="#762013"
-      />
-      <ellipse
-        cx="27"
-        cy="10"
-        rx="6"
-        ry="3"
-        transform="rotate(-28 27 10)"
-        fill="#ffdec5"
-        opacity=".63"
-      />
-      <rect x="22" y="31" width="20" height="5" rx="2" fill={brass} />
-      <rect
-        x="10"
-        y="43"
-        width="44"
-        height="5"
-        rx="2"
-        fill={brass}
-        stroke="#80552a"
-      />
-      <path d="M14 55H50" stroke="#68421e" strokeWidth="2" />
-    </g>
-  ),
   Pan: (
     <g strokeLinejoin="round">
       <path
@@ -259,42 +107,6 @@ const tools = {
       />
       <circle cx="41" cy="54" r="2.5" fill={brass} />
     </g>
-  ),
-  Games: (
-    <>
-      <path d="M13 4H51V51Q51 62 39 62H13Z" fill="#827a6c" />
-      <path
-        d="M12 2H50V49Q50 60 38 60H12Z"
-        fill="url(#tool-ivory)"
-        stroke="#a79c89"
-      />
-      <rect x="15" y="7" width="32" height="24" rx="3" fill={graphite} />
-      <rect
-        x="20"
-        y="10"
-        width="22"
-        height="18"
-        fill="#273e3a"
-        stroke="#121716"
-      />
-      <path d="M21 11H41L21 22Z" fill="#ffffff15" />
-      <path d="M20 36H24V40H28V44H24V48H20V44H16V40H20Z" fill={black} />
-      {[0, 1].map((i) => (
-        <circle
-          key={i}
-          cx={36 + i * 8}
-          cy={42 - i * 4}
-          r="3.4"
-          fill="url(#tool-cherry)"
-          stroke="#67292d"
-        />
-      ))}
-      <path
-        d="M24 53l4 -2M31 53l4 -2M39 51l2 5M42 50l2 5M45 49l2 4"
-        stroke="#72685b"
-        strokeWidth="1.4"
-      />
-    </>
   ),
   Animate: (
     <g transform="rotate(-6 32 32)">
@@ -384,6 +196,12 @@ const tools = {
   ),
 };
 export function ToolIcon({ name }) {
+  if (photos[name])
+    return (
+      <span className="tool-object tool-photo" aria-hidden="true">
+        <img src={photos[name]} alt="" draggable={false} />
+      </span>
+    );
   return (
     <svg className="tool-object" aria-hidden="true" viewBox="0 0 64 64">
       {tools[name]}

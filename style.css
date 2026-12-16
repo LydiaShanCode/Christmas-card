@@ -243,7 +243,7 @@ aside {
   box-shadow: var(--shadow-medium);
   gap: 4px;
 }
-nav.editor-tools .b-button svg.tool-object {
+nav.editor-tools .b-button .tool-object {
   width: var(--object);
   height: var(--object);
   flex: none;
@@ -253,6 +253,32 @@ nav.editor-tools .b-button svg.tool-object {
   filter: drop-shadow(0 1px 1px #321e1038);
   transition: transform 240ms cubic-bezier(.2,.8,.25,1.12), filter 180ms ease;
 }
+.tool-photo {
+  display: grid;
+  place-items: center;
+}
+.tool-photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: none;
+}
+[aria-label="Select"] .tool-photo img {
+  transform: rotate(-68deg) scale(1.04);
+}
+[aria-label="Draw"] .tool-photo img {
+  clip-path: inset(0 0 0 43.4%);
+  transform: translate(-24%, -3%) scale(1.34);
+}
+[aria-label="Erase"] .tool-photo img {
+  transform: rotate(90deg) scale(1.08);
+}
+[aria-label="Decorate"] .tool-photo img {
+  transform: rotate(-112deg) scale(1.08);
+}
+[aria-label="Games"] .tool-photo img {
+  transform: scale(1.08);
+}
 nav.editor-tools > .b-button[data-variant="ghost"] {
   background: transparent;
   overflow: visible;
@@ -261,12 +287,12 @@ nav.editor-tools > .b-button[data-variant="ghost"] {
 nav.editor-tools > .b-button.active {
   z-index: 1;
 }
-nav.editor-tools > .b-button.active svg.tool-object {
+nav.editor-tools > .b-button.active .tool-object {
   transform: translateY(-6%) scale(1.62);
   filter: drop-shadow(0 3px 2px #321e1038);
 }
 @media (hover:hover) {
-  nav.editor-tools > .b-button:not(.active):hover svg.tool-object {
+  nav.editor-tools > .b-button:not(.active):hover .tool-object {
     transform: translateY(-7%) scale(1.1);
   }
 }
@@ -742,7 +768,7 @@ nav > .b-button {
   box-shadow: 0 0 0 .5px #594d3926, -1px 1px 3px #38281838;
 }
 @media (prefers-reduced-motion: reduce) {
-  nav.editor-tools .b-button svg.tool-object, .stock-fan span {
+  nav.editor-tools .b-button .tool-object, .stock-fan span {
     transition: none;
   }
 }
@@ -776,7 +802,7 @@ nav > .b-button {
     height: max(36px, var(--slot));
   }
   .material-picker { margin-left: 0; }
-  nav.editor-tools > .b-button.active svg.tool-object {
+  nav.editor-tools > .b-button.active .tool-object {
     transform: translateY(-30%) scale(1.65);
   }
 }

@@ -7,6 +7,11 @@ const assert = require("node:assert/strict");
     p.setDefaultTimeout(4000);
     await p.goto(process.env.SITE || "http://localhost:5187/");
     await p.waitForSelector(".card.ready");
+    const photos = p.locator(".editor-tools .tool-photo img");
+    assert.equal(await photos.count(), 6);
+    await photos.evaluateAll((images) =>
+      Promise.all(images.map((img) => img.decode())),
+    );
     for (const width of [1280, 390, 320]) {
       await p.setViewportSize({ width, height: 800 });
       await p.getByRole("button", { name: "Text", exact: true }).click();
