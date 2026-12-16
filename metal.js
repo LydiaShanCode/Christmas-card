@@ -340,7 +340,7 @@ export function clearDies() {
   dies.clear();
   bytes = 0;
 }
-export function dieHeights(image, o, finish, alpha, indices, replay) {
+export function dieHeights(image, o, finish, alpha, indices, replay, illustration = o.kind === "Stag") {
   let points = replay ? null : dies.get(o);
   if (!points) {
     points = die(
@@ -349,7 +349,7 @@ export function dieHeights(image, o, finish, alpha, indices, replay) {
       image.height,
       o.depth,
       finish,
-      o.kind === "Stag",
+      illustration,
       indices,
     );
     if (!replay) remember(o, points);

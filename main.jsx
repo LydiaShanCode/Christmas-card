@@ -32,6 +32,8 @@ import {
   clearMasks,
   finishFor,
   stagReady,
+  plateReady,
+  engravedKinds,
   materials,
   colors,
   fonts,
@@ -225,7 +227,13 @@ function Icon({ title, icon: C, active, onClick, disabled }) {
   );
 }
 const stockOrder = [7, 2, 5, 4];
-const decorKinds = ["Stag", ...Object.keys(shapes), "Border"];
+const decorKinds = ["Stag", ...engravedKinds, "Border"];
+
+function decoration(kind) {
+  if (kind === "Stag") return { ...initial.pages[0][0], y: 480 };
+  if (kind === "Border") return { ...base, kind };
+  return { ...base, kind, depth: 1, s: 1.5 };
+}
 
 let lastPreview;
 function DecorGrid({ m, palette, ready, children }) {
@@ -239,10 +247,9 @@ function DecorGrid({ m, palette, ready, children }) {
       sheet.width = W;
       sheet.height = H;
       const layers = decorKinds.map((kind, i) => ({
-        ...(kind === "Stag" ? initial.pages[0][0] : base),
-        kind,
+        ...decoration(kind),
         x: (i % 5 + 0.5) * 300,
-        y: Math.floor(i / 5) * 200 + (kind === "Bow" ? 87 : 100),
+        y: Math.floor(i / 5) * 200 + 100,
         s: kind === "Stag" ? 0.27 : kind === "Bow" ? 0.67 : kind === "Border" ? 1 : 0.68,
         thumbnail: true,
       }));
@@ -467,6 +474,7 @@ function App() {
   useEffect(() => {
     Promise.allSettled([
       stagReady,
+      plateReady,
       ...Object.values(fonts).map((f) =>
         document.fonts.load('100px "' + f + '"'),
       ),
@@ -1391,13 +1399,7 @@ function App() {
                   <Button
                     key={kind}
                     variant="ghost"
-                    onClick={() =>
-                      add(
-                        kind === "Stag"
-                          ? { ...initial.pages[0][0], y: 480 }
-                          : { ...base, kind },
-                      )
-                    }
+                    onClick={() => add(decoration(kind))}
                   >
                     <canvas width="240" height="160" aria-hidden="true" />
                     {kind}

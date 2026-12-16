@@ -201,10 +201,16 @@ export const shapes = {
     "M-25 25L-46 -17L-80 -42L-40 -36L-77 -70L-88 -101L-69 -79L-60 -104L-58 -68L-21 -34L0 -39L21 -34L58 -68L60 -104L69 -79L88 -101L77 -70L40 -36L80 -42L46 -17L25 25L15 62H-15Z",
 };
 // Translate engraving density into a finish mask once. The paper shows through every hatch.
-const engraving = new Image();
-engraving.src = new URL("./stag.png", import.meta.url).href;
-let stag;
-export const stagReady = engraving.decode().then(() => {
+export const engravedKinds = [
+  "Bow", "Sparkle", "Tree",
+  "Star", "Heart", "Ornament",
+  "Snowflake", "Wreath", "Presents",
+];
+const tonal = kind => kind === "Stag" || engravedKinds.includes(kind);
+async function loadPlate(url) {
+  const engraving = new Image();
+  engraving.src = url.href;
+  await engraving.decode();
   const c = canvas(engraving.width, engraving.height);
   c.drawImage(engraving, 0, 0);
   let im = c.getImageData(0, 0, engraving.width, engraving.height);
@@ -213,8 +219,44 @@ export const stagReady = engraving.decode().then(() => {
     im.data[i] = im.data[i + 1] = im.data[i + 2] = 255;
   }
   c.putImageData(im, 0, 0);
-  stag = c.canvas;
-});
+  return c.canvas;
+}
+let stag, plate;
+export const stagReady = loadPlate(new URL("./stag.png", import.meta.url))
+  .then(image => { stag = image; });
+export const plateReady = loadPlate(new URL("./engravings.png", import.meta.url))
+  .then(image => { plate = image; });
+
+function printMotif(c, kind, size) {
+  const index = engravedKinds.indexOf(kind);
+  const cell = plate.width / 3;
+  c.imageSmoothingQuality = "high";
+  c.drawImage(plate, index % 3 * cell + 2, Math.floor(index / 3) * cell + 2,
+    cell - 4, cell - 4, -size / 2, -size / 2, size, size);
+}
+
+function frame(c, small) {
+  const x = small ? 98 : 709, y = small ? 60 : 439;
+  const inset = small ? 10 : 8;
+  c.lineWidth = small ? 4 : 2.6;
+  c.strokeRect(-x, -y, x * 2, y * 2);
+  c.lineWidth = small ? 2 : 1.3;
+  const w = x - inset, h = y - inset;
+  const r = small ? 16 : 29;
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+    c.save();
+    c.scale(sx, sy);
+    c.beginPath();
+    c.moveTo(0, h);
+    c.lineTo(w - r, h);
+    c.arc(w, h, r, Math.PI, 1.5 * Math.PI);
+    c.lineTo(w, 0);
+    c.stroke();
+    c.translate(w - r, h - r);
+    if (plate) printMotif(c, "Sparkle", r * 1.42);
+    c.restore();
+  }
+}
 export function mask(o, progress = 1, action = null) {
   // Reuse the live mask for both hit testing and subsequent poses.
   const c = action?.currentMask || canvas(W, H);
@@ -325,47 +367,12 @@ export function mask(o, progress = 1, action = null) {
       c.fill(new Path2D(shapes.Sparkle));
       c.restore();
     }
-  } else if (action && o.kind === "Tree") {
-    c.fillRect(-9, 74, 18, 24);
-    for (const side of [-1, 1]) {
-      for (const [index, path] of [
-        "M-4 -96L55 -24H-4Z",
-        "M-4 -28H28L80 26H-4Z",
-        "M-4 22H44L94 75H-4Z",
-      ].entries()) {
-        c.save();
-        branchPose(c, action, index, side);
-        c.scale(side, 1);
-        c.fill(new Path2D(path));
-        c.restore();
-      }
-    }
-  } else if (action && o.kind === "Bow") {
-    const [loop, ribbon, ...knot] = shapes.Bow.split(" M");
-    c.lineWidth = 2;
-    for (const side of [-1, 1]) {
-      c.save();
-      c.scale(-side, 1);
-      for (const part of [
-        loop,
-        ...knot.map((path) => "M" + path),
-        "M" + ribbon,
-      ]) {
-        c.save();
-        if (part === "M" + ribbon) branchPose(c, action, 0, side);
-        const path = new Path2D(part);
-        c.fill(path);
-        c.stroke(path);
-        c.restore();
-      }
-      c.restore();
-    }
+  } else if (plate && engravedKinds.includes(o.kind)) {
+    if (action && (o.kind === "Tree" || o.kind === "Bow"))
+      branchPose(c, action, o.kind === "Tree" ? 2 : 0, action.x < 0 ? -1 : 1);
+    printMotif(c, o.kind, o.kind === "Bow" ? 214 : 196);
   } else if (o.kind === "Border") {
-    // Keep the stitching legible when the entire border fits in a toolbar tile.
-    c.lineWidth = o.thumbnail ? 6 : 2.6;
-    c.setLineDash(o.thumbnail ? [14, 12] : [10, 8]);
-    if (o.thumbnail) c.strokeRect(-98, -60, 196, 120);
-    else c.strokeRect(-709, -439, 1418, 878);
+    frame(c, o.thumbnail);
   } else {
     let path = new Path2D(shapes[o.kind]);
     for (
@@ -493,11 +500,11 @@ export function render(
     const relief = (metal || m === 7 || m === 5) && (dip || f === "Emboss");
     function collectDie(alpha, indices) {
       dies.push({
-        samples: dieHeights(img, o, f, alpha, indices, replay),
+        samples: dieHeights(img, o, f, alpha, indices, replay, tonal(o.kind)),
         strength: opacity * press,
-        // The stag die includes a broad swell underneath its fine hatching.
+        // A tonal die includes a broad swell underneath its fine hatching.
         // Compare its height in the same units as a solid vector die.
-        profile: o.kind === "Stag" ? 4.84 / 1.65 : 1,
+        profile: tonal(o.kind) ? 4.84 / 1.65 : 1,
       });
     }
     if (relief && !replay && hasDie(o)) {

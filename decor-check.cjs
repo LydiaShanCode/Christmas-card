@@ -17,9 +17,10 @@ const assert = require("node:assert/strict");
       await p.getByTitle("Decorate", {exact:true}).click();
       const grid = p.locator(".decor-grid");
       await grid.waitFor();
+      assert.doesNotMatch(await grid.innerText(), /Village|Reindeer/);
       await p.waitForTimeout(300);
       await grid.screenshot({path:"/tmp/decor-"+stock+".png"});
-      assert.ok(await grid.locator("canvas").evaluateAll(tiles => tiles.length === 13 && tiles.every(c => {
+      assert.ok(await grid.locator("canvas").evaluateAll(tiles => tiles.length === 11 && tiles.every(c => {
         const pixels = c.getContext("2d").getImageData(0,0,c.width,c.height).data;
         return pixels.some((v,i) => i%4 === 3 && v > 0);
       })));
