@@ -8,6 +8,7 @@ const assert = require("node:assert/strict");
     await p.goto(process.env.SITE || "http://localhost:5187/");
     await p.waitForSelector(".card.ready");
     assert.equal(await p.getByTitle("Layers").count(), 0);
+    assert.equal(await p.getByTitle("Card").count(), 0);
     const photos = p.locator(".editor-tools .tool-photo img");
     assert.equal(await photos.count(), 6);
     await photos.evaluateAll((images) =>

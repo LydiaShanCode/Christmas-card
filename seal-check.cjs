@@ -19,9 +19,13 @@ const assert = require("node:assert/strict");
     await p.waitForSelector(".card.ready");
     const click = (name) =>
       p.getByRole("button", { name, exact: true }).click();
-    await click("Card");
-    await p.getByPlaceholder("Recipient").fill("Alex");
-    await p.getByPlaceholder("Sender").fill("Jamie Lee");
+    // Existing saved envelopes still carry sender and recipient data.
+    await p.evaluate(() => {
+      const draft = JSON.parse(localStorage.imprint);
+      localStorage.imprint = JSON.stringify({...draft, to:"Alex", from:"Jamie Lee"});
+    });
+    await p.reload();
+    await p.waitForSelector(".card.ready");
     await click("Share");
     await p.waitForTimeout(750);
     assert.equal(
@@ -87,8 +91,12 @@ const assert = require("node:assert/strict");
     await p.locator(".delivery").waitFor({ timeout: 1800 });
     assert.equal(await p.locator(".pocket .seal").isVisible(), true);
     await click("Edit card");
-    await click("Card");
-    await p.getByPlaceholder("Sender").fill("");
+    await p.evaluate(() => {
+      const draft = JSON.parse(localStorage.imprint);
+      localStorage.imprint = JSON.stringify({...draft,from:"",initials:""});
+    });
+    await p.reload();
+    await p.waitForSelector(".card.ready");
     await click("Share");
     await click("Insert card");
     await p.getByLabel("Your initials").fill("al");

@@ -1,7 +1,7 @@
 import { games, isGame } from "./games";
 import { CardGame } from "./Flight";
 import { envelopeStock } from "./cardstock";
-import { ToolIcon, ToolMaterials } from "./ToolIcons";
+import { ToolIcon } from "./ToolIcons";
 import { Selection, transformLayer } from "./Selection";
 import { Lettering } from "./Lettering";
 import { contact, interactive, nextUpdate, touchesHead } from "./reaction";
@@ -294,7 +294,6 @@ function App() {
     }),
     [zoom, Z] = use(1),
     [pan, P] = use([0, 0]),
-    [light, L] = use(0),
     [tilt, T] = use([0, 0]),
     [sound, S] = use(true),
     [preview, V] = use(recipient),
@@ -324,23 +323,8 @@ function App() {
   const metal = m === 2;
   const finish = finishFor(target, m);
   const sensor = useDeviceTilt(stage > 0 || (!preview && tool !== "Select"));
-  const [lightX, lightY] = lighting(light, tilt, sensor.offset);
+  const [lightX, lightY] = lighting(0, tilt, sensor.offset);
 
-  const deviceControl = sensor.supported && (
-    <>
-      <Button
-        className="deviceTilt"
-        icon={<I.Smartphone />}
-        aria-pressed={sensor.enabled}
-        disabled={sensor.pending}
-        onClick={sensor.toggle}
-        variant={sensor.enabled ? "primary" : "secondary"}
-      >
-        Device tilt
-      </Button>
-      {sensor.message && <small role="status">{sensor.message}</small>}
-    </>
-  );
   const fx = (mode) => sound && play(mode);
   function record() {
     history.push(doc);
@@ -1026,16 +1010,6 @@ function App() {
       ),
     });
   }
-  const studs = metal && doc.format !== "Die-cut" && (
-    <label>
-      Corner studs
-      <input
-        type="checkbox"
-        checked={!!doc.studs}
-        onChange={(e) => change({ studs: e.target.checked })}
-      />
-    </label>
-  );
   const finishDetails = m === 4 ? null :
     finish === "Ink"
       ? tint("Color", target.color, (color) => edit({ color }))
@@ -1269,7 +1243,6 @@ function App() {
       </section>
       {!preview && (
         <>
-          <ToolMaterials />
           <nav className="editor-tools" aria-label="Card tools">
             {[
               "Select",
@@ -1278,7 +1251,6 @@ function App() {
               "Text",
               "Decorate",
               "Games",
-              "Card",
             ].map((t) =>
               btn(
                 t,
@@ -1286,7 +1258,7 @@ function App() {
                 () =>
                   reset(
                     ["Draw", "Erase", "Text"].includes(t) ? t : "Select",
-                    ["Draw", "Decorate", "Games", "Card"].includes(
+                    ["Draw", "Decorate", "Games"].includes(
                       t,
                     ) && panel !== t
                       ? t
@@ -1330,79 +1302,31 @@ function App() {
                   {materials[j]}
                 </MenuItem>
               ))}
+              {sensor.supported && (
+                <MenuItem
+                  role="menuitemcheckbox"
+                  aria-checked={sensor.enabled}
+                  checked={sensor.enabled}
+                  disabled={sensor.pending}
+                  icon={<I.Smartphone />}
+                  onSelect={sensor.toggle}
+                >
+                  Device tilt
+                </MenuItem>
+              )}
             </Menu>
           </nav>
+          {(!saved || sensor.message) && (
+            <small role="status" className="editor-warning">
+              {!saved ? "Storage full" : sensor.message}
+            </small>
+          )}
           {panel && panel !== "Edit" && (
             <aside className={panel}>
               <div className="row head">
                 <span>{panel}</span>
                 {btn("Close", I.X, () => reset())}
               </div>
-              {panel === "Card" && (
-                <>
-                  {options(
-                    "Format",
-                    doc.format,
-                    ["Flat", "Layered", "Die-cut"],
-                    (format) => change({ format }),
-                  )}
-                  {studs}
-                  {range("Lighting", light, -1, 1, L, 0.05)}
-                  {deviceControl}
-                  <hr />
-                  <strong>Envelope</strong>
-                  {["to", "from", "address"].map((k) => (
-                    <Input
-                      aria-label={
-                        k === "address"
-                          ? "Address on envelope"
-                          : k === "to"
-                            ? "Recipient"
-                            : "Sender"
-                      }
-                      key={k}
-                      placeholder={
-                        k === "address"
-                          ? "Address"
-                          : k === "to"
-                            ? "Recipient"
-                            : "Sender"
-                      }
-                      value={doc[k]}
-                      onChange={(e) =>
-                        change({
-                          [k]: e.target.value,
-                          ...(k === "from" ? { initials: "" } : {}),
-                        })
-                      }
-                    />
-                  ))}
-                  <Input
-                    aria-label="Seal initials"
-                    placeholder={
-                      monogram ? "Seal initials · " + monogram : "Seal initials"
-                    }
-                    value={doc.initials || ""}
-                    onChange={(e) =>
-                      change({ initials: sealLetters(e.target.value) })
-                    }
-                  />
-                  {tint("Envelope", doc.env, (env) =>
-                    change({ env, customEnvelope: true }),
-                  )}
-                  {tint("Wax seal", doc.wax, (wax) => change({ wax }))}
-                  {options(
-                    "Stamp",
-                    doc.stamp,
-                    ["None", "Stag", "Star", "Tree", "Heart"],
-                    (stamp) => change({ stamp }),
-                  )}
-
-                  <small>
-                    {saved ? "Saved on this device" : "Storage full"}
-                  </small>
-                </>
-              )}
               {panel === "Games" && (
                 <>
                   <div className="grid game-picker">

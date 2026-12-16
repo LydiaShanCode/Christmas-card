@@ -52,11 +52,6 @@ const { tmpdir } = require("node:os");
       base,
       "Leaving the card changed metal light",
     );
-    await click("Card");
-    await p.getByLabel("Corner studs").uncheck();
-    assert.notEqual(await signature(), base);
-    await p.keyboard.press("Control+z");
-    assert.equal(await signature(), base);
     await p.getByTitle("Material").click();
     await p.getByRole("menuitemradio", { name: "Cardstock" }).click();
     assert.deepEqual((await state()).pages, original);

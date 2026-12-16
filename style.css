@@ -793,7 +793,7 @@ nav > .b-button {
 }
 @media (max-width: 760px) {
   nav.editor-tools {
-    --slot: min(calc((100vw - 32px) / 8.22), 46px);
+    --slot: min(calc((100vw - 32px) / 7.22), 46px);
     bottom: calc(14px + env(safe-area-inset-bottom));
     padding: 4px 6px;
     border-radius: 12px;
@@ -808,7 +808,7 @@ nav > .b-button {
 }
 @media (max-height: 520px) {
   nav.editor-tools {
-    --slot: min(38px, calc((100vw - 32px) / 8.22));
+    --slot: min(38px, calc((100vw - 32px) / 7.22));
     bottom: 8px;
   }
 }
@@ -836,4 +836,15 @@ nav > .b-button {
   .holder:has(.card.vellum) {
     --envelope-rest: rotate(-7deg) scale(0.96);
   }
+}
+
+.editor-warning {
+  position: absolute;
+  top: var(--bar);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  background: var(--bg-raised);
+  padding: 5px 10px;
+  border-radius: 8px;
 }
