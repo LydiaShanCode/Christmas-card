@@ -22,7 +22,8 @@ const assert = require("node:assert/strict");
           let ink = 0,
             hash = 0;
           for (let i = 3; i < data.length; i += 4) {
-            if (data[i] === 255 && data[i - 3] - data[i - 2] > 90) ink++;
+            if (data[i - 3] < 65 && data[i] < 255) ink++;
+            if (data[i - 3] - data[i - 2] > 15) throw Error("Colored ink");
             hash = (31 * hash + data[i]) | 0;
           }
           return [data[160003], ink, hash];
@@ -34,13 +35,16 @@ const assert = require("node:assert/strict");
     await p.locator(".holder").screenshot({ path: "/tmp/vellum.png" });
     await p.screenshot({ path: "/tmp/veldesk.png" });
     await p.getByTitle("Layers").click();
-    await p.getByTitle("Close").click();
+    await p.getByRole("button", { name: "Stag", exact: true }).click();
+    await p.waitForSelector(".art-tools");
+    assert.equal(await p.locator(".art-tools input[type=color]").count(), 0);
+    await p.getByLabel("Done editing").click();
     assert.deepEqual(await read(), first);
     await p.getByRole("button", { name: "Share", exact: true }).click();
     await p.locator(".mailing .lining").waitFor();
     await p.waitForTimeout(950);
     await p.screenshot({ path: "/tmp/vel-open.png" });
-    console.log("Vellum transmission and solid ink passed");
+    console.log("Vellum transmission and textured black ink passed");
   } finally {
     await browser.close();
   }

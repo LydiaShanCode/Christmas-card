@@ -1036,7 +1036,7 @@ function App() {
       />
     </label>
   );
-  const finishDetails =
+  const finishDetails = m === 4 ? null :
     finish === "Ink"
       ? tint("Color", target.color, (color) => edit({ color }))
       : range("Depth", target.depth, 1, 10, (depth) => edit({ depth }));

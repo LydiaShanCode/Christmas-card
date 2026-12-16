@@ -1,3 +1,4 @@
+import { inkDensity } from "./vellum";
 import { isGame } from "./games";
 import { mergeRelief } from "./relief";
 import { pearlSurface, shadePearl } from "./pearl";
@@ -456,6 +457,7 @@ export function render(
       d[i + 2] *= gain;
     }
   }
+  const print = m === 4 ? inkDensity(W,H) : null;
   const dies = [];
   const time = progress < 1 ? timeline(pages[side], progress) : null;
   for (let o of pages[side]) {
@@ -481,7 +483,7 @@ export function render(
     let f = finishFor(o, m),
       thread = f === "Embroidery",
       dip = ["Deboss", "Engrave"].includes(f),
-      ink = o.color
+      ink = print ? null : o.color
         .slice(1)
         .match(/../g)
         .map((a) => parseInt(a, 16)),
@@ -532,13 +534,14 @@ export function render(
         off = 4 * (W + 1),
         edge = 0;
       if (m === 4) {
-        // Source-over in straight alpha so printed strokes stay opaque.
-        const transmitted = ((1 - a) * d[i]) / 255;
-        const coverage = a + transmitted;
-        for (let j = 0; j < 3; j++) {
-          const k = i - 3 + j;
-          d[k] = (ink[j] * a + d[k] * transmitted) / coverage;
-        }
+        // Soften hard mask edges and let the underlying stock show through.
+        const neighbours = (alpha[i-4] || 0) + (alpha[i+4] || 0)
+          + (alpha[i-W*4] || 0) + (alpha[i+W*4] || 0);
+        const deposit = (a * .78 + opacity * neighbours * .22 / 1020) * print[i >> 2] / 255;
+        const transmitted = (1 - deposit) * d[i] / 255;
+        const coverage = deposit + transmitted;
+        const retained = transmitted / coverage;
+        for (let k = i - 3; k < i; k++) d[k] *= retained;
         d[i] = coverage * 255;
         continue;
       }

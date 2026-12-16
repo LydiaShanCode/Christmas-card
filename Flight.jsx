@@ -1,3 +1,4 @@
+import {printGame} from "./vellum";
 import { runnerArt } from "./reindeer";
 import {
   center,
@@ -25,7 +26,7 @@ function die(path, ink, detail = "", origin = 24) {
   c.translate(40, origin);
   const shape = new Path2D(path);
   if (ink) {
-    c.fillStyle = "#8c2229";
+    c.fillStyle = "#000";
     c.fill(shape);
   } else {
     for (const [offset, color] of [
@@ -52,8 +53,10 @@ function die(path, ink, detail = "", origin = 24) {
   if (detail) {
     const etch = new Path2D(detail);
     c.lineWidth = 1.1;
+    if (ink) c.globalCompositeOperation = "destination-out";
     c.strokeStyle = ink ? "#fff9" : "#30211580";
     c.stroke(etch);
+    if (ink) return canvas;
     c.translate(0, 1);
     c.strokeStyle = "#fffb";
     c.stroke(etch);
@@ -86,6 +89,7 @@ export function CardGame({ layer, ink, enabled, onDelete }) {
     function paint(state) {
       ctx.clearRect(0, 0, width, height);
       draw(ctx, state);
+      if (ink) printGame(ctx);
     }
     if (score !== null) {
       ctx.clearRect(0, 0, width, height);

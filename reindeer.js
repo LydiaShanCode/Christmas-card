@@ -32,7 +32,7 @@ export function runnerArt(die, ink) {
   return (c, run) => {
     const stamp = (image, x = 0, y = 0) =>
       c.drawImage(image, x - 40, y - 105, 80, 240);
-    c.fillStyle = ink ? "#8c2229" : "#51433988";
+    c.fillStyle = ink ? "#000" : "#51433988";
     c.fillRect(0, ground, width, 1.6);
     if (!ink) {
       c.fillStyle = "#fffe";

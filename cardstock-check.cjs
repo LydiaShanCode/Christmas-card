@@ -31,7 +31,7 @@ const assert = require("node:assert/strict");
     await p.getByRole("menuitemradio", { name: "Cardstock" }).click();
     await p.waitForSelector(".card.ready:not(.metal)");
     assert.ok(first === (await read()));
-    // The same red ink should only appear on Vellum.
+    // Legacy red ink must not leak onto any of these stocks.
     for (const name of ["Cardstock", "Pearl", "Vellum"]) {
       await p.getByTitle("Material").click();
       await p.getByRole("menuitemradio", { name }).click();
@@ -44,7 +44,7 @@ const assert = require("node:assert/strict");
           if (pixels[i] - pixels[i + 1] > 90) count++;
         return count;
       });
-      assert.equal(red > 1000, name === "Vellum", name);
+      assert.equal(red, 0, name);
     }
     console.log("Automatic relief, legacy layers and flat Vellum passed");
   } finally {

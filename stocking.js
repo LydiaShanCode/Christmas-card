@@ -83,9 +83,9 @@ export function stockingArt(die, ink) {
       ctx.stroke(path);
       ctx.restore();
     }
-    stroke(frame, 1.4, ink ? "#8c2229" : "#57473266");
+    stroke(frame, 1.4, ink ? "#000" : "#57473266");
     if (!ink) stroke(frame, 1.4, "#fffe", 1);
-    if (ink) stroke(knit, 16, "#8c2229");
+    if (ink) stroke(knit, 16, "#000");
     else {
       stroke(knit, 17, "#45342570", 1.6);
       stroke(knit, 17, "#fffffffa", -1.4);
@@ -94,6 +94,7 @@ export function stockingArt(die, ink) {
     }
     ctx.lineCap = "butt";
     ctx.setLineDash([5, 8]);
+    if (ink) ctx.globalCompositeOperation = "destination-out";
     stroke(knit, 15, ink ? "#fffd" : "#554b403d");
     if (!ink) stroke(knit, 15, "#fffb", -1);
     ctx.restore();
