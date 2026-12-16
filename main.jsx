@@ -159,6 +159,12 @@ if (!recipient && start !== initial) {
   };
   if (JSON.stringify(start) === JSON.stringify(legacy)) start = initial;
 }
+// Preserve placement when opening cards made with the earlier flying game.
+for (const layers of start?.pages || []) {
+  for (const layer of layers) {
+    if (layer.kind === "Winter flight") layer.kind = "Reindeer run";
+  }
+}
 // Retire Cotton in local drafts while preserving previously shared cards.
 if (!recipient && start?.m === 1) {
   const palette = [...start.palette];
@@ -1397,7 +1403,7 @@ function App() {
                 <div className="grid">
                   {games.map(kind => (
                     <Button key={kind} onClick={() => addGame(kind)} disabled={pages[gameSide].some(isGame)}>
-                      {kind === "Garland" ? <I.BellRing size={29} /> : <I.Bird size={29} />}
+                      {kind === "Garland" ? <I.BellRing size={29} /> : <I.Trees size={29} />}
                       {kind}{gameSide !== side ? " · back" : ""}
                     </Button>
                   ))}

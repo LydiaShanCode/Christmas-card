@@ -1,18 +1,33 @@
 const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
 (async () => {
-  const { fresh, advance } = await import("./flight-physics.js");
+  const { fresh, advance, jump, deerX } = await import("./flight-physics.js");
   const run = fresh();
-  for (let i = 0; i < 275; i++) {
-    if (i % 81 === 0) run.speed = -220;
+  jump(run);
+  advance(run, 1 / 120);
+  const speed = run.speed;
+  jump(run);
+  assert.equal(run.speed, speed);
+  const cleared = new Map();
+  for (let i = 0; i < 9000 && run.score < 40; i++) {
+    const next = run.items.find((item) => !item.passed);
+    if (
+      next.x - deerX < Math.min(405, 285 + run.score * 5) * 0.49 &&
+      next.x > deerX &&
+      run.lift === 0
+    )
+      jump(run);
+    const before = run.score;
     assert.ok(advance(run, 1 / 120));
+    if (run.score > before) cleared.set(next.kind, next);
   }
-  assert.equal(run.score, 1);
-  assert.equal(fresh().score, 0);
-  const collision = fresh();
-  collision.gates[0].x = 106;
-  collision.y = 45;
-  assert.equal(advance(collision, 1 / 120), false);
+  assert.equal(run.score, 40);
+  assert.equal(cleared.size, 4);
+  for (const obstacle of cleared.values()) {
+    const collision = fresh();
+    collision.items[0] = { ...obstacle, passed: false, x: deerX };
+    assert.equal(advance(collision, 1 / 120), false);
+  }
   const garland = process.argv.includes("--garland");
   if (garland) {
     const { freshGarland, advanceGarland, steer, directions } =
@@ -46,10 +61,7 @@ const assert = require("node:assert/strict");
     await p.goto(process.env.SITE || "http://localhost:5187");
     await p.waitForSelector(".card.ready");
     await button(p, "Decorate").click();
-    await button(
-      p,
-      garland ? "Garland · back" : "Winter flight · back",
-    ).click();
+    await button(p, garland ? "Garland · back" : "Reindeer run · back").click();
     await p.waitForTimeout(400);
     const game = p.locator(".flight canvas");
     await game.screenshot({
@@ -60,7 +72,7 @@ const assert = require("node:assert/strict");
     await button(p, "Play again").waitFor();
     assert.equal(
       await p.locator(".flight-result > span").innerText(),
-      garland ? "Score 1" : "Score 0",
+      "Score 1",
     );
     await button(p, "Play again").click();
     await p.keyboard.press(garland ? "ArrowUp" : "Space");
