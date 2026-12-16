@@ -30,10 +30,10 @@ export function useBrand(key = 'base-brand', fallback: BrandName = 'base') {
   return { brand, setBrand }
 }
 
-export function BrandSwitcher({ brand, setBrand }: { brand: BrandName; setBrand: (brand: BrandName) => void }) {
+export function BrandSwitcher({ brand, setBrand, hideLabel = false }: { hideLabel?: boolean; brand: BrandName; setBrand: (brand: BrandName) => void }) {
   return (
     <label className="b-brand-picker">
-      Brand
+      {!hideLabel && 'Brand'}
       <span className="b-brand-picker__field">
         <select className="b-input" value={brand} aria-label="Brand" onChange={(e) => setBrand(e.target.value as BrandName)}>
           {Object.entries(brands).map(([value, label]) => (

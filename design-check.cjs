@@ -16,13 +16,17 @@ const check = require("node:assert/strict");
     await snap("new");
     const state = () => p.evaluate(() => JSON.parse(localStorage.imprint));
     const tap = (title) => p.getByTitle(title, { exact: true }).click();
-    await p.getByText("Velvet", { exact: true }).click();
+    check.deepEqual(await p.locator(".samples button").allTextContents(), [
+      "Cotton", "Metal", "Vellum", "Pearl", "Cardstock",
+    ]);
+    await p.getByText("Cardstock", { exact: true }).click();
+    await p.getByTitle("Carmine").click();
     check.equal((await state()).pages[0][0].color, "#faedcd");
-    await snap("velvet");
+    await snap("cardstock");
     await tap("Layers");
     await p.getByText("Stag", { exact: true }).click();
     await p.locator("aside input[type=color]").fill("#ff0011");
-    await p.getByText("Linen", { exact: true }).click();
+    await p.getByText("Cotton", { exact: true }).click();
     check.equal((await state()).pages[0][0].color, "#ff0011");
     await p.reload();
     check.equal((await state()).pages[0][0].color, "#ff0011");

@@ -58,7 +58,7 @@ const red = "#921518",
   };
 const initial = {
   name: "Untitled card",
-  m: 6,
+  m: 1,
   palette: colors.map((a) => a[0]),
   format: "Folded",
   pop: "Tree",
@@ -1013,7 +1013,7 @@ function App() {
           )}
           <footer>
             <div className="samples">
-              {[6, 1, 0, 2, 3, 4, 5, 7].map((j) => (
+              {[1, 2, 4, 5, 7].map((j) => (
                 <button
                   key={j}
                   aria-pressed={m === j}

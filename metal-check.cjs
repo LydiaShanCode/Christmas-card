@@ -59,7 +59,7 @@ const { tmpdir } = require("node:os");
     assert.notEqual(await signature(), base);
     await click("Undo");
     assert.equal(await signature(), base);
-    await click("Linen");
+    await click("Cotton");
     assert.deepEqual((await state()).pages, original);
     await click("Metal");
     await click("Layers");
