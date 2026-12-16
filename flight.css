@@ -1,0 +1,45 @@
+.flight {
+  position: absolute;
+  container-type: inline-size;
+  cursor: pointer;
+  touch-action: none;
+}
+.flight-result {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 2cqw;
+  color: #584f44;
+  font:
+    500 max(12px, 3cqw) Georgia,
+    serif;
+  text-shadow: 0 1px 1px white;
+}
+.flight .flight-result .b-button {
+  height: auto;
+  padding: 1.7cqw 4cqw;
+  font:
+    600 max(14px, 3.6cqw) Georgia,
+    serif;
+  color: inherit;
+  text-shadow: inherit;
+  border-radius: 99px;
+  background: #fff1;
+  border: none;
+  box-shadow:
+    inset 1px 1px 1px #fffe,
+    inset -1px -1px 2px #45392866,
+    1px 2px 3px #352e2238,
+    -1px -1px 3px #fffb;
+}
+.flight .flight-result .b-button:active {
+  box-shadow:
+    inset 1px 2px 3px #352e2244,
+    0 1px 1px white;
+}
+.printed .flight-result {
+  color: #921518;
+  text-shadow: none;
+}

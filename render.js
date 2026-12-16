@@ -225,6 +225,10 @@ export function mask(o, progress = 1, action = null) {
   if (action) pose(c, o, action);
   c.fillStyle = c.strokeStyle = "white";
   c.lineJoin = c.lineCap = "round";
+  if (o.kind === "Winter flight") {
+    c.fillRect(-600, -320, 1200, 640);
+    return c;
+  }
   if (o.pts) {
     let p = o.pts;
     for (let i = 0; i < p.length * progress; i++) {
@@ -454,6 +458,7 @@ export function render(
   const dies = [];
   const time = progress < 1 ? timeline(pages[side], progress) : null;
   for (let o of pages[side]) {
+    if (o.kind === "Winter flight") continue;
     const t = time ? time(o) : 1;
     if (t <= 0) continue;
     const action = reaction?.get(o);

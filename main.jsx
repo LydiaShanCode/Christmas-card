@@ -1,3 +1,4 @@
+import { Flight } from "./Flight";
 import { envelopeStock } from "./cardstock";
 import { ToolIcon, ToolMaterials } from "./ToolIcons";
 import { Selection, transformLayer } from "./Selection";
@@ -388,6 +389,12 @@ function App() {
     select(list.length);
     choose("Select");
     show("Edit");
+  }
+  const gameSide = side === 0 && list.length && !pages[1].length ? 1 : side;
+  function addGame() {
+    const game = { ...base, kind: "Winter flight" };
+    change({ pages: pages.map((items, i) => i === gameSide ? [...items, game] : items) });
+    go(gameSide);
   }
   const reaction = useRef(new WeakMap());
   const hovered = useRef(null);
@@ -1191,6 +1198,10 @@ function App() {
               onPointerUp={up}
               onPointerCancel={up}
             />
+            {list.map((layer, i) => layer.kind === "Winter flight" && (
+              <Flight key={side + "-" + i + "-" + preview} layer={layer} ink={m === 4}
+                enabled={ready && !stage && (preview || (tool === "Select" && !panel))} />
+            ))}
             {editingText && (
               <Lettering
                 key={sel}
@@ -1239,7 +1250,7 @@ function App() {
                 duplicate={() => add({ ...obj, x: obj.x + 45, y: obj.y + 45 })}
                 remove={() => remove(sel)}
               >
-                {finishDetails}
+                {obj.kind !== "Winter flight" && finishDetails}
               </Selection>
             )}
             {guide.map((g) => (
@@ -1383,6 +1394,10 @@ function App() {
               )}
               {panel === "Decorate" && (
                 <div className="grid">
+                  <Button onClick={addGame} disabled={list.some(o => o.kind === "Winter flight")}>
+                    <I.Bird size={29} />
+                    {gameSide !== side ? "Game on back" : "Add game"}
+                  </Button>
                   {["Stag", ...Object.keys(shapes), "Border"].map((kind) => (
                     <Button
                       key={kind}
@@ -1445,7 +1460,7 @@ function App() {
                   )}
                   {list.map(
                     (layer, i) =>
-                      !layer.pts &&
+                      layer.kind !== "Winter flight" && !layer.pts &&
                       !layer.lock && (
                         <React.Fragment key={i}>
                           {motionControl(
