@@ -66,6 +66,7 @@ main.ql-grain,
   transform: translate(-50%, -50%);
   pointer-events: none;
   background: url("./round-lace.png") center / contain no-repeat;
+  filter: saturate(0.12) brightness(1.02);
 }
 header,
 .row,
