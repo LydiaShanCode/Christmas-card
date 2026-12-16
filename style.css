@@ -310,18 +310,20 @@ aside {
   box-shadow: var(--shadow-medium);
   gap: 4px;
 }
-nav .b-button svg {
-  width: 18px;
-  height: 18px;
+nav.editor-tools .b-button svg.tool-object {
+  width: 32px;
+  height: 32px;
+  max-width: 96%;
+  max-height: 96%;
+  overflow: visible;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 1px #321e1038);
 }
-nav .b-button:first-child svg {
-  fill: currentColor;
-}
-nav .b-button.active[data-variant="ghost"] {
-  background: var(--accent);
-}
-nav .b-button.active[data-variant="ghost"] svg {
-  color: var(--text-on-accent);
+nav.editor-tools .b-button.active[data-variant="ghost"] {
+  background: #e8e6e2;
+  box-shadow:
+    inset 0 1px 3px #36241233,
+    0 1px 0 #fff;
 }
 .dot {
   display: grid;
@@ -830,12 +832,6 @@ aside :is(input, textarea):focus-visible,
   font: 400 23px/1.25 var(--font-editorial);
   letter-spacing: -0.025em;
 }
-[data-brand="quiet-luxury"] nav {
-  background: var(--bg-surface);
-}
-[data-brand="quiet-luxury"] nav .active {
-  box-shadow: inset 0 1px 2px #0003;
-}
 .envelope .address,
 .envelope button small {
   color: var(--address-ink);
@@ -870,6 +866,7 @@ aside .b-dropdown .b-menu__item {
 }
 
 nav.editor-tools {
+  background: #fff;
   top: auto;
   bottom: calc(24px + env(safe-area-inset-bottom));
   left: 50%;

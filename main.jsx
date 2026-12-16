@@ -1,3 +1,4 @@
+import { ToolIcon, ToolMaterials } from "./ToolIcons";
 import { Selection, transformLayer } from "./Selection";
 import { Lettering } from "./Lettering";
 import { contact, interactive } from "./reaction";
@@ -203,7 +204,7 @@ function Icon({ title, icon: C, active, onClick, disabled }) {
       className={active ? "active" : ""}
       onClick={onClick}
     >
-      <C />
+      {React.isValidElement(C) ? C : <C />}
     </IconButton>
   );
 }
@@ -1205,21 +1206,22 @@ function App() {
       </section>
       {!preview && (
         <>
+          <ToolMaterials />
           <nav className="editor-tools" aria-label="Card tools">
             {[
-              ["Select", I.MousePointer2],
-              ["Draw", I.PenLine],
-              ["Erase", I.Eraser],
-              ["Text", I.Type],
-              ["Decorate", I.Shapes],
-              ["Pan", I.Hand],
-              ["Animate", I.Clapperboard],
-              ["Layers", I.Layers],
-              ["Card", I.SlidersHorizontal],
-            ].map(([t, C]) =>
+              "Select",
+              "Draw",
+              "Erase",
+              "Text",
+              "Decorate",
+              "Pan",
+              "Animate",
+              "Layers",
+              "Card",
+            ].map((t) =>
               btn(
                 t,
-                C,
+                <ToolIcon name={t} />,
                 () =>
                   reset(
                     ["Draw", "Erase", "Text", "Pan"].includes(t) ? t : "Select",
