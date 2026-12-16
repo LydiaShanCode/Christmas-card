@@ -971,3 +971,29 @@ footer:not(.controls) :is(.zoom, .utility) {
     height: 32px;
   }
 }
+
+.card.vellum,
+.vellum .fold {
+  background: transparent;
+  box-shadow:
+    0 1px 1px #37291a33,
+    1px 4px 6px #37291a1c,
+    4px 12px 20px -6px #37291a29;
+}
+.vellum canvas,
+.enclosed.vellum {
+  -webkit-backdrop-filter: blur(1.5px) saturate(0.34);
+  backdrop-filter: blur(1.5px) saturate(0.34);
+}
+.card.vellum::after {
+  background: linear-gradient(127deg, #fff2, transparent 48%, #fff1);
+  box-shadow: inset 0 0 0 0.6px #fff8;
+}
+.holder:has(.card.vellum) {
+  --envelope-rest: rotate(-9deg);
+}
+@media (max-width: 760px) {
+  .holder:has(.card.vellum) {
+    --envelope-rest: rotate(-7deg) scale(0.96);
+  }
+}

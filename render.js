@@ -82,6 +82,26 @@ export function surface(m, color, w = W, h = H) {
       .slice(1)
       .match(/../g)
       .map((a) => parseInt(a, 16));
+  if (m === 4) {
+    // Vary transmission with fibre density. A cut edge scatters more
+    // light than the middle of a single sheet.
+    const grain = paperGrain(w, h);
+    for (let p = 0; p < grain.length; p++) {
+      const x = p % w,
+        y = Math.floor(p / w);
+      const edge = Math.min(x, y, w - 1 - x, h - 1 - y);
+      const density = grain[p];
+      const i = p * 4;
+      d[i] = 247 + density * 0.32;
+      d[i + 1] = 246 + density * 0.32;
+      d[i + 2] = 241 + density * 0.32;
+      d[i + 3] = 174 + density * 1.15 + Math.max(0, 2 - edge) * 26;
+    }
+    c.putImageData(im, 0, 0);
+    if (cache.size > 20) cache.delete(cache.keys().next().value);
+    cache.set(key, c.canvas);
+    return c.canvas;
+  }
   const pulp = m === 7 && w === W && h === H ? paperGrain(w, h) : null;
   let row = Array.from({ length: h }, () => random() - 0.5),
     col = Array.from({ length: w }, () => random() - 0.5);
@@ -120,9 +140,6 @@ export function surface(m, color, w = W, h = H) {
           break;
         case 3:
           f = 26 * n + 4 * q;
-          break;
-        case 4:
-          f = 15 * n + 5 * q + (u < 0.12 || v > 0.86 ? -15 : 0);
           break;
         default:
           f = n * (m === 1 ? 26 : 9) + q * 2;
@@ -368,6 +385,7 @@ export function render(
   let { m, palette, pages } = state,
     c = el.getContext("2d"),
     metal = m === 2 ? makeMetal(c, palette[m], light, rise) : null;
+  if (m === 4) c.clearRect(0, 0, W, H);
   if (m === 5) c.drawImage(pearlSurface(W, H, light, rise), 0, 0, W, H);
   else if (!metal) c.drawImage(surface(m, palette[m]), 0, 0);
   if (metal && side === 0 && state.studs && state.format !== "Die-cut")
@@ -459,6 +477,17 @@ export function render(
         a = (opacity * alpha[i]) / 255,
         off = 4 * (W + 1),
         edge = 0;
+      if (m === 4) {
+        // Source-over in straight alpha so printed strokes stay opaque.
+        const transmitted = ((1 - a) * d[i]) / 255;
+        const coverage = a + transmitted;
+        for (let j = 0; j < 3; j++) {
+          const k = i - 3 + j;
+          d[k] = (ink[j] * a + d[k] * transmitted) / coverage;
+        }
+        d[i] = coverage * 255;
+        continue;
+      }
       for (let k = 1; k <= depth; k++)
         edge +=
           ((alpha[i + k * off] || 0) - (alpha[i - k * off] || 0)) /

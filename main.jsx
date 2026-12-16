@@ -1073,7 +1073,7 @@ function App() {
             className={
               "card " +
               doc.format +
-              (metal ? " metal" : "") +
+              (metal ? " metal" : m === 4 ? " vellum" : "") +
               (ready ? " ready" : "")
             }
             style={{
@@ -1728,7 +1728,7 @@ function App() {
               {stage === 3 && (
                 <canvas
                   aria-hidden="true"
-                  className="enclosed"
+                  className={m === 4 ? "enclosed vellum" : "enclosed"}
                   width={W}
                   height={H}
                   ref={(el) => {

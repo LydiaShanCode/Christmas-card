@@ -8,7 +8,7 @@
 .stationery {
   position: absolute;
   inset: -5% -3%;
-  transform: translateY(4%) rotate(2.5deg);
+  transform: var(--envelope-rest, translateY(4%) rotate(2.5deg));
   background: var(--stock) center / cover;
   box-shadow:
     0 1px 1px #47311b1c,
@@ -181,7 +181,7 @@
 }
 @keyframes receive-card {
   0% {
-    transform: translateY(4%) rotate(2.5deg);
+    transform: var(--envelope-rest, translateY(4%) rotate(2.5deg));
   }
   24%,
   54% {
