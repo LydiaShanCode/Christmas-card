@@ -1,3 +1,4 @@
+import { ChevronDown } from 'lucide-react'
 import { useLayoutEffect, useState } from 'react'
 import './quiet-luxury/tokens.css'
 import './quiet-luxury/materials.css'
@@ -32,13 +33,16 @@ export function BrandSwitcher({ brand, setBrand }: { brand: BrandName; setBrand:
   return (
     <label className="b-brand-picker">
       Brand
-      <select value={brand} aria-label="Brand" onChange={(e) => setBrand(e.target.value as BrandName)}>
-        {Object.entries(brands).map(([value, label]) => (
-          <option key={value} value={value}>
-            {label}
-          </option>
-        ))}
-      </select>
+      <span className="b-brand-picker__field">
+        <select value={brand} aria-label="Brand" onChange={(e) => setBrand(e.target.value as BrandName)}>
+          {Object.entries(brands).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>
+        <ChevronDown size={14} strokeWidth={1.75} aria-hidden="true" />
+      </span>
     </label>
   )
 }

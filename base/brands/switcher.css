@@ -6,14 +6,27 @@
   color: var(--text-secondary);
   font: var(--text-mini);
 }
+.b-brand-picker__field {
+  position: relative;
+  display: inline-flex;
+}
+.b-brand-picker__field > svg {
+  position: absolute;
+  inset-inline-end: 9px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
 .b-brand-picker select {
+  appearance: none;
   font: var(--text-small);
   background: var(--bg-raised);
   color: var(--text-primary);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-sm);
   height: 30px;
-  padding: 0 6px;
+  padding-block: 0;
+  padding-inline: 10px 32px;
   cursor: pointer;
   box-shadow: var(--shadow-low);
 }
