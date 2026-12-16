@@ -84,7 +84,7 @@ const assert = require("node:assert/strict");
     const frozen = await signature();
     await send(15, 0);
     assert.equal(frozen, await signature(), "Lighting changed during drawing");
-    await button("Select").tap();
+    await button("Back to tools").tap();
     await p.getByTitle("Material").tap();
     await sensor.tap();
     await send(15, -18);

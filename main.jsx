@@ -1,6 +1,7 @@
 import { games, isGame } from "./games";
 import { CardGame } from "./Flight";
 import { envelopeStock } from "./cardstock";
+import { ToolDock } from "./ToolDock";
 import { ToolIcon } from "./ToolIcons";
 import { Selection, transformLayer } from "./Selection";
 import { Lettering } from "./Lettering";
@@ -14,7 +15,7 @@ import {
   Button,
   Input,
   IconButton,
-  Menu,
+  MenuList,
   MenuItem,
   Pressable,
   Dropdown,
@@ -1130,14 +1131,13 @@ function App() {
               height={H}
               ref={cv}
               style={{
-                cursor:
-                  preview
-                    ? "grab"
-                    : tool === "Select"
-                      ? "default"
-                      : tool === "Text"
-                        ? "text"
-                        : "crosshair",
+                cursor: preview
+                  ? "grab"
+                  : tool === "Select"
+                    ? "default"
+                    : tool === "Text"
+                      ? "text"
+                      : "crosshair",
               }}
               onPointerDown={down}
               onPointerMove={move}
@@ -1167,11 +1167,24 @@ function App() {
               onPointerUp={up}
               onPointerCancel={up}
             />
-            {list.map((layer, i) => isGame(layer) && (
-              <CardGame key={layer.kind + side + "-" + i + "-" + preview} layer={layer} ink={m === 4}
-                onDelete={!preview && !layer.lock ? () => remove(i) : undefined}
-                enabled={ready && !stage && (preview || (tool === "Select" && !panel))} />
-            ))}
+            {list.map(
+              (layer, i) =>
+                isGame(layer) && (
+                  <CardGame
+                    key={layer.kind + side + "-" + i + "-" + preview}
+                    layer={layer}
+                    ink={m === 4}
+                    onDelete={
+                      !preview && !layer.lock ? () => remove(i) : undefined
+                    }
+                    enabled={
+                      ready &&
+                      !stage &&
+                      (preview || (tool === "Select" && !panel))
+                    }
+                  />
+                ),
+            )}
             {editingText && (
               <Lettering
                 key={sel}
@@ -1231,208 +1244,212 @@ function App() {
       </section>
       {!preview && (
         <>
-          <nav className="editor-tools" aria-label="Card tools">
-            {[
-              "Select",
-              "Draw",
-              "Erase",
-              "Text",
-              "Decorate",
-              "Games",
-            ].map((t) =>
-              btn(
-                t,
-                <ToolIcon name={t} />,
-                () =>
-                  reset(
-                    ["Draw", "Erase", "Text"].includes(t) ? t : "Select",
-                    ["Draw", "Decorate", "Games"].includes(
+          <ToolDock
+            page={panel && panel !== "Edit" ? panel : ""}
+            back={() => reset()}
+            primary={
+              <>
+                {["Select", "Draw", "Erase", "Text", "Decorate", "Games"].map(
+                  (t) =>
+                    btn(
                       t,
-                    ) && panel !== t
-                      ? t
-                      : "",
-                  ),
-                panel === t || (tool === t && (!panel || panel === "Edit")),
-              ),
+                      <ToolIcon name={t} />,
+                      () =>
+                        reset(
+                          ["Draw", "Erase", "Text"].includes(t) ? t : "Select",
+                          ["Draw", "Decorate", "Games"].includes(t) ? t : "",
+                        ),
+                      panel === t ||
+                        (tool === t && (!panel || panel === "Edit")),
+                    ),
+                )}
+                <div className="material-picker">
+                  <Pressable
+                    className="material-trigger"
+                    title="Material"
+                    onClick={() => reset("Select", "Material")}
+                    aria-label={"Material: " + materials[m]}
+                  >
+                    <span className="stock-fan" aria-hidden="true">
+                      {[...[2, 4, 5, 7].filter((j) => j !== m), m].map((j) => (
+                        <span key={j} data-stock={materials[j]}>
+                          <Sample m={j} color={palette[j]} />
+                        </span>
+                      ))}
+                    </span>
+                  </Pressable>
+                </div>
+              </>
+            }
+          >
+            {panel === "Material" && (
+              <MenuList className="material-picker" aria-label="Material">
+                {[2, 4, 5, 7].map((j) => (
+                  <MenuItem
+                    key={j}
+                    role="menuitemradio"
+                    aria-checked={m === j}
+                    checked={m === j}
+                    active={m === j}
+                    icon={<Sample m={j} color={palette[j]} />}
+                    onSelect={() => {
+                      material(j);
+                      reset();
+                    }}
+                  >
+                    {materials[j]}
+                  </MenuItem>
+                ))}
+                {sensor.supported && (
+                  <MenuItem
+                    role="menuitemcheckbox"
+                    aria-checked={sensor.enabled}
+                    checked={sensor.enabled}
+                    disabled={sensor.pending}
+                    icon={<I.Smartphone />}
+                    onSelect={() => {
+                      sensor.toggle();
+                      reset();
+                    }}
+                  >
+                    Device tilt
+                  </MenuItem>
+                )}
+              </MenuList>
             )}
-            <Menu
-              className="material-picker"
-              align="end"
-              width={184}
-              label="Material"
-              trigger={
-                <Pressable
-                  className="material-trigger"
-                  title="Material"
-                  aria-label={"Material: " + materials[m]}
-                >
-                  <span className="stock-fan" aria-hidden="true">
-                    {[...[2, 4, 5, 7].filter(j => j !== m), m].map(j => (
-                      <span key={j} data-stock={materials[j]}>
-                        <Sample m={j} color={palette[j]} />
-                      </span>
-                    ))}
-                  </span>
-                </Pressable>
-              }
-            >
-              {[2, 4, 5, 7].map((j) => (
-                <MenuItem
-                  key={j}
-                  role="menuitemradio"
-                  aria-checked={m === j}
-                  checked={m === j}
-                  active={m === j}
-                  tabIndex={-1}
-                  icon={<Sample m={j} color={palette[j]} />}
-                  onSelect={() => material(j)}
-                >
-                  {materials[j]}
-                </MenuItem>
-              ))}
-              {sensor.supported && (
-                <MenuItem
-                  role="menuitemcheckbox"
-                  aria-checked={sensor.enabled}
-                  checked={sensor.enabled}
-                  disabled={sensor.pending}
-                  icon={<I.Smartphone />}
-                  onSelect={sensor.toggle}
-                >
-                  Device tilt
-                </MenuItem>
-              )}
-            </Menu>
-          </nav>
+            {panel === "Games" && (
+              <>
+                <div className="grid game-picker">
+                  {games.map((kind) => (
+                    <Button
+                      variant="ghost"
+                      key={kind}
+                      onClick={() => addGame(kind)}
+                      disabled={pages[gameSide].some(isGame)}
+                    >
+                      {kind === "Stocking" ? (
+                        <I.Cookie size={29} />
+                      ) : (
+                        <I.Trees size={29} />
+                      )}
+                      {kind}
+                      {gameSide !== side ? " · back" : ""}
+                    </Button>
+                  ))}
+                </div>
+                {pages.map((items, face) =>
+                  items.map(
+                    (item, index) =>
+                      isGame(item) && (
+                        <Button
+                          key={face + "-" + index}
+                          icon={<I.Trash2 />}
+                          disabled={item.lock}
+                          onClick={() => remove(index, face)}
+                        >
+                          {item.lock ? "Locked" : "Delete"} {item.kind} ·{" "}
+                          {face ? "back" : "front"}
+                        </Button>
+                      ),
+                  ),
+                )}
+              </>
+            )}
+            {panel === "Decorate" && (
+              <div className="grid">
+                {["Stag", ...Object.keys(shapes), "Border"].map((kind) => (
+                  <Button
+                    key={kind}
+                    variant="ghost"
+                    onClick={() =>
+                      add(
+                        kind === "Stag"
+                          ? { ...initial.pages[0][0], y: 480 }
+                          : { ...base, kind },
+                      )
+                    }
+                  >
+                    <canvas
+                      width="150"
+                      height="96"
+                      ref={(c) => {
+                        if (!c) return;
+                        const ctx = c.getContext("2d");
+                        ctx.clearRect(0, 0, 150, 96);
+                        if (kind === "Border") {
+                          ctx.strokeStyle = red;
+                          ctx.lineWidth = 3;
+                          ctx.setLineDash([7, 4]);
+                          ctx.strokeRect(17, 10, 116, 76);
+                          return;
+                        }
+                        ctx.drawImage(
+                          mask({
+                            ...base,
+                            kind,
+                            s: kind === "Stag" ? 1.7 : kind === "Bow" ? 4 : 4.5,
+                            y: kind === "Bow" ? 365 : 480,
+                          }).canvas,
+                          0,
+                          0,
+                          150,
+                          96,
+                        );
+                        ctx.globalCompositeOperation = "source-in";
+                        ctx.fillStyle = red;
+                        ctx.fillRect(0, 0, 150, 96);
+                        ctx.globalCompositeOperation = "source-over";
+                      }}
+                    />
+                    {kind}
+                  </Button>
+                ))}
+              </div>
+            )}
+            {panel === "Draw" && (
+              <>
+                {motionControl(activePen, "Animation", (animation) =>
+                  edit({ animation }),
+                )}
+                {options(
+                  "Tool",
+                  activePen.pen,
+                  [
+                    "Fountain",
+                    "Calligraphy",
+                    "Fine liner",
+                    "Pencil",
+                    "Brush",
+                    "Chalk",
+                    "Metallic",
+                    "Needle",
+                    "Stylus",
+                  ],
+                  (p) =>
+                    settings({
+                      ...pen,
+                      pen: p,
+                      explicitFinish: true,
+                      width:
+                        { "Fine liner": 3, Brush: 24, Chalk: 18, Pencil: 5 }[
+                          p
+                        ] || 10,
+                    }),
+                )}
+                {range("Width", pen.width, 1, 65, (width) => edit({ width }))}
+                {range("Smooth", pen.smooth, 0, 100, (smooth) =>
+                  edit({ smooth }),
+                )}
+                {pen.pen === "Calligraphy" &&
+                  range("Angle", pen.angle, 0, 180, (angle) => edit({ angle }))}
+                {finishDetails}
+              </>
+            )}
+          </ToolDock>
           {(!saved || sensor.message) && (
             <small role="status" className="editor-warning">
               {!saved ? "Storage full" : sensor.message}
             </small>
-          )}
-          {panel && panel !== "Edit" && (
-            <aside className={panel}>
-              <div className="row head">
-                <span>{panel}</span>
-                {btn("Close", I.X, () => reset())}
-              </div>
-              {panel === "Games" && (
-                <>
-                  <div className="grid game-picker">
-                    {games.map(kind => (
-                      <Button key={kind} onClick={() => addGame(kind)} disabled={pages[gameSide].some(isGame)}>
-                        {kind === "Stocking" ? <I.Cookie size={29} /> : <I.Trees size={29} />}
-                        {kind}{gameSide !== side ? " · back" : ""}
-                      </Button>
-                    ))}
-                  </div>
-                  {pages.map((items, face) => items.map((item, index) =>
-                    isGame(item) && (
-                      <Button key={face + "-" + index} icon={<I.Trash2 />}
-                        disabled={item.lock}
-                        onClick={() => remove(index, face)}>
-                        {item.lock ? "Locked" : "Delete"} {item.kind} · {face ? "back" : "front"}
-                      </Button>
-                    )
-                  ))}
-                </>
-              )}
-              {panel === "Decorate" && (
-                <div className="grid">
-                  {["Stag", ...Object.keys(shapes), "Border"].map((kind) => (
-                    <Button
-                      key={kind}
-                      onClick={() =>
-                        add(
-                          kind === "Stag"
-                            ? { ...initial.pages[0][0], y: 480 }
-                            : { ...base, kind },
-                        )
-                      }
-                    >
-                      <canvas
-                        width="150"
-                        height="96"
-                        ref={(c) => {
-                          if (!c) return;
-                          const ctx = c.getContext("2d");
-                          ctx.clearRect(0, 0, 150, 96);
-                          if (kind === "Border") {
-                            ctx.strokeStyle = red;
-                            ctx.lineWidth = 3;
-                            ctx.setLineDash([7, 4]);
-                            ctx.strokeRect(17, 10, 116, 76);
-                            return;
-                          }
-                          ctx.drawImage(
-                            mask({
-                              ...base,
-                              kind,
-                              s:
-                                kind === "Stag"
-                                  ? 1.7
-                                  : kind === "Bow"
-                                    ? 4
-                                    : 4.5,
-                              y: kind === "Bow" ? 365 : 480,
-                            }).canvas,
-                            0,
-                            0,
-                            150,
-                            96,
-                          );
-                          ctx.globalCompositeOperation = "source-in";
-                          ctx.fillStyle = red;
-                          ctx.fillRect(0, 0, 150, 96);
-                          ctx.globalCompositeOperation = "source-over";
-                        }}
-                      />
-                      {kind}
-                    </Button>
-                  ))}
-                </div>
-              )}
-              {panel === "Draw" && (
-                <>
-                  {motionControl(activePen, "Animation", (animation) =>
-                    edit({ animation }),
-                  )}
-                  {options(
-                    "Tool",
-                    activePen.pen,
-                    [
-                      "Fountain",
-                      "Calligraphy",
-                      "Fine liner",
-                      "Pencil",
-                      "Brush",
-                      "Chalk",
-                      "Metallic",
-                      "Needle",
-                      "Stylus",
-                    ],
-                    (p) =>
-                      settings({
-                        ...pen,
-                        pen: p,
-                        explicitFinish: true,
-                        width:
-                          { "Fine liner": 3, Brush: 24, Chalk: 18, Pencil: 5 }[
-                            p
-                          ] || 10,
-                      }),
-                  )}
-                  {range("Width", pen.width, 1, 65, (width) => edit({ width }))}
-                  {range("Smooth", pen.smooth, 0, 100, (smooth) =>
-                    edit({ smooth }),
-                  )}
-                  {pen.pen === "Calligraphy" &&
-                    range("Angle", pen.angle, 0, 180, (angle) =>
-                      edit({ angle }),
-                    )}
-                  {finishDetails}
-                </>
-              )}
-            </aside>
           )}
         </>
       )}

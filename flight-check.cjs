@@ -66,6 +66,7 @@ const assert = require("node:assert/strict");
       assert.ok(bar.x >= 0 && bar.x + bar.width <= width);
     }
     await button(p, "Decorate").click();
+    await button(p, "Back to tools").click();
     assert.equal(await p.locator(".game-picker").count(), 0);
     await button(p, "Games").click();
     await button(
