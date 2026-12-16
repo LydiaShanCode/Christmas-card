@@ -20,6 +20,12 @@ const check = require("node:assert/strict");
       "Cotton", "Metal", "Vellum", "Pearl", "Cardstock",
     ]);
     await p.getByText("Cardstock", { exact: true }).click();
+    check.equal((await state()).palette[7], "#ffffff");
+    check.equal(await p.getByTitle("White").getAttribute("aria-pressed"), "true");
+    await p.getByTitle("Fog").click();
+    await p.reload();
+    await p.waitForSelector(".ready");
+    check.equal((await state()).palette[7], "#a4b4bf");
     await p.getByTitle("Carmine").click();
     check.equal((await state()).pages[0][0].color, "#faedcd");
     await snap("cardstock");

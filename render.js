@@ -25,7 +25,7 @@ export const colors = [
   "dadeda dce7e7",
   "f0e6db",
   "f8f6ed d2c3ab 9ba28b 90a4b8 6c1826",
-  "a4b4bf 802130 f7ecd4 2b463f",
+  "ffffff a4b4bf 802130 f7ecd4 2b463f",
 ].map((s) => s.split(" ").map((x) => "#" + x));
 export const fonts = {
   "Elegant cursive": "Great Vibes",

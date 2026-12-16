@@ -34,7 +34,7 @@ const shades = [
   ["Frost", "Ice blue"],
   ["Opal"],
   ["Ivory", "Natural", "Sage", "Dusty blue", "Burgundy"],
-  ["Fog", "Carmine", "Ecru", "Fir"],
+  ["White", "Fog", "Carmine", "Ecru", "Fir"],
 ];
 const red = "#921518",
   base = {
