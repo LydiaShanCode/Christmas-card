@@ -361,9 +361,11 @@ export function mask(o, progress = 1, action = null) {
       c.restore();
     }
   } else if (o.kind === "Border") {
-    c.lineWidth = 2.6;
-    c.setLineDash([10, 8]);
-    c.strokeRect(-709, -439, 1418, 878);
+    // Keep the stitching legible when the entire border fits in a toolbar tile.
+    c.lineWidth = o.thumbnail ? 6 : 2.6;
+    c.setLineDash(o.thumbnail ? [14, 12] : [10, 8]);
+    if (o.thumbnail) c.strokeRect(-98, -60, 196, 120);
+    else c.strokeRect(-709, -439, 1418, 878);
   } else {
     let path = new Path2D(shapes[o.kind]);
     for (

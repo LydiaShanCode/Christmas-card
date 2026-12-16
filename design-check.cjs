@@ -30,7 +30,7 @@ const check = require("node:assert/strict");
       await p
         .locator(".material-picker [role=menuitemradio]")
         .allTextContents(),
-      ["Metal", "Vellum", "Pearl", "Cardstock"],
+      ["Cardstock", "Metal", "Pearl", "Vellum"],
     );
     check.equal((await state()).m, 7);
     await p.evaluate(() => {

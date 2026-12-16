@@ -29,7 +29,6 @@ import "@fontsource/pinyon-script/latin.css";
 import "@fontsource/caveat/latin.css";
 import { strToU8, strFromU8, zlibSync, unzlibSync } from "fflate";
 import {
-  mask,
   clearMasks,
   finishFor,
   stagReady,
@@ -225,6 +224,41 @@ function Icon({ title, icon: C, active, onClick, disabled }) {
     </IconButton>
   );
 }
+const stockOrder = [7, 2, 5, 4];
+const decorKinds = ["Stag", ...Object.keys(shapes), "Border"];
+
+let lastPreview;
+function DecorGrid({ m, palette, ready, children }) {
+  const grid = useRef(null);
+  React.useLayoutEffect(() => {
+    if (!ready) return;
+    // Render one sheet so every sample shares a single material and lighting pass.
+    const color = palette[m];
+    if (lastPreview?.m !== m || lastPreview.color !== color) {
+      const sheet = document.createElement("canvas");
+      sheet.width = W;
+      sheet.height = H;
+      const layers = decorKinds.map((kind, i) => ({
+        ...(kind === "Stag" ? initial.pages[0][0] : base),
+        kind,
+        x: (i % 5 + 0.5) * 300,
+        y: Math.floor(i / 5) * 200 + (kind === "Bow" ? 87 : 100),
+        s: kind === "Stag" ? 0.27 : kind === "Bow" ? 0.67 : kind === "Border" ? 1 : 0.68,
+        thumbnail: true,
+      }));
+      render(sheet, { m, palette, pages: [layers] }, 0);
+      lastPreview = { m, color, sheet };
+    }
+    grid.current.querySelectorAll("canvas").forEach((tile, i) => {
+      const ctx = tile.getContext("2d");
+      ctx.clearRect(0, 0, 240, 160);
+      ctx.drawImage(lastPreview.sheet, (i % 5) * 300 + 30, Math.floor(i / 5) * 200 + 20,
+        240, 160, 0, 0, 240, 160);
+    });
+  }, [m, palette, ready]);
+  return <div className="grid decor-grid" ref={grid}>{children}</div>;
+}
+
 function Sample({ m, color }) {
   return (
     <canvas
@@ -1267,7 +1301,7 @@ function App() {
                     aria-label={"Material: " + materials[m]}
                   >
                     <span className="stock-fan" aria-hidden="true">
-                      {[...[2, 4, 5, 7].filter((j) => j !== m), m].map((j) => (
+                      {[...stockOrder.filter((j) => j !== m), m].map((j) => (
                         <span key={j} data-stock={materials[j]}>
                           <Sample m={j} color={palette[j]} />
                         </span>
@@ -1280,7 +1314,7 @@ function App() {
           >
             {panel === "Material" && (
               <MenuList className="material-picker" aria-label="Material">
-                {[2, 4, 5, 7].map((j) => (
+                {stockOrder.map((j) => (
                   <MenuItem
                     key={j}
                     role="menuitemradio"
@@ -1352,8 +1386,8 @@ function App() {
               </>
             )}
             {panel === "Decorate" && (
-              <div className="grid">
-                {["Stag", ...Object.keys(shapes), "Border"].map((kind) => (
+              <DecorGrid m={m} palette={palette} ready={ready}>
+                {decorKinds.map((kind) => (
                   <Button
                     key={kind}
                     variant="ghost"
@@ -1365,42 +1399,11 @@ function App() {
                       )
                     }
                   >
-                    <canvas
-                      width="150"
-                      height="96"
-                      ref={(c) => {
-                        if (!c) return;
-                        const ctx = c.getContext("2d");
-                        ctx.clearRect(0, 0, 150, 96);
-                        if (kind === "Border") {
-                          ctx.strokeStyle = red;
-                          ctx.lineWidth = 3;
-                          ctx.setLineDash([7, 4]);
-                          ctx.strokeRect(17, 10, 116, 76);
-                          return;
-                        }
-                        ctx.drawImage(
-                          mask({
-                            ...base,
-                            kind,
-                            s: kind === "Stag" ? 1.7 : kind === "Bow" ? 4 : 4.5,
-                            y: kind === "Bow" ? 365 : 480,
-                          }).canvas,
-                          0,
-                          0,
-                          150,
-                          96,
-                        );
-                        ctx.globalCompositeOperation = "source-in";
-                        ctx.fillStyle = red;
-                        ctx.fillRect(0, 0, 150, 96);
-                        ctx.globalCompositeOperation = "source-over";
-                      }}
-                    />
+                    <canvas width="240" height="160" aria-hidden="true" />
                     {kind}
                   </Button>
                 ))}
-              </div>
+              </DecorGrid>
             )}
             {panel === "Draw" && (
               <>
