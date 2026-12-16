@@ -1038,24 +1038,15 @@ function App() {
       {!preview && (
         <header>
           <div className="row">
-            <strong className="imprint-logo ql-deboss">
-              <svg viewBox="0 0 32 32" aria-hidden="true">
-                <path d="M0 8 4 6 13 29 9 29 Z M6 5 10 3 15 29 14 29 Z M12.4 2 16 1 19 1 17.1 29 16 29Z M21.4 2 26 4 19.3 29 18.2 29 Z M28 5 32 7.6 23 29 20.5 29 Z" />
-              </svg>
-              Imprint
-            </strong>
-            <>
-              <i />
-              <input
-                className="name"
-                aria-label="Card name"
-                value={doc.name}
-                style={{
-                  width: Math.min(24, doc.name.length * 0.88 + 1) + "ch",
-                }}
-                onChange={(e) => change({ name: e.target.value })}
-              />
-            </>
+            <input
+              className="name"
+              aria-label="Card name"
+              value={doc.name}
+              style={{
+                width: Math.min(24, doc.name.length * 0.88 + 1) + "ch",
+              }}
+              onChange={(e) => change({ name: e.target.value })}
+            />
           </div>
 
           <div className="row">

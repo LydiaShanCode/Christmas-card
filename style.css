@@ -70,7 +70,6 @@ main.ql-grain,
 header,
 footer,
 .row,
-.imprint-logo,
 nav {
   display: flex;
   align-items: center;
@@ -89,26 +88,11 @@ header {
   height: var(--bar);
   top: 0;
 }
-.imprint-logo {
-  font-size: 25px;
-  font-weight: 620;
-  letter-spacing: -1.55px;
-  gap: 8px;
-  line-height: 1;
-}
-.imprint-logo svg {
-  width: 30px;
-  height: 30px;
-  fill: currentColor;
-}
+
 i {
   height: 17px;
   border-left: 1px solid var(--border-strong);
   margin: 0 11px;
-}
-header .row:first-child i {
-  transform: rotate(18deg);
-  height: 20px;
 }
 .name {
   border: none;
@@ -444,8 +428,7 @@ aside.File {
   .holder {
     width: min(68vw, calc((100dvh - var(--bar) - var(--foot) - 75px) * 1.5625));
   }
-  .name,
-  header .row:first-child i {
+  .name {
     display: none;
   }
 }
@@ -478,15 +461,7 @@ aside.File {
   header {
     height: 60px;
   }
-  .imprint-logo {
-    font-size: 22px;
-    gap: 5px;
-  }
-  .imprint-logo svg {
-    width: 27px;
-  }
-  .name,
-  header i {
+  .name {
     display: none;
   }
   .row {
