@@ -343,7 +343,16 @@ export function clearDies() {
   dies.clear();
   bytes = 0;
 }
-export function stampMetal(metal, o, finish, alpha, indices, replay) {
+export function stampMetal(
+  metal,
+  o,
+  finish,
+  alpha,
+  indices,
+  replay,
+  opacity = 1,
+  press = 1,
+) {
   let points = replay ? null : dies.get(o);
   if (!points) {
     points = die(
@@ -357,16 +366,16 @@ export function stampMetal(metal, o, finish, alpha, indices, replay) {
     );
     if (!replay) remember(o, points);
   }
-  reflect(metal, points, 1);
+  reflect(metal, points, 1, opacity, press);
 }
-function reflect(metal, points, weight) {
+function reflect(metal, points, weight, opacity = 1, press = 1) {
   const { image, u, v, dx, dy, tooth, r, g, b } = metal;
   const d = image.data;
   for (let j = 0; j < points.length; j += 5) {
     const p = points[j],
       i = p * 4,
-      nx = points[j + 1],
-      ny = points[j + 2];
+      nx = press * points[j + 1],
+      ny = press * points[j + 2];
     const X = u[p] + dx,
       Y = v[p] + dy;
     const a = clamp((abs(nx) + abs(ny)) * 2);
@@ -383,9 +392,9 @@ function reflect(metal, points, weight) {
       burnished -
       points[j + 3] -
       points[j + 4] * 27;
-    d[i] += r * tint + reflection;
-    d[i + 1] += g * tint + reflection;
-    d[i + 2] += b * tint + reflection;
+    d[i] += opacity * (r * tint + reflection);
+    d[i + 1] += opacity * (g * tint + reflection);
+    d[i + 2] += opacity * (b * tint + reflection);
   }
 }
 

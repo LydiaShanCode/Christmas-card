@@ -1,3 +1,4 @@
+import { timeline } from "./motion";
 import { makeMetal, hasDie, stampMetal, clearDies, cornerStuds } from "./metal";
 export function finishFor(layer, m) {
   return m === 2 &&
@@ -211,6 +212,19 @@ export function mask(o, progress = 1) {
     let lines = o.text.split("\n");
     lines.forEach((line, i) => {
       let y = o.size * (0.29 + (i - (lines.length - 1) / 2) * o.line);
+      const amount = progress * lines.length - i;
+      if (amount <= 0) return;
+      c.save();
+      if (amount < 1) {
+        // Clip the finished line in its local coordinate space. Keeping the
+        // entire string shaped preserves ligatures, alignment and rotation.
+        const metrics = c.measureText(line);
+        const left = -metrics.actualBoundingBoxLeft - 2;
+        const width = metrics.actualBoundingBoxRight - left + 2;
+        c.beginPath();
+        c.rect(left, -H * 10, width * amount, H * 20);
+        c.clip();
+      }
       if (!o.curve) {
         c.fillText(line, 0, y);
         c.lineWidth = o.size * 0.011;
@@ -229,6 +243,7 @@ export function mask(o, progress = 1) {
           x += w;
         }
       }
+      c.restore();
     });
   } else if (o.kind === "Stag") {
     if (stag) {
@@ -342,8 +357,15 @@ export function render(el, state, side, light = 0, progress = 1, rise = 0) {
       d[i + 2] *= gain;
     }
   }
-  let paths = pages[side].filter((o) => o.pts);
+  const time = progress < 1 ? timeline(pages[side], progress) : null;
   for (let o of pages[side]) {
+    const t = time ? time(o) : 1;
+    if (t <= 0) continue;
+    const replay =
+      t < 1 &&
+      (o.animation === "Write on" || (o.pts && o.animation !== "Fade"));
+    const opacity = replay ? 1 : t;
+    const press = o.animation === "Press" ? t : 1;
     let f = finishFor(o, m),
       thread = f === "Embroidery",
       dip = ["Deboss", "Engrave"].includes(f),
@@ -353,13 +375,12 @@ export function render(el, state, side, light = 0, progress = 1, rise = 0) {
         .map((a) => parseInt(a, 16)),
       depth = o.depth || 3;
     const relief = metal && (dip || f === "Emboss");
-    const replay = !!o.pts && progress !== 1;
     if (relief && !replay && hasDie(o)) {
-      stampMetal(metal, o, f);
+      stampMetal(metal, o, f, null, null, false, opacity, press);
       continue;
     }
     let indices, alpha;
-    if (o.pts && progress === 1) {
+    if (o.pts && !replay) {
       let pixels = strokePixels(o);
       indices = pixels.indices;
       alpha = scratch;
@@ -367,8 +388,7 @@ export function render(el, state, side, light = 0, progress = 1, rise = 0) {
         alpha[indices[k]] = pixels.values[k];
     } else {
       let ctx = masks.get(o);
-      if (o.pts && progress < 1)
-        ctx = mask(o, Math.max(0, progress * paths.length - paths.indexOf(o)));
+      if (replay) ctx = mask(o, t);
       else if (!ctx) {
         ctx = mask(o);
         masks.set(o, ctx);
@@ -376,7 +396,7 @@ export function render(el, state, side, light = 0, progress = 1, rise = 0) {
       alpha = ctx.getImageData(0, 0, W, H).data;
     }
     if (relief) {
-      stampMetal(metal, o, f, alpha, indices, replay);
+      stampMetal(metal, o, f, alpha, indices, replay, opacity, press);
       if (indices) for (const i of indices) alpha[i] = 0;
       continue;
     }
@@ -385,7 +405,7 @@ export function render(el, state, side, light = 0, progress = 1, rise = 0) {
       if (!alpha[i]) continue;
       let x = (i >> 2) % W,
         y = Math.floor(i / (4 * W)),
-        a = alpha[i] / 255,
+        a = (opacity * alpha[i]) / 255,
         off = 4 * (W + 1),
         edge = 0;
       for (let k = 1; k <= depth; k++)
@@ -417,7 +437,7 @@ export function render(el, state, side, light = 0, progress = 1, rise = 0) {
             edge * 43 +
             grain;
         else if (dip || f === "Emboss")
-          v = b + (dip ? -1 : 1) * edge * 87 - depth * (dip ? 7 : 1);
+          v = b + (dip ? -1 : 1) * edge * 87 * press - depth * (dip ? 7 : 1);
         else if (f === "Gloss")
           v = b + 50 * Math.pow(shine, 6) - 10 + edge * 14;
         else if (f === "Puff") v += edge * 73 + 13;

@@ -1,4 +1,5 @@
-import { liner } from "./liner";
+import { animated, durations } from "./motion";
+import { liner, fibers } from "./liner";
 import React, { useState as use, useEffect, useRef } from "react";
 import { useDeviceTilt, lighting } from "./orientation";
 import { createRoot } from "react-dom/client";
@@ -341,8 +342,25 @@ function App() {
     show("Edit");
   }
   const [replayID, restartReplay] = use(0);
+  const [playing, setPlaying] = use(false);
+  const hasMotion = list.some(animated);
+  const playControl = (
+    <Button
+      icon={playing ? <I.Square /> : <I.Play />}
+      onClick={playing ? stop : replay}
+    >
+      {playing ? "Stop" : "Replay"}
+    </Button>
+  );
+  function stop() {
+    replayStart.current = null;
+    setPlaying(false);
+    restartReplay((id) => id + 1);
+  }
   function replay() {
+    if (!preview && matchMedia("(max-width: 760px)").matches) reset();
     replayStart.current = performance.now();
+    setPlaying(true);
     restartReplay((id) => id + 1);
   }
   useEffect(() => {
@@ -366,20 +384,36 @@ function App() {
       }
   }, [doc]);
   useEffect(() => {
-    replayStart.current = null;
-  }, [doc, side, preview]);
+    const autoplay =
+      ready &&
+      preview &&
+      !stage &&
+      hasMotion &&
+      !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    replayStart.current = autoplay ? performance.now() : null;
+    setPlaying(autoplay);
+  }, [doc, side, preview, stage, ready, hasMotion]);
   useEffect(() => {
     function paintCard() {
       const start = replayStart.current;
       const progress =
-        start == null ? 1 : Math.min(1, (performance.now() - start) / 3000);
+        start == null
+          ? 1
+          : Math.min(
+              1,
+              (performance.now() - start) /
+                (durations[doc.pace] || durations.Natural),
+            );
       render(cv.current, doc, side, lightX, progress, lightY);
       if (progress < 1) frame.current = requestAnimationFrame(paintCard);
-      else replayStart.current = null;
+      else {
+        replayStart.current = null;
+        setPlaying(false);
+      }
     }
     paintCard();
     return () => cancelAnimationFrame(frame.current);
-  }, [doc, side, ready, lightX, lightY, replayID]);
+  }, [doc, side, ready, lightX, lightY, replayID, preview, stage]);
   const showingCover =
     preview && doc.format !== "Flat" && open > 0 && open < 51;
   useEffect(() => {
@@ -624,7 +658,7 @@ function App() {
   );
   const options = (label, value, values, fn) => (
     <div className="option-row">
-      {label}
+      <span title={label}>{label}</span>
       <Dropdown
         label={label}
         value={value}
@@ -725,6 +759,26 @@ function App() {
         range("Depth", target.depth, 1, 10, (depth) => edit({ depth }))}
     </>
   );
+  function motionControl(layer, label, apply) {
+    const choices = ["None", "Fade"];
+    if (layer.animation === "Mixed") choices.unshift("Mixed");
+    if (layer.pts || layer.pen) choices.push("Draw on");
+    else {
+      if (layer.text != null) choices.push("Write on");
+      if (
+        ["Emboss", "Deboss", "Engrave"].includes(finishFor(layer, m)) ||
+        layer.animation === "Press"
+      )
+        choices.push("Press");
+    }
+    return options(label, layer.animation || "None", choices, (value) => {
+      if (value !== "Mixed") apply(value);
+    });
+  }
+  const strokes = list.filter((o) => o.pts && !o.lock);
+  const drawing = strokes.some((o) => o.animation !== strokes[0].animation)
+    ? { ...strokes[0], animation: "Mixed" }
+    : strokes[0];
   let tabs = (
     <div className="tabs">
       {["Front", "Inside", "Back"].map((s, i) => (
@@ -876,7 +930,11 @@ function App() {
               ")",
           }}
         >
-          <div className="serving-paper" aria-hidden="true" style={{ "--liner": liner }} />
+          <div
+            className="serving-paper"
+            aria-hidden="true"
+            style={{ "--liner": liner, "--fibers": fibers }}
+          />
           <div
             className={
               "card " +
@@ -968,6 +1026,7 @@ function App() {
               ["Text", I.Type],
               ["Decorate", I.Shapes],
               ["Pan", I.Hand],
+              ["Animate", I.Clapperboard],
               ["Layers", I.Layers],
               ["Card", I.SlidersHorizontal],
             ].map(([t, C]) =>
@@ -977,8 +1036,9 @@ function App() {
                 () =>
                   reset(
                     ["Draw", "Erase", "Text", "Pan"].includes(t) ? t : "Select",
-                    ["Draw", "Decorate", "Layers", "Card"].includes(t) &&
-                      panel !== t
+                    ["Draw", "Decorate", "Animate", "Layers", "Card"].includes(
+                      t,
+                    ) && panel !== t
                       ? t
                       : "",
                   ),
@@ -1198,6 +1258,60 @@ function App() {
                   ))}
                 </div>
               )}
+              {panel === "Animate" && (
+                <>
+                  {!list.length && (
+                    <small>
+                      Add artwork, text or a drawing to this side first.
+                    </small>
+                  )}
+                  {list.map(
+                    (layer, i) =>
+                      !layer.pts &&
+                      !layer.lock && (
+                        <React.Fragment key={i}>
+                          {motionControl(
+                            layer,
+                            name(layer) || "Text",
+                            (animation) =>
+                              layers(
+                                list.map((o) =>
+                                  o === layer ? { ...o, animation } : o,
+                                ),
+                              ),
+                          )}
+                        </React.Fragment>
+                      ),
+                  )}
+                  {strokes.length > 0 &&
+                    motionControl(drawing, "Drawing", (animation) =>
+                      layers(
+                        list.map((o) =>
+                          o.pts && !o.lock ? { ...o, animation } : o,
+                        ),
+                      ),
+                    )}
+                  {list.length > 0 && (
+                    <>
+                      <hr />
+                      {options(
+                        "Speed",
+                        doc.pace || "Natural",
+                        Object.keys(durations),
+                        (pace) => change({ pace }),
+                      )}
+                      {hasMotion ? (
+                        playControl
+                      ) : (
+                        <small>
+                          Choose an effect to play this side in Preview and
+                          shared cards.
+                        </small>
+                      )}
+                    </>
+                  )}
+                </>
+              )}
               {panel === "Layers" &&
                 (!list.length
                   ? "Empty side"
@@ -1256,6 +1370,9 @@ function App() {
                       .reverse())}
               {panel === "Draw" && (
                 <>
+                  {motionControl(activePen, "Animation", (animation) =>
+                    edit({ animation }),
+                  )}
                   {options(
                     "Tool",
                     activePen.pen,
@@ -1300,6 +1417,10 @@ function App() {
               )}
               {panel === "Edit" && obj && (
                 <>
+                  {motionControl(obj, "Animation", (animation) =>
+                    edit({ animation }),
+                  )}
+                  {animated(obj) && playControl}
                   {obj.text != null && (
                     <>
                       <textarea
@@ -1414,7 +1535,8 @@ function App() {
           {range("Light", light, -1, 1, L, 0.01)}
           {range("Tilt", tilt[0], -85, 85, (v) => T([v, tilt[1]]))}
           {deviceControl}
-          {list.some((o) => o.pts) && <Button onClick={replay}>Replay</Button>}
+          {(hasMotion || list.some((o) => o.pts && !o.animation)) &&
+            playControl}
           {zoomer}
         </footer>
       )}
