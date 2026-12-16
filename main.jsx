@@ -49,7 +49,7 @@ const red = "#921518",
     y: 480,
     rot: 0,
     color: red,
-    finish: "Embroidery",
+    finish: "Emboss",
     depth: 3,
     stitch: 6,
     style: "Satin",
@@ -82,7 +82,6 @@ const initial = {
         autoInk: true,
         y: 379,
         x: 742,
-        finish: "Ink",
         depth: 1,
       },
       {
@@ -255,7 +254,6 @@ function App() {
       width: 9,
       smooth: 35,
       angle: 45,
-      finish: "Ink",
     }),
     [zoom, Z] = use(1),
     [pan, P] = use([0, 0]),
@@ -322,9 +320,8 @@ function App() {
     change({ pages: pages.map((a, i) => (i === side ? l : a)) }, save);
   }
   function edit(p) {
-    if (p.finish) p.explicitFinish = true;
     if (obj && p.color) p.autoInk = false;
-    if (!obj) settings({ ...(p.finish ? activePen : pen), ...p });
+    if (!obj) settings({ ...pen, ...p });
     else if (!obj.lock)
       layers(list.map((a, i) => (i === sel ? { ...a, ...p } : a)));
   }
@@ -860,62 +857,10 @@ function App() {
       />
     </label>
   );
-  const finishPicker = options(
-    "Finish",
-    finish,
-    [
-      "Ink",
-      "Embroidery",
-      "Foil",
-      "Emboss",
-      "Deboss",
-      "Engrave",
-      "Gloss",
-      "Puff",
-    ],
-    (finish) => {
-      edit({ finish, ...(finish === "Foil" ? { color: "#dba94b" } : {}) });
-      fx();
-    },
-  );
-  const finishDetails = (
-    <>
-      {!["Emboss", "Engrave", "Deboss", "Gloss"].includes(finish) &&
-        tint("Color", target.color, (color) => edit({ color }))}
-      {finish === "Foil" && (
-        <div className="row">
-          {["#dba94b", "#c0c4c9", "#cc8976"].map((color) => (
-            <button
-              key={color}
-              aria-label={color}
-              className="dot"
-              style={{ background: color }}
-              onClick={() => edit({ color })}
-            />
-          ))}
-        </div>
-      )}
-      {finish === "Embroidery" && (
-        <>
-          {options(
-            "Stitch",
-            target.style,
-            ["Satin", "Chain", "Running"],
-            (style) => edit({ style }),
-          )}
-          {range("Length", target.stitch, 3, 17, (stitch) => edit({ stitch }))}
-        </>
-      )}
-      {finish !== "Ink" &&
-        range("Depth", target.depth, 1, 10, (depth) => edit({ depth }))}
-    </>
-  );
-  const effects = (
-    <>
-      {finishPicker}
-      {finishDetails}
-    </>
-  );
+  const finishDetails =
+    finish === "Ink"
+      ? tint("Color", target.color, (color) => edit({ color }))
+      : range("Depth", target.depth, 1, 10, (depth) => edit({ depth }));
   const editingText = !preview && panel === "Edit" && obj?.text != null;
   function motionControl(layer, label, apply) {
     const choices = ["Auto", "Fade"];
@@ -923,15 +868,11 @@ function App() {
     if (layer.pts || layer.pen) choices.push("Draw on");
     else {
       if (layer.text != null) choices.push("Write on");
-      if (
-        ["Emboss", "Deboss", "Engrave"].includes(finishFor(layer, m)) ||
-        layer.animation === "Press"
-      )
-        choices.push("Press");
+      if (finishFor(layer, m) === "Emboss") choices.push("Press");
     }
     return options(
       label,
-      animated(layer) ? layer.animation : "Auto",
+      choices.includes(layer.animation) ? layer.animation : "Auto",
       choices,
       (value) => {
         if (value !== "Mixed") apply(value);
@@ -1174,7 +1115,6 @@ function App() {
                 key={sel}
                 layer={obj}
                 edit={edit}
-                finish={finishPicker}
                 close={() => reset()}
                 move={down}
                 drag={move}
@@ -1218,7 +1158,7 @@ function App() {
                 duplicate={() => add({ ...obj, x: obj.x + 45, y: obj.y + 45 })}
                 remove={() => remove(sel)}
               >
-                {effects}
+                {finishDetails}
               </Selection>
             )}
             {guide.map((g) => (
@@ -1598,12 +1538,6 @@ function App() {
                           { "Fine liner": 3, Brush: 24, Chalk: 18, Pencil: 5 }[
                             p
                           ] || 10,
-                        finish:
-                          {
-                            Metallic: "Foil",
-                            Needle: "Embroidery",
-                            Stylus: "Emboss",
-                          }[p] || "Ink",
                       }),
                   )}
                   {range("Width", pen.width, 1, 65, (width) => edit({ width }))}
@@ -1614,7 +1548,7 @@ function App() {
                     range("Angle", pen.angle, 0, 180, (angle) =>
                       edit({ angle }),
                     )}
-                  {effects}
+                  {finishDetails}
                 </>
               )}
               {panel === "Share" && (

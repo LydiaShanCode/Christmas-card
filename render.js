@@ -10,13 +10,11 @@ import {
   clearDies,
   cornerStuds,
 } from "./metal";
+// Resolve the finish at render time so changing stock also updates saved layers.
 export function finishFor(layer, m) {
-  return m === 2 &&
-    layer.autoInk &&
-    !layer.explicitFinish &&
-    ["Ink", "Embroidery"].includes(layer.finish)
-    ? "Emboss"
-    : layer.finish;
+  if (m === 4) return "Ink";
+  if ([2, 5, 7].includes(m)) return "Emboss";
+  return layer.finish;
 }
 export const materials = [
   "Velvet",
@@ -429,7 +427,7 @@ export function render(
         .match(/../g)
         .map((a) => parseInt(a, 16)),
       depth = o.depth || 3;
-    const relief = (metal || m === 7) && (dip || f === "Emboss");
+    const relief = (metal || m === 7 || m === 5) && (dip || f === "Emboss");
     function stamp(alpha, indices) {
       const points = reliefPoints(img, o, f, alpha, indices, replay);
       if (metal) stampMetal(metal, points, opacity, press);

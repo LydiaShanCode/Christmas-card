@@ -19,7 +19,6 @@ import "./lettering.css";
 export function Lettering({
   layer: o,
   edit,
-  finish,
   close,
   move,
   drag,
@@ -112,7 +111,6 @@ export function Lettering({
               >
                 <Align />
               </IconButton>
-              {finish}
               <IconButton
                 label="Spacing and layout"
                 aria-pressed={panel === "layout"}
