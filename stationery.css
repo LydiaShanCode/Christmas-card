@@ -1,0 +1,350 @@
+.stationery {
+  position: absolute;
+  inset: -5% -3%;
+  transform: translateY(4%) rotate(2.5deg);
+  background: var(--stock) center / cover;
+  box-shadow:
+    0 1px 1px #47311b38,
+    1px 5px 12px #41332622;
+  pointer-events: none;
+  container-type: inline-size;
+  color: #382b1f;
+}
+.pocket-back,
+.pocket-front,
+.pocket-flap {
+  position: absolute;
+  inset: 0;
+  background: var(--stock) center / cover;
+}
+.pocket-back {
+  background:
+    linear-gradient(#26170826, #3c251442),
+    var(--stock) center / cover;
+}
+.pocket-front {
+  clip-path: polygon(0 0, 50% 51%, 100% 0, 100% 100%, 0 100%);
+  background:
+    linear-gradient(130deg, #ffffff31, transparent 45%, #47331218),
+    var(--stock) center / cover;
+}
+.pocket-front::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(0 100%, 48% 44%, 52% 44%, 100% 100%);
+  background:
+    linear-gradient(#fff3, #fff0),
+    var(--stock) center / cover;
+}
+.pocket-flap {
+  clip-path: polygon(0 0, 100% 0, 52% 54%, 50% 55%, 48% 54%);
+  background:
+    linear-gradient(165deg, #fff3, transparent 33%, #39230f20 55%),
+    var(--stock) center / cover;
+  transform-origin: top;
+}
+.packing {
+  --time: 4s;
+  pointer-events: none;
+}
+.packing .serving-paper {
+  animation: clear-lace var(--time) both;
+}
+.packing .card {
+  animation: insert-card var(--time) both;
+}
+.packing .stationery {
+  animation: receive-card var(--time) both;
+}
+.packing .pocket-flap {
+  animation: close-letter var(--time) both;
+}
+@keyframes clear-lace {
+  0% {
+    opacity: 1;
+  }
+  22%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes insert-card {
+  0% {
+    transform: none;
+    z-index: 2;
+  }
+  24%,
+  30% {
+    transform: translateY(-57%) scale(0.65);
+    z-index: 2;
+  }
+  31% {
+    transform: translateY(-57%) scale(0.65);
+    z-index: 1;
+  }
+  54% {
+    transform: translateY(55%) scale(0.65);
+    z-index: 1;
+  }
+  73%,
+  100% {
+    transform: none;
+    z-index: 1;
+  }
+}
+.packing .pocket {
+  background: none;
+  box-shadow: none;
+  animation:
+    receive-card var(--time) both,
+    pocket-order var(--time) step-end both;
+}
+.packing .pocket .pocket-back {
+  display: none;
+}
+.packing .pocket .pocket-flap {
+  animation:
+    close-letter var(--time) both,
+    flap-front var(--time) step-end both;
+}
+.packing .lining .pocket-flap {
+  animation:
+    close-letter var(--time) both,
+    flap-back var(--time) step-end both;
+}
+@keyframes pocket-order {
+  0% {
+    z-index: 0;
+  }
+  30%,
+  100% {
+    z-index: 2;
+  }
+}
+@keyframes flap-front {
+  0% {
+    visibility: visible;
+  }
+  30% {
+    visibility: hidden;
+  }
+  54%,
+  100% {
+    visibility: visible;
+  }
+}
+@keyframes flap-back {
+  0% {
+    visibility: hidden;
+  }
+  30% {
+    visibility: visible;
+  }
+  54%,
+  100% {
+    visibility: hidden;
+  }
+}
+.packing .card {
+  box-shadow: 0 3px 7px #37231022;
+}
+.packing .pocket-front {
+  filter: drop-shadow(0 -1px 1px #37231033);
+}
+@keyframes receive-card {
+  0% {
+    transform: translateY(4%) rotate(2.5deg);
+  }
+  24%,
+  54% {
+    transform: translateY(50%) scale(0.65);
+  }
+  73%,
+  100% {
+    transform: none;
+  }
+}
+@keyframes close-letter {
+  0% {
+    transform: perspective(1200px) rotateX(0);
+  }
+  23%,
+  55% {
+    transform: perspective(1200px) rotateX(180deg);
+    filter: brightness(0.89);
+  }
+  73%,
+  100% {
+    transform: perspective(1200px) rotateX(0);
+    filter: brightness(1);
+  }
+}
+.stationery .seal {
+  position: absolute;
+  left: 44%;
+  top: 44%;
+  width: 12%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  font: italic 5cqw Georgia;
+  color: #24000080;
+  text-shadow: 0 1px 1px #ffddaa80;
+  animation: pool-wax var(--time) both;
+}
+.stationery .seal,
+.envelope .seal {
+  border-radius: 48% 53% 46% 56% / 52% 46% 54% 49%;
+  background-image: linear-gradient(145deg, #fff5, transparent 45%, #0004);
+  box-shadow:
+    0 2px 2px #0004,
+    0 5px 8px #0002,
+    inset 0 2px 2px #fff6,
+    inset 0 -2px 2px #0006;
+}
+.seal::before {
+  content: "";
+  position: absolute;
+  inset: 12%;
+  border-radius: 50%;
+  box-shadow:
+    inset 0 2px 3px #0006,
+    0 1px 1px #fff5;
+  border: 1px solid #56191333;
+}
+.seal-press {
+  position: absolute;
+  width: 11%;
+  aspect-ratio: 1;
+  left: 44.5%;
+  top: 44.8%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 36% 28%,
+    #fff6cf,
+    #b48844 48%,
+    #765223 66%,
+    #efca7c 70%,
+    #694015
+  );
+  box-shadow: 0 3px 5px #43270866;
+  animation: press-wax var(--time) both;
+}
+.seal-press::after {
+  content: "";
+  position: absolute;
+  inset: 18%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 35% 23%,
+    #946247,
+    #422215 45%,
+    #23120d 76%
+  );
+  box-shadow: 1px 4px 5px #0007;
+}
+@keyframes pool-wax {
+  0%,
+  71% {
+    transform: scale(0);
+  }
+  79%,
+  82% {
+    transform: scale(0.76);
+  }
+  85% {
+    transform: scale(1.04);
+  }
+  91%,
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes press-wax {
+  0%,
+  77% {
+    opacity: 0;
+    transform: translateY(-70%) scale(1.8);
+  }
+  80% {
+    opacity: 1;
+  }
+  84%,
+  89% {
+    transform: none;
+    opacity: 1;
+  }
+  96%,
+  100% {
+    opacity: 0;
+    transform: translateY(-45%) scale(1.5);
+  }
+}
+.stationery .postage,
+.stationery .mail-name,
+.stationery small {
+  position: absolute;
+  animation: address-letter var(--time) both;
+}
+@keyframes address-letter {
+  0%,
+  86% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+.postage {
+  right: 5%;
+  top: 6%;
+  width: 12%;
+  height: 18%;
+  background: #fffaf0;
+  padding: 0.4cqw;
+  transform: rotate(4deg);
+  box-shadow: 0 1px 3px #40230738;
+}
+.postage :is(img, svg) {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  fill: #713524;
+  filter: sepia(0.3);
+}
+.mail-name {
+  inset: 66% 8% auto;
+  text-align: center;
+  overflow-wrap: anywhere;
+  font: 6cqw/1 "Mrs Saint Delafield";
+  max-height: 25%;
+  overflow: hidden;
+}
+.stationery small {
+  left: 4%;
+  bottom: 4%;
+  font-size: clamp(9px, 1.7cqw, 13px);
+}
+.delivery {
+  position: absolute;
+  left: 50%;
+  bottom: 5%;
+  transform: translateX(-50%);
+  width: min(96%, 460px);
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+}
+.delivery .b-input {
+  width: 90%;
+}
+.delivery .row {
+  justify-content: center;
+  flex-wrap: wrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  .packing {
+    --time: 0s;
+  }
+}

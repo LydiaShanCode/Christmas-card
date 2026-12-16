@@ -7,6 +7,7 @@ import { createRoot } from "react-dom/client";
 import {
   Switch,
   Button,
+  Input,
   IconButton,
   Dropdown,
   BrandSwitcher,
@@ -36,6 +37,7 @@ import "@fontsource/mrs-saint-delafield/latin.css";
 import "@fontsource/ms-madi/latin.css";
 import stampUrl from "./stag.png";
 import "./style.css";
+import "./stationery.css";
 const shades = [
   ["Bordeaux", "Midnight", "Evergreen", "Ivory"],
   ["White", "Warm Ivory", "Cream", "Blush"],
@@ -684,17 +686,83 @@ function App() {
     O(v);
     page(v > 0 ? 1 : 0);
   }
-  function share() {
+  function cardLink() {
     let data = zlibSync(strToU8(JSON.stringify(doc))),
       s = "";
     for (let b of data) s += String.fromCharCode(b);
-    let url = location.href.split("#")[0] + "#card=" + btoa(s);
+    return location.href.split("#")[0] + "#card=" + btoa(s);
+  }
+  function share() {
+    const url = cardLink();
+    M("Select the link to copy");
     U(url);
     navigator.clipboard
       ?.writeText(url)
       .then(() => M("Copied"))
       .catch(() => M("Select the link to copy"));
   }
+  const packing = stage === 4 || stage === 5;
+  const envelopePaper = React.useMemo(
+    () => "url(" + surface(1, doc.env, 700, 440).toDataURL() + ")",
+    [doc.env],
+  );
+  const subject = doc.from ? "A card from " + doc.from : "A card for you";
+  async function sendCard() {
+    try {
+      await navigator.share({ title: subject, text: subject, url: link });
+    } catch (error) {
+      if (error.name !== "AbortError")
+        M("Sharing unavailable. Copy the link instead.");
+    }
+  }
+  function sealCard() {
+    go(0);
+    O(0);
+    V(true);
+    U(cardLink());
+    M("");
+    E(4);
+    fx("paper");
+  }
+  useEffect(() => {
+    if (stage !== 4) return;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      E(5);
+      return;
+    }
+    const fold = setTimeout(() => fx("paper"), 2250);
+    const press = setTimeout(() => fx("click"), 3350);
+    const done = setTimeout(() => E(5), 4000);
+    return () => {
+      clearTimeout(fold);
+      clearTimeout(press);
+      clearTimeout(done);
+    };
+  }, [stage]);
+  const linkField = link && (
+    <>
+      <Input
+        readOnly
+        aria-label="Card link"
+        value={link}
+        onFocus={(e) => e.target.select()}
+      />
+      <small role="status">{msg}</small>
+    </>
+  );
+  const postage =
+    doc.stamp === "Stag" ? (
+      <img className="stamp" src={stampUrl} alt="Stag stamp" />
+    ) : (
+      <svg viewBox="-120 -120 240 240" aria-hidden="true">
+        <path d={shapes[doc.stamp]} />
+      </svg>
+    );
+  const wax = (
+    <b className="seal" style={{ backgroundColor: doc.wax }}>
+      I
+    </b>
+  );
   const range = (label, value, min, max, fn, step = 1) => (
     <label>
       {label}
@@ -969,7 +1037,7 @@ function App() {
         }}
       >
         <div
-          className="holder"
+          className={packing ? "holder packing" : "holder"}
           style={{
             transform:
               "translate(" +
@@ -982,6 +1050,38 @@ function App() {
           }}
         >
           <div className="serving-paper" aria-hidden="true" />
+          {packing && (
+            <div
+              className="stationery lining"
+              aria-hidden="true"
+              style={{ "--stock": envelopePaper }}
+            >
+              <div className="pocket-back" />
+              <div className="pocket-flap" />
+            </div>
+          )}
+          <div
+            className="stationery pocket"
+            aria-hidden="true"
+            style={{ "--stock": envelopePaper }}
+          >
+            <div className="pocket-back" />
+            <div className="pocket-front" />
+            <div className="pocket-flap" />
+            {packing && (
+              <>
+                {wax}
+                <div className="seal-press" />
+                <div className="postage">{postage}</div>
+                <div className="mail-name">
+                  {doc.to}
+                  <br />
+                  {doc.address}
+                </div>
+                {doc.from && <small>From {doc.from}</small>}
+              </>
+            )}
+          </div>
           <div
             className={
               "card " +
@@ -1532,7 +1632,14 @@ function App() {
               {panel === "Share" && (
                 <>
                   {["to", "from", "address"].map((k) => (
-                    <input
+                    <Input
+                      aria-label={
+                        k === "address"
+                          ? "Address on envelope"
+                          : k === "to"
+                            ? "Recipient"
+                            : "Sender"
+                      }
                       key={k}
                       placeholder={
                         k === "address"
@@ -1554,27 +1661,31 @@ function App() {
                     (stamp) => change({ stamp }),
                   )}
                   <Button
+                    variant="primary"
+                    icon={<I.Mail />}
+                    onClick={sealCard}
+                    disabled={!ready}
+                  >
+                    Seal envelope
+                  </Button>
+                  <Button
                     onClick={() => {
                       go(0);
+                      O(0);
                       V(true);
                       E(1);
                     }}
                   >
                     Preview envelope
                   </Button>
-                  <Button variant="primary" onClick={share}>
+                  <Button variant="ghost" onClick={share}>
                     Copy card link
                   </Button>
-                  {link && (
-                    <>
-                      <input
-                        readOnly
-                        value={link}
-                        onFocus={(e) => e.target.select()}
-                      />
-                      <small>{msg}</small>
-                    </>
-                  )}
+                  {linkField}
+                  <small>
+                    Anyone with the link can open the card and read the
+                    envelope.
+                  </small>
                   {/localhost|127\.0\.0\.1/.test(location.hostname) && (
                     <small>
                       Local preview only. Host the site to share across devices.
@@ -1597,7 +1708,53 @@ function App() {
           {zoomer}
         </footer>
       )}
-      {stage > 0 && (
+      {packing && (
+        <>
+          <div className="exitMail">
+            <Button onClick={exit} icon={<I.X />}>
+              Edit card
+            </Button>
+          </div>
+          {stage === 5 && (
+            <div className="delivery">
+              <div className="row">
+                {navigator.share && (
+                  <Button
+                    variant="primary"
+                    icon={<I.Share />}
+                    onClick={sendCard}
+                  >
+                    Share
+                  </Button>
+                )}
+                <Button
+                  variant={navigator.share ? "secondary" : "primary"}
+                  icon={<I.Mail />}
+                  onClick={() => {
+                    location.href =
+                      "mailto:?subject=" +
+                      encodeURIComponent(subject) +
+                      "&body=" +
+                      encodeURIComponent(
+                        (doc.to ? "Dear " + doc.to + ",\n\n" : "") +
+                          "Open your card:\n" +
+                          link,
+                      );
+                    M("If no email app opened, copy the link instead.");
+                  }}
+                >
+                  Email
+                </Button>
+                <Button icon={<I.Link />} onClick={share}>
+                  Copy card link
+                </Button>
+              </div>
+              {msg ? linkField : <small>Sealed and ready to share</small>}
+            </div>
+          )}
+        </>
+      )}
+      {stage > 0 && !packing && (
         <>
           {!recipient && (
             <div className="exitMail">
@@ -1610,8 +1767,7 @@ function App() {
             <button
               style={{
                 backgroundColor: doc.env,
-                backgroundImage:
-                  "url(" + surface(1, doc.env, 700, 440).toDataURL() + ")",
+                backgroundImage: envelopePaper,
               }}
               onClick={() => {
                 fx(stage === 1 ? "click" : "paper");
@@ -1629,18 +1785,8 @@ function App() {
               }}
             >
               <div className={"flap f" + stage} />
-              {doc.stamp === "Stag" ? (
-                <img className="stamp" src={stampUrl} alt="Stag stamp" />
-              ) : (
-                <svg viewBox="-120 -120 240 240">
-                  <path d={shapes[doc.stamp]} />
-                </svg>
-              )}
-              {stage === 1 && (
-                <b className="seal" style={{ backgroundColor: doc.wax }}>
-                  I
-                </b>
-              )}
+              {postage}
+              {stage === 1 && wax}
               <div className="address">
                 {doc.to}
                 <br />
