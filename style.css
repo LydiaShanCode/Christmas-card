@@ -59,10 +59,13 @@ main.ql-grain,
 }
 .serving-paper {
   position: absolute;
-  inset: -14% -9%;
+  top: 50%;
+  left: 50%;
+  width: 94%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
   pointer-events: none;
-  transform: rotate(-0.8deg);
-  border-image: url("./lace.png") 151 151 162 151 fill / 9.6% 6.7% round;
+  background: url("./round-lace.png") center / contain no-repeat;
 }
 header,
 footer,
@@ -200,7 +203,7 @@ section {
 }
 .holder {
   position: relative;
-  max-width: min(83vw, calc((100dvh - var(--bar) - var(--foot)) * 1.21));
+  max-width: min(88vw, calc((100dvh - var(--bar) - var(--foot)) * 1.02));
   width: min(
     59vw,
     calc((100dvh - var(--bar) - var(--foot) - 90px) * 1.5625),
