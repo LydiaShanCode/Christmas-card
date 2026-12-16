@@ -1,3 +1,4 @@
+const selectArtwork = require("./select-artwork.cjs");
 const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
 (async () => {
@@ -34,8 +35,7 @@ const assert = require("node:assert/strict");
     await p.waitForTimeout(300);
     await p.locator(".holder").screenshot({ path: "/tmp/vellum.png" });
     await p.screenshot({ path: "/tmp/veldesk.png" });
-    await p.getByTitle("Layers").click();
-    await p.getByRole("button", { name: "Stag", exact: true }).click();
+    await selectArtwork(p, "Stag");
     await p.waitForSelector(".art-tools");
     assert.equal(await p.locator(".art-tools input[type=color]").count(), 0);
     await p.getByLabel("Done editing").click();

@@ -1,3 +1,4 @@
+const selectArtwork = require("./select-artwork.cjs");
 const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
 (async () => {
@@ -20,8 +21,7 @@ const assert = require("node:assert/strict");
     const button = (name) => p.getByRole("button", { name, exact: true });
     const select = async () => {
       await p.waitForSelector(".card.ready");
-      await button("Layers").click();
-      await button("Merry Christmas").click();
+      await selectArtwork(p, "Merry Christmas");
     };
     const option = (name) =>
       p.getByRole("menuitemradio", { name, exact: true });

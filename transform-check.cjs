@@ -1,3 +1,4 @@
+const selectArtwork = require("./select-artwork.cjs");
 const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
 (async () => {
@@ -12,8 +13,7 @@ const assert = require("node:assert/strict");
     await p.goto(process.env.SITE || "http://localhost:5187/");
     await p.waitForSelector(".card.ready");
     const button = (name) => p.getByRole("button", { name, exact: true });
-    await button("Layers").click();
-    await button("Stag").click();
+    await selectArtwork(p, "Stag");
     await p.waitForSelector(".selection");
     assert.equal(await p.locator("aside").count(), 0);
     const state = () =>
@@ -53,8 +53,7 @@ const assert = require("node:assert/strict");
     await p.waitForTimeout(150);
     assert.deepEqual(await state(), initial);
     if (!(await p.locator(".selection").count())) {
-      await button("Layers").click();
-      await button("Stag").click();
+      await selectArtwork(p, "Stag");
     }
     await drag("Rotate layer", 75, -15);
     assert.ok(Math.abs((await state()).rot - initial.rot) > 5);

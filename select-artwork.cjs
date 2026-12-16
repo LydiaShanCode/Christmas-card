@@ -1,0 +1,10 @@
+// Select the starter artwork through the same canvas gestures as the editor.
+module.exports = async function selectArtwork(page, name) {
+  const card = page.locator(".card.ready > canvas").first();
+  await page.getByTitle("Select", { exact: true }).click();
+  const box = await card.boundingBox();
+  const [x, y] = name === "Stag" ? [780, 450] : [750, 748];
+  await card.click({
+    position: { x: (box.width * x) / 1500, y: (box.height * y) / 960 },
+  });
+};

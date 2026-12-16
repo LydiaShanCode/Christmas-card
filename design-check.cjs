@@ -1,3 +1,4 @@
+const selectArtwork = require("./select-artwork.cjs");
 const { chromium } = require("playwright");
 const check = require("node:assert/strict");
 (async () => {
@@ -42,8 +43,7 @@ const check = require("node:assert/strict");
     check.equal((await state()).m, 7);
     check.equal((await state()).palette[7], "#ffffff");
     await snap("cardstock");
-    await tap("Layers");
-    await p.getByText("Stag", { exact: true }).click();
+    await selectArtwork(p, "Stag");
     await p.locator(".art-tools input[type=range]").waitFor();
     await tap("Material");
     await p.getByText("Vellum", { exact: true }).click();

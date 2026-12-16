@@ -1,3 +1,4 @@
+const selectArtwork = require("./select-artwork.cjs");
 const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
 (async () => {
@@ -12,8 +13,7 @@ const assert = require("node:assert/strict");
       p.evaluate(() => JSON.parse(localStorage.imprint).pages[0].at(-1));
     await p.goto(process.env.SITE || "http://localhost:5187");
     await p.waitForSelector(".card.ready");
-    await btn("Layers").click();
-    await btn("Merry Christmas").click();
+    await selectArtwork(p, "Merry Christmas");
     const editor = p.getByRole("textbox", { name: "Card text" });
     await editor.waitFor();
     await p.keyboard.type("Happy days");
@@ -29,8 +29,7 @@ const assert = require("node:assert/strict");
     assert.equal((await state()).marks, "0000003333");
     await p.reload();
     await p.waitForSelector(".card.ready");
-    await btn("Layers").click();
-    await btn("Happy days").click();
+    await selectArtwork(p, "Happy days");
     assert.equal((await state()).marks, "0000003333");
     await p.screenshot({ path: "/tmp/rich.png" });
     await p.setViewportSize({ width: 390, height: 844 });

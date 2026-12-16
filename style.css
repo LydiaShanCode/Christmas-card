@@ -793,7 +793,7 @@ nav > .b-button {
 }
 @media (max-width: 760px) {
   nav.editor-tools {
-    --slot: min(calc((100vw - 32px) / 9.22), 46px);
+    --slot: min(calc((100vw - 32px) / 8.22), 46px);
     bottom: calc(14px + env(safe-area-inset-bottom));
     padding: 4px 6px;
     border-radius: 12px;
@@ -808,7 +808,7 @@ nav > .b-button {
 }
 @media (max-height: 520px) {
   nav.editor-tools {
-    --slot: min(38px, calc((100vw - 32px) / 9.22));
+    --slot: min(38px, calc((100vw - 32px) / 8.22));
     bottom: 8px;
   }
 }

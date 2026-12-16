@@ -1,3 +1,4 @@
+const selectArtwork = require("./select-artwork.cjs");
 const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
 const { join } = require("node:path");
@@ -61,8 +62,7 @@ const { tmpdir } = require("node:os");
     assert.deepEqual((await state()).pages, original);
     await p.getByTitle("Material").click();
     await p.getByRole("menuitemradio", { name: "Metal" }).click();
-    await click("Layers");
-    await click("Merry Christmas");
+    await selectArtwork(p, "Merry Christmas");
     const finish = p.getByRole("button", { name: /^Finish: / });
     assert.equal(await finish.count(), 0);
     await click("Text effects and actions");
@@ -102,8 +102,7 @@ const { tmpdir } = require("node:os");
       .click({ position: { x: 65, y: 62 } });
     await p.waitForSelector('.card > canvas[aria-label^="Front"]');
     // Isolate the lighting test from the independently animated engraving.
-    await click("Layers");
-    await click("Stag");
+    await selectArtwork(p, "Stag");
     assert.equal(
       await p.getByRole("switch", { name: "React to touch" }).count(),
       0,

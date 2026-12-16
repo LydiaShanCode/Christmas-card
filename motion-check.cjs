@@ -1,3 +1,4 @@
+const selectArtwork = require("./select-artwork.cjs");
 const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
 (async () => {
@@ -39,8 +40,7 @@ const assert = require("node:assert/strict");
     }
     assert.equal(await button("Animate").count(), 0);
     assert.equal(await button("Pan").count(), 0);
-    await button("Layers").click();
-    await button("Merry Christmas").click();
+    await selectArtwork(p, "Merry Christmas");
     await button("Text effects and actions").click();
     await choose("Animation: Auto", "Write on");
     const final = await pixels();

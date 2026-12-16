@@ -209,7 +209,6 @@ const sealLetters = (value) =>
   Array.from(value.toUpperCase().replace(/[^\p{L}\p{N}]/gu, ""))
     .slice(0, 3)
     .join("");
-const name = (o) => o.text ?? o.kind ?? o.pen;
 let audio;
 function play(mode = "click") {
   try {
@@ -1279,7 +1278,6 @@ function App() {
               "Text",
               "Decorate",
               "Games",
-              "Layers",
               "Card",
             ].map((t) =>
               btn(
@@ -1288,7 +1286,7 @@ function App() {
                 () =>
                   reset(
                     ["Draw", "Erase", "Text"].includes(t) ? t : "Select",
-                    ["Draw", "Decorate", "Games", "Layers", "Card"].includes(
+                    ["Draw", "Decorate", "Games", "Card"].includes(
                       t,
                     ) && panel !== t
                       ? t
@@ -1481,63 +1479,6 @@ function App() {
                   ))}
                 </div>
               )}
-              {panel === "Layers" &&
-                (!list.length
-                  ? "Empty side"
-                  : list
-                      .map((o, i) => (
-                        <div key={i} className="row">
-                          <button
-                            disabled={o.lock}
-                            onClick={() => {
-                              select(i);
-                              choose("Select");
-                              show("Edit");
-                            }}
-                          >
-                            {name(o)}
-                          </button>
-                          {btn(
-                            "Group with below",
-                            o.group ? I.Unlink : I.Link,
-                            () =>
-                              layers(
-                                list.map((a, j) =>
-                                  o.group && a.group === o.group
-                                    ? { ...a, group: null }
-                                    : !o.group && (i === j || i === j + 1)
-                                      ? {
-                                          ...a,
-                                          group:
-                                            list[i - 1]?.group || Date.now(),
-                                        }
-                                      : a,
-                                ),
-                              ),
-                            !!o.group,
-                            !i && !o.group,
-                          )}
-                          {btn(
-                            "Raise",
-                            I.ArrowUp,
-                            () => {
-                              let l = list.slice();
-                              l.splice(i + 1, 0, ...l.splice(i, 1));
-                              layers(l);
-                            },
-                            false,
-                            i === list.length - 1,
-                          )}
-                          {btn("Lock", o.lock ? I.Lock : I.Unlock, () =>
-                            layers(
-                              list.map((a, j) =>
-                                j === i ? { ...a, lock: !o.lock } : a,
-                              ),
-                            ),
-                          )}
-                        </div>
-                      ))
-                      .reverse())}
               {panel === "Draw" && (
                 <>
                   {motionControl(activePen, "Animation", (animation) =>
