@@ -22,9 +22,21 @@ const assert = require("node:assert/strict");
       ]);
     if (process.env.BASE_DOCS) {
       await p.goto("http://localhost:5190/#/quiet-luxury");
+      await p.waitForURL("**/#/");
+      assert.equal(await select().inputValue(), "base");
+      const materials = p.locator('nav a[href="#/quiet-luxury"]');
+      assert.equal(await materials.count(), 0);
+      assert.equal(await p.locator(".ql-proof").count(), 0);
       await select().selectOption("quiet-luxury");
+      await materials.click();
+      await p.waitForSelector(".ql-proof");
+      await select().selectOption("base");
+      await p.waitForURL("**/#/");
+      assert.equal(await p.locator("[data-brand=quiet-luxury]").count(), 0);
+      await select().selectOption("quiet-luxury");
+      await materials.click();
       await snap("quiet");
-      await p.getByLabel("Title in Base").fill("Winter");
+      await p.getByLabel("Title in Default").fill("Winter");
       assert.equal(
         await p.getByLabel("Title in Quiet Luxury").inputValue(),
         "Winter",

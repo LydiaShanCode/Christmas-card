@@ -4,7 +4,7 @@ import './quiet-luxury/materials.css'
 import './quiet-luxury/components.css'
 import './switcher.css'
 
-export const brands = { base: 'Base', 'quiet-luxury': 'Quiet Luxury' } as const
+export const brands = { base: 'Default', 'quiet-luxury': 'Quiet Luxury' } as const
 export type BrandName = keyof typeof brands
 
 export function useBrand(key = 'base-brand', fallback: BrandName = 'base') {
