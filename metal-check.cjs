@@ -97,6 +97,12 @@ const { tmpdir } = require("node:os");
     await click("Inside");
     assert.deepEqual((await state()).pages[1][0], stroke);
     await click("Front");
+    // Isolate the lighting test from the independently animated engraving.
+    await click("Layers");
+    await click("Stag");
+    await p.getByRole("switch", { name: "React to touch" }).click();
+    assert.equal((await state()).pages[0][0].interactive, false);
+    await p.keyboard.press("Escape");
     await p.setViewportSize({ width: 390, height: 844 });
     await capture("mobile");
     await click("Preview");

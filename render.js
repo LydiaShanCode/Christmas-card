@@ -1,3 +1,4 @@
+import { pose, stagPose } from "./reaction";
 import { timeline } from "./motion";
 import { makeMetal, hasDie, stampMetal, clearDies, cornerStuds } from "./metal";
 export function finishFor(layer, m) {
@@ -179,11 +180,12 @@ export const stagReady = engraving.decode().then(() => {
   c.putImageData(im, 0, 0);
   stag = c.canvas;
 });
-export function mask(o, progress = 1) {
+export function mask(o, progress = 1, action = null) {
   let c = canvas(W, H);
   c.translate(o.x, o.y);
   c.rotate((o.rot * PI) / 180);
   c.scale(o.s, o.s);
+  if (action) pose(c, o, action);
   c.fillStyle = c.strokeStyle = "white";
   c.lineJoin = c.lineCap = "round";
   if (o.pts) {
@@ -248,7 +250,7 @@ export function mask(o, progress = 1) {
   } else if (o.kind === "Stag") {
     if (stag) {
       c.imageSmoothingQuality = "high";
-      c.drawImage(stag, -390, -260, 780, 520);
+      c.drawImage(action ? stagPose(stag, action) : stag, -390, -260, 780, 520);
     }
   } else if (o.kind === "Stars") {
     for (let [x, y, s] of [
@@ -330,7 +332,15 @@ export function hit(o, x, y) {
   }
   return c.getImageData(x - 10, y - 10, 20, 20).data.some((v) => v);
 }
-export function render(el, state, side, light = 0, progress = 1, rise = 0) {
+export function render(
+  el,
+  state,
+  side,
+  light = 0,
+  progress = 1,
+  rise = 0,
+  reaction = null,
+) {
   let { m, palette, pages } = state,
     c = el.getContext("2d"),
     metal = m === 2 ? makeMetal(c, palette[m], light, rise) : null;
@@ -361,9 +371,11 @@ export function render(el, state, side, light = 0, progress = 1, rise = 0) {
   for (let o of pages[side]) {
     const t = time ? time(o) : 1;
     if (t <= 0) continue;
+    const action = reaction?.layer === o ? reaction : null;
     const replay =
-      t < 1 &&
-      (o.animation === "Write on" || (o.pts && o.animation !== "Fade"));
+      !!action ||
+      (t < 1 &&
+        (o.animation === "Write on" || (o.pts && o.animation !== "Fade")));
     const opacity = replay ? 1 : t;
     const press = o.animation === "Press" ? t : 1;
     let f = finishFor(o, m),
@@ -388,7 +400,7 @@ export function render(el, state, side, light = 0, progress = 1, rise = 0) {
         alpha[indices[k]] = pixels.values[k];
     } else {
       let ctx = masks.get(o);
-      if (replay) ctx = mask(o, t);
+      if (replay) ctx = mask(o, t, action);
       else if (!ctx) {
         ctx = mask(o);
         masks.set(o, ctx);

@@ -1,9 +1,17 @@
+import { contact, interactive } from "./reaction";
 import { animated, durations } from "./motion";
 import { liner, fibers } from "./liner";
 import React, { useState as use, useEffect, useRef } from "react";
 import { useDeviceTilt, lighting } from "./orientation";
 import { createRoot } from "react-dom/client";
-import { Button, IconButton, Dropdown, BrandSwitcher, useBrand } from "./base";
+import {
+  Switch,
+  Button,
+  IconButton,
+  Dropdown,
+  BrandSwitcher,
+  useBrand,
+} from "./base";
 import * as I from "lucide-react";
 import "@fontsource/great-vibes/latin.css";
 import "@fontsource/pinyon-script/latin.css";
@@ -341,6 +349,36 @@ function App() {
     choose("Select");
     show("Edit");
   }
+  const reaction = useRef(null);
+  const hovered = useRef(null);
+  function respond(e, tap = false) {
+    if (
+      (!preview && tool !== "Select") ||
+      !ready ||
+      stage ||
+      replayStart.current != null ||
+      matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      return;
+    const [x, y] = point(e);
+    const layer = list.findLast(
+      (o) =>
+        o.kind &&
+        o.interactive !== false &&
+        interactive(o, finishFor(o, m)) &&
+        hit(o, x, y),
+    );
+    if (!tap && hovered.current === layer) return;
+    hovered.current = layer;
+    if (
+      !layer ||
+      (reaction.current?.layer === layer &&
+        performance.now() - reaction.current.start < 900)
+    )
+      return;
+    reaction.current = contact(layer, x, y);
+    restartReplay((id) => id + 1);
+  }
   const [replayID, restartReplay] = use(0);
   const [playing, setPlaying] = use(false);
   const hasMotion = list.some(animated);
@@ -358,6 +396,7 @@ function App() {
     restartReplay((id) => id + 1);
   }
   function replay() {
+    reaction.current = null;
     if (!preview && matchMedia("(max-width: 760px)").matches) reset();
     replayStart.current = performance.now();
     setPlaying(true);
@@ -384,6 +423,7 @@ function App() {
       }
   }, [doc]);
   useEffect(() => {
+    reaction.current = hovered.current = null;
     const autoplay =
       ready &&
       preview &&
@@ -404,8 +444,14 @@ function App() {
               (performance.now() - start) /
                 (durations[doc.pace] || durations.Natural),
             );
-      render(cv.current, doc, side, lightX, progress, lightY);
-      if (progress < 1) frame.current = requestAnimationFrame(paintCard);
+      if (
+        reaction.current &&
+        performance.now() - reaction.current.start >= 1950
+      )
+        reaction.current = null;
+      render(cv.current, doc, side, lightX, progress, lightY, reaction.current);
+      if (progress < 1 || reaction.current)
+        frame.current = requestAnimationFrame(paintCard);
       else {
         replayStart.current = null;
         setPlaying(false);
@@ -486,6 +532,7 @@ function App() {
         open,
         stylus: e.pointerType === "pen",
       });
+    respond(e, true);
     if (preview || tool === "Pan") return;
     if (tool === "Draw") {
       show("");
@@ -524,7 +571,10 @@ function App() {
   }
   function move(e) {
     let d = drag.current;
-    if (!d || !touch.has(e.pointerId)) return;
+    if (!d || !touch.has(e.pointerId)) {
+      if (!d && e.pointerType !== "touch" && !e.buttons) respond(e);
+      return;
+    }
     touch.set(e.pointerId, e);
     if (d.pinch) {
       if (touch.size === 2) {
@@ -964,6 +1014,9 @@ function App() {
               }}
               onPointerDown={down}
               onPointerMove={move}
+              onPointerLeave={() => {
+                hovered.current = null;
+              }}
               title={
                 preview
                   ? doc.format === "Flat"
@@ -1417,6 +1470,13 @@ function App() {
               )}
               {panel === "Edit" && obj && (
                 <>
+                  {interactive(obj, finish) && (
+                    <Switch
+                      label="React to touch"
+                      checked={obj.interactive !== false}
+                      onChange={(interactive) => edit({ interactive })}
+                    />
+                  )}
                   {motionControl(obj, "Animation", (animation) =>
                     edit({ animation }),
                   )}
