@@ -101,8 +101,11 @@ const { tmpdir } = require("node:os");
     // Isolate the lighting test from the independently animated engraving.
     await click("Layers");
     await click("Stag");
-    await p.getByRole("switch", { name: "React to touch" }).click();
-    assert.equal((await state()).pages[0][0].interactive, false);
+    assert.equal(
+      await p.getByRole("switch", { name: "React to touch" }).count(),
+      0,
+    );
+    await p.emulateMedia({ reducedMotion: "reduce" });
     await p.keyboard.press("Escape");
     await p.setViewportSize({ width: 390, height: 844 });
     await capture("mobile");

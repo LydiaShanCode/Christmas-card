@@ -6,7 +6,6 @@ import React, { useState as use, useEffect, useRef } from "react";
 import { useDeviceTilt, lighting } from "./orientation";
 import { createRoot } from "react-dom/client";
 import {
-  Switch,
   Button,
   Input,
   IconButton,
@@ -371,11 +370,7 @@ function App() {
       return;
     const [x, y] = point(e);
     const layer = list.findLast(
-      (o) =>
-        o.kind &&
-        o.interactive !== false &&
-        interactive(o, finishFor(o, m)) &&
-        hit(o, x, y),
+      (o) => o.kind && interactive(o, finishFor(o, m)) && hit(o, x, y),
     );
     if (!tap && hovered.current === layer) return;
     hovered.current = layer;
@@ -1643,13 +1638,6 @@ function App() {
               )}
               {panel === "Edit" && obj && (
                 <>
-                  {interactive(obj, finish) && (
-                    <Switch
-                      label="React to touch"
-                      checked={obj.interactive !== false}
-                      onChange={(interactive) => edit({ interactive })}
-                    />
-                  )}
                   {motionControl(obj, "Animation", (animation) =>
                     edit({ animation }),
                   )}

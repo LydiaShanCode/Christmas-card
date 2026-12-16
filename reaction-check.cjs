@@ -50,6 +50,14 @@ const assert = require("node:assert/strict");
       await p.waitForTimeout(2050);
       assert.deepEqual(before, await sample());
     };
+    // Old cards may still contain the retired per-layer preference.
+    await p.evaluate(() => {
+      const doc = JSON.parse(localStorage.imprint);
+      doc.pages[0][0].interactive = false;
+      localStorage.imprint = JSON.stringify(doc);
+    });
+    await p.reload();
+    await card.waitFor();
     await check(false);
     await p.getByRole("button", { name: "Metal", exact: true }).click();
     await p.getByRole("button", { name: "Preview", exact: true }).click();
