@@ -68,8 +68,7 @@ const initial = {
   name: "Untitled card",
   m: 7,
   palette: colors.map((a) => a[0]),
-  format: "Folded",
-  pop: "Tree",
+  format: "Flat",
   to: "",
   from: "",
   address: "",
@@ -98,7 +97,6 @@ const initial = {
       },
     ],
     [],
-    [],
   ],
 };
 let recipient = location.hash.startsWith("#card="),
@@ -124,6 +122,8 @@ if (!recipient && start !== initial) {
   const legacy = {
     ...initial,
     m: 1,
+    format: "Folded",
+    pop: "Tree",
     env: "#eee1ca",
     stamp: "Star",
     wax: "#981527",
@@ -172,6 +172,30 @@ if (
   ["#eee1ca", "#ffffff"].includes(start?.env)
 ) {
   start = { ...start, env: initial.env };
+}
+// Older links and drafts stored [front, inside, back]. Keep both sets
+// of artwork visible, arranging two occupied faces side by side.
+if (start?.pages?.length === 3) {
+  const [front, inside, back] = start.pages;
+  const half = (layers, offset) =>
+    layers.map((o) => ({
+      ...o,
+      x: offset + o.x / 2,
+      y: H / 4 + o.y / 2,
+      s: o.s / 2,
+    }));
+  const reverse =
+    inside.length && back.length
+      ? [...half(inside, 0), ...half(back, W / 2)]
+      : inside.length
+        ? inside
+        : back;
+  const { pop, ...card } = start;
+  start = {
+    ...card,
+    format: ["Folded", "Pop-up"].includes(card.format) ? "Flat" : card.format,
+    pages: [front, reverse],
+  };
 }
 const name = (o) => o.text ?? o.kind ?? o.pen;
 let audio;
@@ -263,7 +287,6 @@ function App() {
     [tilt, T] = use([0, 0]),
     [sound, S] = use(true),
     [preview, V] = use(recipient),
-    [open, O] = use(0),
     [stage, E] = use(recipient ? 1 : 0),
     [link, U] = use(""),
     [msg, M] = use(""),
@@ -277,7 +300,7 @@ function App() {
     drag = useRef(),
     touch = useRef(new Map()).current,
     frame = useRef(),
-    cover = useRef(),
+    turning = useRef(null),
     replayStart = useRef(null);
   let { m, palette, pages } = doc,
     list = pages[side],
@@ -291,7 +314,7 @@ function App() {
   const finish = finishFor(target, m);
   const sensor = useDeviceTilt(stage > 0 || (!preview && tool !== "Select"));
   const [lightX, lightY] = lighting(light, tilt, sensor.offset);
-  const [coverX, coverY] = lighting(light, tilt, sensor.offset, -1.8 * open);
+
   const deviceControl = sensor.supported && (
     <>
       <Button
@@ -334,6 +357,8 @@ function App() {
     G([]);
   }
   function go(i) {
+    turning.current?.cancel();
+    turning.current = null;
     page(i);
     reset();
     Z(1);
@@ -496,16 +521,10 @@ function App() {
       reduced.removeEventListener("change", motionChange);
     };
   }, [doc, side, ready, lightX, lightY, replayID, preview, stage]);
-  const showingCover =
-    preview && doc.format !== "Flat" && open > 0 && open < 51;
-  useEffect(() => {
-    if (showingCover) render(cover.current, doc, 0, coverX, 1, coverY);
-  }, [showingCover, doc, ready, coverX, coverY]);
   function exit() {
     E(0);
     V(false);
     B(false);
-    O(0);
     go(0);
   }
   useEffect(() => {
@@ -550,6 +569,7 @@ function App() {
     );
   }
   function down(e, handle = false) {
+    if (turning.current || e.button !== 0) return;
     if (tool === "Text" || tool === "Select") e.preventDefault();
     if (e.pointerType === "touch" && drag.current?.stylus) return;
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -575,7 +595,7 @@ function App() {
         cy: e.clientY,
         pan,
         tilt,
-        open,
+
         stylus: e.pointerType === "pen",
       });
     if (handle) {
@@ -585,7 +605,13 @@ function App() {
       return;
     }
     respond(e, true);
-    if (preview || tool === "Pan") return;
+    if (preview) {
+      d.flip = !list.some(
+        (o) => interactive(o) && hit(o, x, y, reaction.current.get(o)),
+      );
+      return;
+    }
+    if (tool === "Pan") return;
     if (tool === "Draw") {
       show("");
       fx("pen");
@@ -619,7 +645,10 @@ function App() {
       show("Edit");
       d.i = i;
       d.list = list;
-    } else reset();
+    } else {
+      d.flip = tool === "Select" && !panel && sel < 0;
+      reset();
+    }
   }
   function move(e) {
     let d = drag.current;
@@ -651,23 +680,13 @@ function App() {
     }
     let dx = e.clientX - d.cx,
       dy = e.clientY - d.cy;
+    if (Math.hypot(dx, dy) > 5) d.flip = false;
     if (preview) {
-      // Reserve the outer edges for opening and closing. Choose the
-      // gesture once so crossing a diagonal never switches modes.
-      if (!d.gesture) {
-        if (Math.hypot(dx, dy) < 3) return;
-        const atEdge = d.open > 0 ? d.x < W * 0.15 : d.x > W * 0.85;
-        d.gesture =
-          doc.format !== "Flat" && atEdge && Math.abs(dx) > Math.abs(dy)
-            ? "fold"
-            : "tilt";
-      }
-      if (d.gesture === "fold") fold(d.open - dx / 3);
-      else
-        T([
-          Math.max(-85, Math.min(85, d.tilt[0] + dx / 5)),
-          Math.max(-65, Math.min(65, d.tilt[1] - dy / 5)),
-        ]);
+      if (Math.hypot(dx, dy) < 3) return;
+      T([
+        Math.max(-85, Math.min(85, d.tilt[0] + dx / 5)),
+        Math.max(-65, Math.min(65, d.tilt[1] - dy / 5)),
+      ]);
       return;
     }
     if (tool === "Pan") {
@@ -736,14 +755,45 @@ function App() {
     }
   }
   function up(e) {
+    const d = drag.current;
     touch.delete(e.pointerId);
     if (!touch.size) drag.current = null;
     G([]);
+    if (
+      e.type === "pointerup" &&
+      d?.flip &&
+      Math.hypot(e.clientX - d.cx, e.clientY - d.cy) <= 5
+    )
+      flipCard();
   }
-  function fold(v) {
-    v = Math.min(100, Math.max(0, v));
-    O(v);
-    page(v > 0 ? 1 : 0);
+  async function flipCard() {
+    if (!ready || stage || turning.current) return;
+    fx("paper");
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      go(1 - side);
+      return;
+    }
+    const el = cv.current.parentElement;
+    const edge = side ? 90 : -90;
+    const turn = (from, to, easing) =>
+      el.animate(
+        [{ rotate: "y " + from + "deg" }, { rotate: "y " + to + "deg" }],
+        { duration: 220, easing, fill: "forwards" },
+      );
+    const out = turn(0, edge, "ease-in");
+    turning.current = out;
+    try {
+      await out.finished;
+      if (turning.current !== out) return;
+      go(1 - side);
+      const incoming = turn(-edge, 0, "ease-out");
+      turning.current = incoming;
+      await incoming.finished;
+      incoming.cancel();
+      if (turning.current === incoming) turning.current = null;
+    } catch (error) {
+      if (error.name !== "AbortError") throw error;
+    }
   }
   function cardLink() {
     let data = zlibSync(strToU8(JSON.stringify(doc))),
@@ -776,7 +826,6 @@ function App() {
   }
   function sealCard() {
     go(0);
-    O(0);
     V(true);
     U(cardLink());
     M("");
@@ -914,23 +963,6 @@ function App() {
   const drawing = strokes.some((o) => o.animation !== strokes[0].animation)
     ? { ...strokes[0], animation: "Mixed" }
     : strokes[0];
-  let tabs = (
-    <div className="tabs">
-      {["Front", "Inside", "Back"].map((s, i) => (
-        <button
-          key={s}
-          className={side === i ? "on" : ""}
-          onClick={() => {
-            go(i);
-            O(i === 1 ? 100 : 0);
-            fx("paper");
-          }}
-        >
-          {s}
-        </button>
-      ))}
-    </div>
-  );
   let zoomer = (
     <div className="row zoom">
       {btn("Zoom out", I.Minus, () => Z(Math.max(0.5, zoom - 0.1)))}
@@ -982,7 +1014,7 @@ function App() {
               </>
             )}
           </div>
-          {tabs}
+
           <div className="row">
             {!preview ? (
               <>
@@ -1008,7 +1040,6 @@ function App() {
                   onClick={() => {
                     reset();
                     V(true);
-                    O(side === 1 ? 100 : 0);
                   }}
                 >
                   Preview
@@ -1035,7 +1066,6 @@ function App() {
                       ? () => {
                           E(1);
                           go(0);
-                          O(0);
                         }
                       : exit
                   }
@@ -1131,12 +1161,25 @@ function App() {
               onPointerLeave={() => {
                 hovered.current = null;
               }}
+              tabIndex={0}
+              role="button"
+              aria-label={
+                side
+                  ? "Back of card. Flip to front"
+                  : "Front of card. Flip to back"
+              }
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  if (!e.repeat) flipCard();
+                }
+              }}
               title={
                 preview
-                  ? doc.format === "Flat"
-                    ? "Drag to tilt"
-                    : "Drag to tilt · Drag from the edge to fold"
-                  : undefined
+                  ? "Click to flip · Drag to tilt"
+                  : tool === "Select"
+                    ? "Click blank space to flip"
+                    : undefined
               }
               onPointerUp={up}
               onPointerCancel={up}
@@ -1195,42 +1238,6 @@ function App() {
             {guide.map((g) => (
               <div key={g} className={g} />
             ))}
-            {showingCover && (
-              <div
-                className="fold"
-                style={{ transform: "rotateY(" + -open * 1.8 + "deg)" }}
-              >
-                <canvas width={W} height={H} ref={cover} />
-              </div>
-            )}
-            {preview && doc.format === "Pop-up" && open > 0 && (
-              <svg
-                className="pop"
-                viewBox="-120 -120 240 240"
-                style={{
-                  transform:
-                    "rotateX(" +
-                    (90 - open * 0.8) +
-                    "deg) scale(" +
-                    open / 100 +
-                    ")",
-                }}
-              >
-                <path fill={red} d={shapes[doc.pop]} />
-                {doc.pop === "Bow" && (
-                  <path fill={red} transform="scale(-1 1)" d={shapes.Bow} />
-                )}
-                {doc.pop === "Snowflake" &&
-                  [1, 2, 3, 4, 5].map((i) => (
-                    <path
-                      key={i}
-                      fill={red}
-                      transform={"rotate(" + i * 60 + ")"}
-                      d={shapes.Snowflake}
-                    />
-                  ))}
-              </svg>
-            )}
           </div>
         </div>
       </section>
@@ -1332,7 +1339,7 @@ function App() {
                   </label>
                   <Button
                     onClick={() => {
-                      change({ ...initial, pages: [[], [], []] });
+                      change({ ...initial, pages: [[], []] });
                       go(0);
                     }}
                   >
@@ -1356,25 +1363,9 @@ function App() {
                   {options(
                     "Format",
                     doc.format,
-                    ["Flat", "Folded", "Layered", "Die-cut", "Pop-up"],
+                    ["Flat", "Layered", "Die-cut"],
                     (format) => change({ format }),
                   )}
-                  {doc.format === "Pop-up" &&
-                    options(
-                      "Pop-up",
-                      doc.pop,
-                      [
-                        "Tree",
-                        "Village",
-                        "Presents",
-                        "Star",
-                        "Snowflake",
-                        "Wreath",
-                        "Reindeer",
-                        "Bow",
-                      ],
-                      (pop) => change({ pop }),
-                    )}
                   {studs}
                   {range("Lighting", light, -1, 1, L, 0.05)}
                   {deviceControl}
@@ -1627,7 +1618,6 @@ function App() {
                   <Button
                     onClick={() => {
                       go(0);
-                      O(0);
                       V(true);
                       E(1);
                     }}
@@ -1663,7 +1653,6 @@ function App() {
       )}
       {preview && !stage && !hide && (
         <footer className="controls">
-          {doc.format !== "Flat" && range("Open", open, 0, 100, fold)}
           {range("Light", light, -1, 1, L, 0.01)}
           {range("Tilt", tilt[0], -85, 85, (v) => T([v, tilt[1]]))}
           {deviceControl}

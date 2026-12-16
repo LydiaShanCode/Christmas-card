@@ -70,7 +70,13 @@ const { tmpdir } = require("node:os");
     const high = await signature();
     assert.notEqual(high, base);
     await p.keyboard.press("Escape");
-    await click("Inside");
+    await p
+      .locator(".card.ready > canvas")
+      .click({ position: { x: 65, y: 62 } });
+    await p.waitForSelector('.card > canvas[aria-label^="Back"]');
+    await p
+      .locator(".card")
+      .evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
     await click("Draw");
     assert.equal(await finish.count(), 0);
     await p.mouse.move(450, 480);
@@ -83,9 +89,18 @@ const { tmpdir } = require("node:os");
     assert.ok(stroke.pts.length > 8);
     await p.reload();
     await p.waitForSelector(".ready");
-    await click("Inside");
+    await p
+      .locator(".card.ready > canvas")
+      .click({ position: { x: 65, y: 62 } });
+    await p.waitForSelector('.card > canvas[aria-label^="Back"]');
+    await p
+      .locator(".card")
+      .evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
     assert.deepEqual((await state()).pages[1][0], stroke);
-    await click("Front");
+    await p
+      .locator(".card.ready > canvas")
+      .click({ position: { x: 65, y: 62 } });
+    await p.waitForSelector('.card > canvas[aria-label^="Front"]');
     // Isolate the lighting test from the independently animated engraving.
     await click("Layers");
     await click("Stag");

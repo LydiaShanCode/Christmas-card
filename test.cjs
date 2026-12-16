@@ -14,7 +14,11 @@ const { chromium } = require("playwright");
 async function flow(p, b) {
   p.setDefaultTimeout(3500);
   await p.setViewportSize({ width: 1360, height: 850 });
-  await p.click("text=Inside");
+  await p.locator(".card.ready > canvas").click({ position: { x: 65, y: 62 } });
+  await p.waitForSelector('.card > canvas[aria-label^="Back"]');
+  await p
+    .locator(".card")
+    .evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
   await p.click("[title=Draw]");
   await p.mouse.move(500, 400);
   await p.mouse.down();
@@ -25,7 +29,11 @@ async function flow(p, b) {
   await p.getByTitle("Material").click();
   await p.getByRole("menuitemradio", { name: "Metal" }).click();
   await p.reload();
-  await p.click("text=Inside");
+  await p.locator(".card.ready > canvas").click({ position: { x: 65, y: 62 } });
+  await p.waitForSelector('.card > canvas[aria-label^="Back"]');
+  await p
+    .locator(".card")
+    .evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
   console.log(
     await p.evaluate(
       () => JSON.parse(localStorage.imprint).pages[1][0].pts.length,
@@ -40,6 +48,7 @@ async function flow(p, b) {
   await q.goto(url);
   console.log(await q.innerText(".envelope"));
   for (let i = 0; i < 3; i++) await q.click(".envelope button");
-  await q.click("text=Inside");
+  await q.locator(".card.ready > canvas").click({ position: { x: 65, y: 62 } });
+  await q.waitForSelector('.card > canvas[aria-label^="Back"]');
   console.log("opened");
 }
