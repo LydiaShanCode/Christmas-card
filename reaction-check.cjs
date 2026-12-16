@@ -47,8 +47,21 @@ const assert = require("node:assert/strict");
       await p.screenshot({
         path: touch ? "/tmp/touch-stag.jpg" : "/tmp/hover-stag.jpg",
       });
+      await p.mouse.move(10, 10);
       await p.waitForTimeout(2050);
-      assert.deepEqual(before, await sample());
+      const settled = await sample();
+      assert.notDeepEqual(before, settled);
+      assert.deepEqual(before.slice(2), settled.slice(2));
+      if (!touch) await card.screenshot({ path: "/tmp/landed.png" });
+      await p.waitForTimeout(780);
+      assert.notDeepEqual(
+        settled,
+        await sample(),
+        "Idle movement should continue",
+      );
+      await p.touchscreen.tap(...pt);
+      await p.waitForTimeout(900);
+      assert.notDeepEqual(settled, await sample());
     };
     // Old cards may still contain the retired per-layer preference.
     await p.evaluate(() => {
@@ -65,13 +78,14 @@ const assert = require("node:assert/strict");
     await p.setViewportSize({ width: 390, height: 844 });
     await check(true);
     await p.emulateMedia({ reducedMotion: "reduce" });
+    await p.waitForTimeout(350);
     const before = await sample();
     await p.touchscreen.tap(...(await pos()));
     await p.waitForTimeout(400);
     assert.deepEqual(before, await sample());
     assert.deepEqual(errors, []);
     console.log(
-      "Hover, touch, material isolation, rest pose and reduced motion passed",
+      "Hover, touch, material isolation, persistent pose and reduced motion passed",
     );
   } finally {
     await browser.close();

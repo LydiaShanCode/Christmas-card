@@ -2,7 +2,7 @@ import { envelopeStock } from "./cardstock";
 import { ToolIcon, ToolMaterials } from "./ToolIcons";
 import { Selection, transformLayer } from "./Selection";
 import { Lettering } from "./Lettering";
-import { contact, interactive } from "./reaction";
+import { contact, interactive, nextUpdate, touchesHead } from "./reaction";
 import { animated, durations } from "./motion";
 import { satin } from "./liner";
 import React, { useState as use, useEffect, useRef } from "react";
@@ -361,7 +361,7 @@ function App() {
     choose("Select");
     show("Edit");
   }
-  const reaction = useRef(null);
+  const reaction = useRef(new WeakMap());
   const hovered = useRef(null);
   function respond(e, tap = false) {
     if (
@@ -374,17 +374,21 @@ function App() {
       return;
     const [x, y] = point(e);
     const layer = list.findLast(
-      (o) => o.kind && interactive(o, finishFor(o, m)) && hit(o, x, y),
+      (o) => interactive(o) && hit(o, x, y, reaction.current.get(o)),
     );
-    if (!tap && hovered.current === layer) return;
-    hovered.current = layer;
+    const prior = layer && reaction.current.get(layer);
     if (
-      !layer ||
-      (reaction.current?.layer === layer &&
-        performance.now() - reaction.current.start < 1950)
+      !tap &&
+      hovered.current === layer &&
+      (layer?.kind !== "Stag" || prior?.head === touchesHead(layer, x, y))
     )
       return;
-    reaction.current = contact(layer, x, y);
+    hovered.current = layer;
+    if (!layer) return;
+
+    const action = contact(layer, x, y, prior);
+    if (action === prior) return;
+    reaction.current.set(layer, action);
     restartReplay((id) => id + 1);
   }
   const [replayID, restartReplay] = use(0);
@@ -404,7 +408,7 @@ function App() {
     restartReplay((id) => id + 1);
   }
   function replay() {
-    reaction.current = null;
+    reaction.current = new WeakMap();
     if (!preview && matchMedia("(max-width: 760px)").matches) reset();
     replayStart.current = performance.now();
     setPlaying(true);
@@ -431,7 +435,7 @@ function App() {
       }
   }, [doc]);
   useEffect(() => {
-    reaction.current = hovered.current = null;
+    hovered.current = null;
     const autoplay =
       ready &&
       preview &&
@@ -443,6 +447,8 @@ function App() {
     setPlaying(autoplay);
   }, [doc, side, preview, stage, ready, hasMotion]);
   useEffect(() => {
+    let timer;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     function paintCard() {
       const start = replayStart.current;
       const progress =
@@ -453,21 +459,42 @@ function App() {
               (performance.now() - start) /
                 (durations[doc.pace] || durations.Natural),
             );
-      if (
-        reaction.current &&
-        performance.now() - reaction.current.start >= 1950
-      )
-        reaction.current = null;
-      render(cv.current, doc, side, lightX, progress, lightY, reaction.current);
-      if (progress < 1 || reaction.current)
-        frame.current = requestAnimationFrame(paintCard);
-      else {
+      const live =
+        !stage && !reduced.matches && progress === 1 ? reaction.current : null;
+      render(cv.current, doc, side, lightX, progress, lightY, live);
+      let wait = Infinity;
+      if (live) {
+        const now = performance.now();
+        for (const o of list) {
+          const a = live.get(o);
+          if (a) wait = Math.min(wait, nextUpdate(o.kind, a, now));
+        }
+      }
+      if (progress === 1 && start != null) {
         replayStart.current = null;
         setPlaying(false);
       }
+      const schedule = () => {
+        frame.current = requestAnimationFrame(paintCard);
+      };
+      if (progress < 1 || wait === 0) schedule();
+      else if (Number.isFinite(wait)) timer = setTimeout(schedule, wait);
     }
+    function cancel() {
+      clearTimeout(timer);
+      cancelAnimationFrame(frame.current);
+    }
+    function motionChange() {
+      cancel();
+      if (reduced.matches) reaction.current = new WeakMap();
+      paintCard();
+    }
+    reduced.addEventListener("change", motionChange);
     paintCard();
-    return () => cancelAnimationFrame(frame.current);
+    return () => {
+      cancel();
+      reduced.removeEventListener("change", motionChange);
+    };
   }, [doc, side, ready, lightX, lightY, replayID, preview, stage]);
   const showingCover =
     preview && doc.format !== "Flat" && open > 0 && open < 51;
@@ -518,7 +545,9 @@ function App() {
     ];
   }
   function pick(x, y) {
-    return list.findLastIndex((o) => !o.lock && hit(o, x, y));
+    return list.findLastIndex(
+      (o) => !o.lock && hit(o, x, y, reaction.current.get(o)),
+    );
   }
   function down(e, handle = false) {
     if (tool === "Text" || tool === "Select") e.preventDefault();

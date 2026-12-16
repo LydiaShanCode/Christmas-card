@@ -1,7 +1,7 @@
 import { pearlSurface, shadePearl } from "./pearl";
 import { paperGrain, shadePaper } from "./cardstock";
 import { textRuns } from "./base/components/RichText";
-import { pose, landStag } from "./reaction";
+import { pose, landStag, branchPose, starPose } from "./reaction";
 import { animated, timeline } from "./motion";
 import {
   makeMetal,
@@ -212,7 +212,12 @@ export const stagReady = engraving.decode().then(() => {
   stag = c.canvas;
 });
 export function mask(o, progress = 1, action = null) {
-  let c = canvas(W, H);
+  // Reuse the live mask for both hit testing and subsequent poses.
+  const c = action?.currentMask || canvas(W, H);
+  if (action?.currentMask) {
+    c.resetTransform();
+    c.clearRect(0, 0, W, H);
+  }
   c.translate(o.x, o.y);
   c.rotate((o.rot * PI) / 180);
   c.scale(o.s, o.s);
@@ -308,8 +313,44 @@ export function mask(o, progress = 1, action = null) {
     ]) {
       c.save();
       c.translate(x, y);
+      if (action) starPose(c, action, x, y);
       c.scale(s, s);
       c.fill(new Path2D(shapes.Sparkle));
+      c.restore();
+    }
+  } else if (action && o.kind === "Tree") {
+    c.fillRect(-9, 74, 18, 24);
+    for (const side of [-1, 1]) {
+      for (const [index, path] of [
+        "M-4 -96L55 -24H-4Z",
+        "M-4 -28H28L80 26H-4Z",
+        "M-4 22H44L94 75H-4Z",
+      ].entries()) {
+        c.save();
+        branchPose(c, action, index, side);
+        c.scale(side, 1);
+        c.fill(new Path2D(path));
+        c.restore();
+      }
+    }
+  } else if (action && o.kind === "Bow") {
+    const [loop, ribbon, ...knot] = shapes.Bow.split(" M");
+    c.lineWidth = 2;
+    for (const side of [-1, 1]) {
+      c.save();
+      c.scale(-side, 1);
+      for (const part of [
+        loop,
+        ...knot.map((path) => "M" + path),
+        "M" + ribbon,
+      ]) {
+        c.save();
+        if (part === "M" + ribbon) branchPose(c, action, 0, side);
+        const path = new Path2D(part);
+        c.fill(path);
+        c.stroke(path);
+        c.restore();
+      }
       c.restore();
     }
   } else if (o.kind === "Border") {
@@ -359,14 +400,14 @@ function strokePixels(o) {
   return result;
 }
 const scratch = new Uint8Array(W * H * 4);
-export function hit(o, x, y) {
+export function hit(o, x, y, action) {
   if (o.pts)
     return strokePixels(o).indices.some(
       (i) =>
         Math.abs(((i >> 2) % W) - x) < 10 &&
         Math.abs(Math.floor(i / (W * 4)) - y) < 10,
     );
-  let c = masks.get(o);
+  let c = action?.currentMask || masks.get(o);
   if (!c) {
     c = mask(o);
     masks.set(o, c);
@@ -413,7 +454,7 @@ export function render(
   for (let o of pages[side]) {
     const t = time ? time(o) : 1;
     if (t <= 0) continue;
-    const action = reaction?.layer === o ? reaction : null;
+    const action = reaction?.get(o);
     const replay =
       !!action ||
       (t < 1 &&
@@ -457,8 +498,10 @@ export function render(
         alpha[indices[k]] = pixels.values[k];
     } else {
       let ctx = masks.get(o);
-      if (replay) ctx = mask(o, t, action);
-      else if (!ctx) {
+      if (replay) {
+        ctx = mask(o, t, action);
+        if (action) action.currentMask = ctx;
+      } else if (!ctx) {
         ctx = mask(o);
         masks.set(o, ctx);
       }

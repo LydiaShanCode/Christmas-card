@@ -5,49 +5,139 @@ const smooth = (t) => {
 const pulse = (t, attack, end) =>
   smooth(t / attack) * smooth((end - t) / (end - attack));
 
-export function interactive(o, finish) {
+export function interactive(o) {
+  return !!o.kind && o.kind !== "Border";
+}
+
+const seconds = (now, start) => (now - start) / 1000;
+function resting(a, now) {
+  if (!a) return 0;
+  return a.from + (a.to - a.from) * smooth(seconds(now, a.start) / 0.85);
+}
+
+function localPoint(layer, x, y) {
+  const a = (layer.rot * Math.PI) / 180;
+  const u =
+    ((x - layer.x) * Math.cos(a) + (y - layer.y) * Math.sin(a)) / layer.s;
+  const v =
+    ((y - layer.y) * Math.cos(a) - (x - layer.x) * Math.sin(a)) / layer.s;
+  return [u, v];
+}
+export function touchesHead(layer, x, y) {
+  const [u, v] = localPoint(layer, x, y);
+  return u > 110 && v < 8;
+}
+
+// A pose lives with the illustration, outside the saved artwork and undo history.
+export function contact(layer, x, y, previous) {
+  const now = performance.now();
+  if (previous && now - previous.start < (layer.kind === "Stag" ? 950 : 240))
+    return previous;
+  const [u, v] = localPoint(layer, x, y);
+  const direction = u < 0 ? 1 : -1;
+  const energy = 0.78 + Math.random() * 0.42;
+  const head = layer.kind === "Stag" && touchesHead(layer, x, y);
+  const from = resting(previous, now);
+  return {
+    start: now,
+    born: previous?.born ?? now,
+    x: u,
+    y: v,
+    head,
+    energy,
+    direction,
+    from,
+    to:
+      layer.kind === "Stag"
+        ? head
+          ? from
+          : (from > 0 ? -12 : 19) * energy
+        : direction * 0.03 * energy,
+    period: previous?.period ?? 4.3 + Math.random() * 1.6,
+    // Preserve angular velocity if a second touch interrupts a swing.
+    angle: previous ? swing(previous, now) - from : 0,
+    velocity: previous
+      ? (swing(previous, now) - swing(previous, now - 10)) * 100
+      : 0,
+  };
+}
+function swing(a, now) {
+  const t = seconds(now, a.start),
+    w = 6.3;
   return (
-    o.kind === "Stag" ||
-    (o.kind &&
-      o.kind !== "Border" &&
-      ["Emboss", "Deboss", "Engrave"].includes(finish))
+    resting(a, now) +
+    Math.exp(-1.54 * t) *
+      (a.angle * Math.cos(w * t) +
+        ((a.velocity + 1.54 * a.angle + a.direction * 1.7 * a.energy) *
+          Math.sin(w * t)) /
+          w)
   );
 }
 
-export function contact(layer, x, y) {
-  const a = (layer.rot * Math.PI) / 180;
-  return {
-    layer,
-    start: performance.now(),
-    x: ((x - layer.x) * Math.cos(a) + (y - layer.y) * Math.sin(a)) / layer.s,
-    y: ((y - layer.y) * Math.cos(a) - (x - layer.x) * Math.sin(a)) / layer.s,
-  };
+// Sparse idle updates; quiescent objects do not run a continuous render loop.
+export function nextUpdate(kind, a, now) {
+  const t = seconds(now, a.start);
+  if (t < (kind === "Ornament" ? 3.8 : 1.9)) return 0;
+  if (kind === "Stag") return 135;
+  if (kind === "Heart" || kind === "Stars" || kind === "Sparkle") {
+    const phase = t % a.period;
+    return phase < 1.8 || phase > a.period - 0.16
+      ? 0
+      : (a.period - phase - 0.16) * 1000;
+  }
+  return Infinity;
+}
+export function starPose(c, a, x, y) {
+  const distance = Math.hypot(a.x - x, a.y - y);
+  const phase = seconds(performance.now(), a.start) % a.period;
+  const flash = pulse(phase - distance * 0.00085, 0.18, 0.61);
+  c.rotate(a.direction * flash * 0.34);
+  c.scale(1 + flash * 0.19, 1 - flash * 0.09);
+}
+export function pose(c, layer, a) {
+  const now = performance.now(),
+    t = seconds(now, a.start);
+  const rest = resting(a, now);
+  if (
+    layer.kind === "Stag" ||
+    layer.kind === "Stars" ||
+    layer.kind === "Tree" ||
+    layer.kind === "Bow"
+  )
+    return;
+  if (layer.kind === "Sparkle") return starPose(c, a, 0, 0);
+  if (layer.kind === "Heart") {
+    const beat = (t + 0.14 * Math.sin(0.76 * t)) % a.period;
+    const s =
+      1 +
+      a.energy *
+        (0.084 * pulse(beat, 0.135, 0.34) +
+          0.045 * pulse(beat - 0.34, 0.1, 0.36));
+    c.scale(s, s);
+  } else if (layer.kind === "Ornament") {
+    c.translate(0, -90);
+    c.rotate(swing(a, now));
+    c.translate(0, 90);
+  } else {
+    c.rotate(
+      rest +
+        a.direction * 0.14 * a.energy * Math.sin(10 * t) * Math.exp(-3 * t),
+    );
+  }
 }
 
-// Animate the engraving before computing its surface normals. The card and
-// its light stay fixed. Joints are measured in the original illustration.
-export function pose(c, layer, action) {
-  const t = (performance.now() - action.start) / 1000;
-  if (layer.kind !== "Stag") {
-    const flex = pulse(t, 0.2, 0.78);
-    if (layer.kind === "Heart") {
-      const beat = 1 + 0.08 * flex + 0.05 * pulse(t - 0.34, 0.16, 0.57);
-      c.scale(beat, beat);
-    } else {
-      const pivot =
-        layer.kind === "Ornament" ? -90 : layer.kind === "Tree" ? 95 : 0;
-      c.translate(0, pivot);
-      c.rotate(
-        (action.x < 0 ? 1 : -1) *
-          0.14 *
-          Math.sin(10 * t) *
-          Math.exp(-2.4 * t) *
-          smooth((1.5 - t) / 0.45),
-      );
-      c.translate(0, -pivot);
-    }
-    return;
-  }
+export function branchPose(c, a, index, side) {
+  const t = seconds(performance.now(), a.start);
+  const y = -15 + index * 41;
+  const delay =
+    Math.min(0.36, Math.abs(y - a.y) * 0.002) + (side * a.x < 0 ? 0.12 : 0);
+  const local = Math.max(0, t - delay);
+  const bend =
+    resting(a, performance.now()) * side +
+    0.16 * a.energy * Math.sin(11 * local) * Math.exp(-3.4 * local);
+  c.translate(0, y);
+  c.rotate(side * bend);
+  c.translate(0, -y);
 }
 
 let atlas;
@@ -63,20 +153,28 @@ function prepare(image) {
   return { ctx, source, frame };
 }
 
-function breathe(image, action, t) {
+function breathe(image, action, t, age) {
   atlas ??= prepare(image);
   const { ctx, source, frame } = atlas;
+
   const flank = smooth((-action.x - 20) / 135);
-  const head = smooth((action.x - 110) / 70) * smooth((-action.y - 45) / 65);
+  const head = action.head;
+  const phase =
+    (age * 2 * Math.PI) / action.period + 0.17 * Math.sin(age * 1.15);
+  const idle = smooth((age - 0.8) / 1.3);
   const lift =
-    (0.135 - 0.06 * flank + 0.025 * head) * pulse(t - 0.69, 0.46, 1.16) -
-    0.055 * pulse(t - 0.38, 0.26, 0.56);
+    -0.055 * pulse(age, 0.63, 1.05) +
+    idle * (0.04 + 0.022 * Math.sin(phase)) -
+    (head ? 0.19 : 0.066) * action.energy * pulse(t, 0.43, 1.41);
   const ear =
-    (0.28 + 0.14 * head) * pulse(t, 0.16, 0.46) -
-    0.12 * pulse(t - 0.35, 0.15, 0.46);
-  const breath = (1 - 0.25 * head) * pulse(t - 0.48, 0.58, 1.52);
-  const tail = (0.14 + 0.29 * flank) * pulse(t - 0.59, 0.23, 0.78);
-  const ribbon = 3.3 * pulse(t - 0.22, 0.44, 1.65);
+    (0.26 + (head ? 0.18 : 0)) * pulse(t, 0.12, 0.42) -
+    0.11 * pulse(t - 0.31, 0.12, 0.37) +
+    0.17 * pulse((age % (action.period * 1.73)) - 2.4, 0.16, 0.49);
+  const breath =
+    0.62 * pulse(age - 0.48, 0.58, 1.52) +
+    idle * (0.34 + 0.32 * Math.sin(phase));
+  const tail = (0.14 + 0.29 * flank) * pulse(t - 0.32, 0.23, 0.8);
+  const ribbon = 3.3 * pulse(t - 0.18, 0.44, 1.46) + 0.48 * idle;
   const src = source.data,
     dst = frame.data;
   // Inverse joint rotations with smooth attachment zones. The shoulder,
@@ -122,7 +220,7 @@ function breathe(image, action, t) {
           smooth((321 - x) / 130) *
           smooth((y - 75) / 20) *
           smooth((165 - y) / 24) *
-          Math.sin(x / 48 + t * 5);
+          Math.sin(x / 48 + age * 5);
       const a = u * 2,
         b = v * 2,
         k = (j * 920 + i) * 4 + 3;
@@ -147,7 +245,7 @@ function breathe(image, action, t) {
 // Coordinates in the 920 × 614 engraving. Preserve the paired legs and
 // their hatch marks, overlapping the cuts at the shoulder, knee and hock.
 const torso = new Path2D(
-  "M0 0H920V285H758L745 330 Q680 307 693 374 L710 390L690 420L410 482L361 463Q277 438 308 390L275 389H0Z",
+  "M0 0H920V285H755 Q760 363 692 390L690 420L410 482L361 463Q277 438 308 390L275 389H0Z",
 );
 const legs = [
   {
@@ -160,9 +258,9 @@ const legs = [
     lower: new Path2D(
       "M802 313L823 300 870 328 870 470 690 470 690 405 748 385 788 368Z",
     ),
-    plant: [887, 592],
+    plant: [820, 608],
     contact: 0.52,
-    release: 1.24,
+
     bend: -1,
   },
   {
@@ -170,12 +268,14 @@ const legs = [
     joint: [222, 463],
     hoof: [87, 593],
     upper: new Path2D(
-      "M298 404 Q337 420 380 395L359 456 343 468 208 502 186 462 225 432 275 412Z",
+      "M298 404 Q337 420 380 395L359 456 343 468 L233 487 Q193 494 201 459 Q204 430 275 412Z",
     ),
-    lower: new Path2D("M225 438L247 483 127 614H44V539Z"),
-    plant: [84, 599],
+    lower: new Path2D(
+      "M198 460Q220 420 241 450Q257 470 240 483 L127 614H44V539Z",
+    ),
+    plant: [155, 608],
     contact: 0.79,
-    release: 1.51,
+
     bend: 1,
   },
 ];
@@ -191,16 +291,20 @@ function segment(c, image, path, pivot, target, angle) {
 }
 
 // Solve each two-bone chain against a fixed contact point while the
-// shoulder continues down. The feet leave the ground in reverse order.
-function step(c, image, leg, world, t) {
-  const { root, joint, hoof, plant, contact, release, bend } = leg;
+// shoulder continues down. A new step lifts one hoof at a time.
+function step(c, image, leg, world, age, action, t) {
+  const { root, joint, hoof, plant, contact, bend } = leg;
   const [x, y] = world(root);
   const [hx, hy] = world(hoof);
-  const reach =
-    smooth((t - 0.05) / (contact - 0.05)) *
-    (1 - smooth((t - release) / (1.95 - release)));
-  const dx = hx + (plant[0] - hx) * reach - x,
-    dy = hy + (plant[1] - hy) * reach - y;
+  const reach = smooth((age - 0.05) / (contact - 0.05));
+  const phase = t - (bend < 0 ? 0.05 : 0.38);
+  const move = action.from + (action.to - action.from) * smooth(phase / 0.48);
+  const lift =
+    action.head || action.start === action.born
+      ? 0
+      : 36 * pulse(phase, 0.21, 0.48);
+  const dx = hx + (plant[0] + move - hx) * reach - x,
+    dy = hy + (plant[1] - lift - hy) * reach - y;
   const a = Math.hypot(joint[0] - root[0], joint[1] - root[1]);
   const b = Math.hypot(hoof[0] - joint[0], hoof[1] - joint[1]);
   const d = Math.min(
@@ -231,20 +335,17 @@ function step(c, image, leg, world, t) {
 }
 
 export function landStag(c, image, action) {
-  const t = Math.min(1.95, (performance.now() - action.start) / 1000);
-  const sheet = breathe(image, action, t);
-  const down = smooth((t - 0.06) / 0.64);
-  const push = smooth((t - 1.33) / 0.62);
-  const weight = down * (1 - push);
-  const pitch =
-    0.17 * pulse(t, 0.54, 1.07) +
-    0.125 * weight -
-    0.07 * pulse(t - 1.21, 0.25, 0.59);
-  const drop =
-    42 * weight +
-    24 * pulse(t - 0.5, 0.21, 0.54) +
-    15 * pulse(t - 1.12, 0.21, 0.42);
-  const advance = 19 * pulse(t, 0.85, 1.95);
+  const now = performance.now();
+
+  const t = seconds(now, action.start),
+    age = seconds(now, action.born);
+  const sheet = breathe(image, action, t, age);
+  const weight = smooth((age - 0.06) / 0.64);
+  const stride =
+    action.head || action.start === action.born ? 0 : pulse(t, 0.32, 0.83);
+  const pitch = 0.17 * pulse(age, 0.54, 1.07) + 0.089 * weight - 0.035 * stride;
+  const drop = 29 * weight + 24 * pulse(age - 0.5, 0.21, 0.54) - 12 * stride;
+  const advance = resting(action, now);
   const cos = Math.cos(pitch),
     sin = Math.sin(pitch);
   const world = ([x, y]) => [
@@ -255,6 +356,6 @@ export function landStag(c, image, action) {
   c.translate(-390, -260);
   c.scale(780 / 920, 520 / 614);
   segment(c, sheet, torso, [500, 365], world([500, 365]), pitch);
-  for (const leg of legs) step(c, sheet, leg, world, t);
+  for (const leg of legs) step(c, sheet, leg, world, age, action, t);
   c.restore();
 }
