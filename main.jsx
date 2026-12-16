@@ -1,6 +1,6 @@
 import { contact, interactive } from "./reaction";
 import { animated, durations } from "./motion";
-import { liner, fibers } from "./liner";
+import { liner, fibers, satin } from "./liner";
 import React, { useState as use, useEffect, useRef } from "react";
 import { useDeviceTilt, lighting } from "./orientation";
 import { createRoot } from "react-dom/client";
@@ -865,6 +865,7 @@ function App() {
   return (
     <main
       className="ql-grain"
+      style={{ "--satin": satin }}
       onClick={() => {
         if (hide) B(false);
       }}

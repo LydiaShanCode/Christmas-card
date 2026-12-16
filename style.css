@@ -29,17 +29,33 @@ main {
     color var(--duration-base);
 }
 main.ql-grain,
-[data-brand="quiet-luxury"] main.ql-grain {
-  background:
-    linear-gradient(125deg, #faf9f685, #e7e6e270),
-    url("./linen.jpg") center / cover;
-  background-color: #e6e6e4;
-  background-blend-mode: normal, luminosity;
+[data-brand="quiet-luxury"] main.ql-grain,
+.envelope {
+  isolation: isolate;
+  background: light-dark(#faf9f6, #141414);
 }
-[data-theme="dark"] main.ql-grain {
-  background:
-    linear-gradient(120deg, #1a1918c9, #121211e0),
-    url("./linen.jpg") center / cover;
+
+/* Separate broad, softly lit folds from the tightly woven surface. */
+:is(main.ql-grain, .envelope)::before,
+:is(main.ql-grain, .envelope)::after {
+  content: "";
+  position: absolute;
+  inset: -18px;
+  pointer-events: none;
+  z-index: -1;
+}
+:is(main.ql-grain, .envelope)::before {
+  background: url("./linen.jpg") center / cover;
+  filter: grayscale(0.95) blur(clamp(3px, 0.32vw, 7px));
+  opacity: 0.54;
+}
+[data-theme="dark"] :is(main.ql-grain, .envelope)::before {
+  opacity: 0.12;
+}
+:is(main.ql-grain, .envelope)::after {
+  background: var(--satin) 0 0 / 210px 210px;
+  mix-blend-mode: hard-light;
+  opacity: 0.56;
 }
 .serving-paper {
   position: absolute;
@@ -517,7 +533,6 @@ input[type="range"] {
 .envelope {
   position: absolute;
   inset: 0;
-  background: inherit;
   display: grid;
   place-content: center;
   justify-items: center;
