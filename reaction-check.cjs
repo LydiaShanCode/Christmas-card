@@ -18,6 +18,7 @@ const assert = require("node:assert/strict");
         const ctx = c.getContext("2d");
         return [
           [800, 110, 320, 190],
+          [1010, 584, 158, 71], // front hoof contact zone
           [0, 670, 1500, 290],
           [0, 0, 200, 960],
         ].map((r) => {
@@ -38,10 +39,11 @@ const assert = require("node:assert/strict");
       const pt = await pos();
       if (touch) await p.touchscreen.tap(...pt);
       else await p.mouse.move(...pt);
-      await p.waitForTimeout(330);
+      await p.waitForTimeout(690);
       const during = await sample();
       assert.notEqual(before[0], during[0]);
-      assert.deepEqual(before.slice(1), during.slice(1));
+      assert.notEqual(before[1], during[1], "Forelegs must reach the ground");
+      assert.deepEqual(before.slice(2), during.slice(2));
       await p.screenshot({
         path: touch ? "/tmp/touch-stag.jpg" : "/tmp/hover-stag.jpg",
       });

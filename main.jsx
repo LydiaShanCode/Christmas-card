@@ -382,7 +382,7 @@ function App() {
     if (
       !layer ||
       (reaction.current?.layer === layer &&
-        performance.now() - reaction.current.start < 900)
+        performance.now() - reaction.current.start < 1950)
     )
       return;
     reaction.current = contact(layer, x, y);

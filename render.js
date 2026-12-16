@@ -1,5 +1,5 @@
 import { textRuns } from "./base/components/RichText";
-import { pose, stagPose } from "./reaction";
+import { pose, landStag } from "./reaction";
 import { timeline } from "./motion";
 import { makeMetal, hasDie, stampMetal, clearDies, cornerStuds } from "./metal";
 export function finishFor(layer, m) {
@@ -261,7 +261,8 @@ export function mask(o, progress = 1, action = null) {
   } else if (o.kind === "Stag") {
     if (stag) {
       c.imageSmoothingQuality = "high";
-      c.drawImage(action ? stagPose(stag, action) : stag, -390, -260, 780, 520);
+      if (action) landStag(c, stag, action);
+      else c.drawImage(stag, -390, -260, 780, 520);
     }
   } else if (o.kind === "Stars") {
     for (let [x, y, s] of [

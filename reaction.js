@@ -63,18 +63,19 @@ function prepare(image) {
   return { ctx, source, frame };
 }
 
-export function stagPose(image, action) {
+function breathe(image, action, t) {
   atlas ??= prepare(image);
   const { ctx, source, frame } = atlas;
-  const t = (performance.now() - action.start) / 1000;
   const flank = smooth((-action.x - 20) / 135);
   const head = smooth((action.x - 110) / 70) * smooth((-action.y - 45) / 65);
-  const lift = (0.135 - 0.06 * flank + 0.025 * head) * pulse(t, 0.43, 1.64);
+  const lift =
+    (0.135 - 0.06 * flank + 0.025 * head) * pulse(t - 0.69, 0.46, 1.16) -
+    0.055 * pulse(t - 0.38, 0.26, 0.56);
   const ear =
     (0.28 + 0.14 * head) * pulse(t, 0.16, 0.46) -
     0.12 * pulse(t - 0.35, 0.15, 0.46);
-  const breath = (1 - 0.25 * head) * pulse(t - 0.08, 0.61, 1.87);
-  const tail = (0.14 + 0.29 * flank) * pulse(t - 0.04, 0.23, 0.78);
+  const breath = (1 - 0.25 * head) * pulse(t - 0.48, 0.58, 1.52);
+  const tail = (0.14 + 0.29 * flank) * pulse(t - 0.59, 0.23, 0.78);
   const ribbon = 3.3 * pulse(t - 0.22, 0.44, 1.65);
   const src = source.data,
     dst = frame.data;
@@ -141,4 +142,119 @@ export function stagPose(image, action) {
   }
   ctx.putImageData(frame, 0, 0);
   return ctx.canvas;
+}
+
+// Coordinates in the 920 × 614 engraving. Preserve the paired legs and
+// their hatch marks, overlapping the cuts at the shoulder, knee and hock.
+const torso = new Path2D(
+  "M0 0H920V285H758L745 330 Q680 307 693 374 L710 390L690 420L410 482L361 463Q277 438 308 390L275 389H0Z",
+);
+const legs = [
+  {
+    root: [702, 350],
+    joint: [822, 332],
+    hoof: [740, 441],
+    upper: new Path2D(
+      "M680 335 Q705 315 752 319 L784 296 825 299 846 331 826 353 783 363 715 397 687 383Z",
+    ),
+    lower: new Path2D(
+      "M802 313L823 300 870 328 870 470 690 470 690 405 748 385 788 368Z",
+    ),
+    plant: [887, 592],
+    contact: 0.52,
+    release: 1.24,
+    bend: -1,
+  },
+  {
+    root: [340, 429],
+    joint: [222, 463],
+    hoof: [87, 593],
+    upper: new Path2D(
+      "M298 404 Q337 420 380 395L359 456 343 468 208 502 186 462 225 432 275 412Z",
+    ),
+    lower: new Path2D("M225 438L247 483 127 614H44V539Z"),
+    plant: [84, 599],
+    contact: 0.79,
+    release: 1.51,
+    bend: 1,
+  },
+];
+
+function segment(c, image, path, pivot, target, angle) {
+  c.save();
+  c.translate(...target);
+  c.rotate(angle);
+  c.translate(-pivot[0], -pivot[1]);
+  c.clip(path);
+  c.drawImage(image, 0, 0);
+  c.restore();
+}
+
+// Solve each two-bone chain against a fixed contact point while the
+// shoulder continues down. The feet leave the ground in reverse order.
+function step(c, image, leg, world, t) {
+  const { root, joint, hoof, plant, contact, release, bend } = leg;
+  const [x, y] = world(root);
+  const [hx, hy] = world(hoof);
+  const reach =
+    smooth((t - 0.05) / (contact - 0.05)) *
+    (1 - smooth((t - release) / (1.95 - release)));
+  const dx = hx + (plant[0] - hx) * reach - x,
+    dy = hy + (plant[1] - hy) * reach - y;
+  const a = Math.hypot(joint[0] - root[0], joint[1] - root[1]);
+  const b = Math.hypot(hoof[0] - joint[0], hoof[1] - joint[1]);
+  const d = Math.min(
+    a + b,
+    Math.max(Math.abs(a - b) + 0.01, Math.hypot(dx, dy)),
+  );
+  const angle = Math.atan2(dy, dx);
+  const acos = (v) => Math.acos(Math.max(-1, Math.min(1, v)));
+  const upper = angle + bend * acos((a * a + d * d - b * b) / (2 * a * d));
+  const lower = angle - bend * acos((b * b + d * d - a * a) / (2 * b * d));
+  const knee = [x + Math.cos(upper) * a, y + Math.sin(upper) * a];
+  segment(
+    c,
+    image,
+    leg.lower,
+    joint,
+    knee,
+    lower - Math.atan2(hoof[1] - joint[1], hoof[0] - joint[0]),
+  );
+  segment(
+    c,
+    image,
+    leg.upper,
+    root,
+    [x, y],
+    upper - Math.atan2(joint[1] - root[1], joint[0] - root[0]),
+  );
+}
+
+export function landStag(c, image, action) {
+  const t = Math.min(1.95, (performance.now() - action.start) / 1000);
+  const sheet = breathe(image, action, t);
+  const down = smooth((t - 0.06) / 0.64);
+  const push = smooth((t - 1.33) / 0.62);
+  const weight = down * (1 - push);
+  const pitch =
+    0.17 * pulse(t, 0.54, 1.07) +
+    0.125 * weight -
+    0.07 * pulse(t - 1.21, 0.25, 0.59);
+  const drop =
+    42 * weight +
+    24 * pulse(t - 0.5, 0.21, 0.54) +
+    15 * pulse(t - 1.12, 0.21, 0.42);
+  const advance = 19 * pulse(t, 0.85, 1.95);
+  const cos = Math.cos(pitch),
+    sin = Math.sin(pitch);
+  const world = ([x, y]) => [
+    500 + advance + (x - 500) * cos - (y - 365) * sin,
+    365 + drop + (x - 500) * sin + (y - 365) * cos,
+  ];
+  c.save();
+  c.translate(-390, -260);
+  c.scale(780 / 920, 520 / 614);
+  segment(c, sheet, torso, [500, 365], world([500, 365]), pitch);
+  for (const leg of legs) step(c, sheet, leg, world, t);
+  c.restore();
 }
