@@ -55,3 +55,58 @@ export function shadePaper(data, points, light, rise, opacity, press) {
     }
   }
 }
+
+// Dyed envelope stock has a coarser tooth than the white card. Light
+// strikes the upper edge of the fibres and settles into the lower edge.
+export function envelopeStock(color) {
+  const w = 1040,
+    h = 650;
+  const sheet = document.createElement("canvas");
+  sheet.width = w;
+  sheet.height = h;
+  const ctx = sheet.getContext("2d");
+  const image = ctx.createImageData(w, h),
+    pixels = image.data;
+  const grain = paperGrain(w, h);
+  const rgb = color
+    .slice(1)
+    .match(/../g)
+    .map((v) => parseInt(v, 16));
+  for (let p = 0; p < grain.length; p++) {
+    const x = p % w,
+      y = Math.floor(p / w);
+    const slope = grain[p] - grain[y && x ? p - w - 1 : p];
+    const value =
+      grain[p] * 1.55 + slope * 0.55 + 5 - (6 * x) / w - (7 * y) / h;
+    const i = p * 4;
+    pixels[i] = rgb[0] + value;
+    pixels[i + 1] = rgb[1] + value * 0.83;
+    pixels[i + 2] = rgb[2] + value * 0.77;
+    pixels[i + 3] = 255;
+  }
+  ctx.putImageData(image, 0, 0);
+  let seed = 817;
+  const random = () =>
+    (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+  ctx.lineCap = "round";
+  for (let i = 0; i < 11000; i++) {
+    const x = random() * w,
+      y = random() * h,
+      angle = random() * Math.PI;
+    const length = 2 + random() ** 2 * 12;
+    const dx = Math.cos(angle) * length,
+      dy = Math.sin(angle) * length;
+    ctx.strokeStyle = random() < 0.48 ? "#ffe1bc20" : "#300a052b";
+    ctx.lineWidth = 0.4 + random() * 0.85;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(
+      x + dx * 0.5 + random() * 4 - 2,
+      y + dy * 0.5 + random() * 4 - 2,
+      x + dx,
+      y + dy,
+    );
+    ctx.stroke();
+  }
+  return sheet;
+}

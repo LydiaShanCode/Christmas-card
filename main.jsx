@@ -1,3 +1,4 @@
+import { envelopeStock } from "./cardstock";
 import { ToolIcon, ToolMaterials } from "./ToolIcons";
 import { Selection, transformLayer } from "./Selection";
 import { Lettering } from "./Lettering";
@@ -732,7 +733,7 @@ function App() {
   }
   const packing = stage === 4 || stage === 5;
   const envelopePaper = React.useMemo(
-    () => "url(" + surface(7, doc.env, 1040, 650).toDataURL() + ")",
+    () => "url(" + envelopeStock(doc.env).toDataURL() + ")",
     [doc.env],
   );
   const subject = doc.from ? "A card from " + doc.from : "A card for you";
