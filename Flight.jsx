@@ -9,7 +9,7 @@ import {
 } from "./stocking";
 import React, { useEffect, useRef, useState } from "react";
 import { Button, IconButton } from "./base";
-import { Trash2 } from "lucide-react";
+import { X } from "lucide-react";
 import { W, H } from "./render";
 import "./flight.css";
 
@@ -201,10 +201,9 @@ export function CardGame({ layer, ink, enabled, onDelete }) {
         <IconButton
           className="delete-game"
           label="Delete game"
-          title="Delete game"
           onClick={onDelete}
         >
-          <Trash2 />
+          <X />
         </IconButton>
       )}
     </div>

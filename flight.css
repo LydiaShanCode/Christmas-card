@@ -43,18 +43,38 @@
   color: #921518;
   text-shadow: none;
 }
-.flight .delete-game {
+.card .flight .delete-game.b-button[data-variant="ghost"] {
   position: absolute;
-  right: 0;
+  right: -3px;
   bottom: 100%;
-  width: 30px;
-  height: 30px;
+  width: 34px;
+  height: 34px;
+  padding: 0;
   border-radius: 50%;
-  background: var(--bg-canvas);
-  box-shadow: 0 1px 4px #30231524;
-  color: var(--text-secondary);
+  background: transparent;
+  box-shadow: none;
 }
-.flight .delete-game svg {
+.flight .delete-game::before {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border-radius: 50%;
+  box-shadow:
+    inset 1px 1px 1px #fffe,
+    inset -1px -1px 1px #392d2366,
+    .7px 1px 1.7px #392d2333,
+    -1px -1px 1px #fffa;
+}
+.flight .delete-game.b-button svg {
   width: 15px;
   height: 15px;
+  stroke-width: 2.4;
+  color: #52493fc4;
+  filter: drop-shadow(0 1px .45px #fffe);
+}
+.flight .delete-game:is(:hover, :focus-visible) svg {
+  color: #332c24;
+}
+.flight .delete-game:active::before {
+  box-shadow: inset 1px 1px 2px #392d2366, 0 1px 1px #fffe;
 }

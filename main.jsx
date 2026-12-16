@@ -1204,9 +1204,7 @@ function App() {
                   ? "Click to flip · Drag down to seal"
                   : preview
                     ? "Click to flip · Drag to tilt"
-                    : tool === "Select"
-                      ? "Click blank space to flip"
-                      : undefined
+                    : undefined
               }
               onPointerUp={up}
               onPointerCancel={up}
