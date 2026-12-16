@@ -3,6 +3,7 @@ import { useLayoutEffect, useState } from 'react'
 import './quiet-luxury/tokens.css'
 import './quiet-luxury/materials.css'
 import './quiet-luxury/components.css'
+import '../components/Input.css'
 import './switcher.css'
 
 export const brands = { base: 'Default', 'quiet-luxury': 'Quiet Luxury' } as const
@@ -34,7 +35,7 @@ export function BrandSwitcher({ brand, setBrand }: { brand: BrandName; setBrand:
     <label className="b-brand-picker">
       Brand
       <span className="b-brand-picker__field">
-        <select value={brand} aria-label="Brand" onChange={(e) => setBrand(e.target.value as BrandName)}>
+        <select className="b-input" value={brand} aria-label="Brand" onChange={(e) => setBrand(e.target.value as BrandName)}>
           {Object.entries(brands).map(([value, label]) => (
             <option key={value} value={value}>
               {label}

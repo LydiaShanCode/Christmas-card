@@ -19,18 +19,12 @@
 }
 .b-brand-picker select {
   appearance: none;
+  width: auto;
   font: var(--text-small);
-  background: var(--bg-raised);
-  color: var(--text-primary);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-sm);
-  height: 30px;
-  padding-block: 0;
-  padding-inline: 10px 32px;
+  padding-inline-end: 32px;
   cursor: pointer;
-  box-shadow: var(--shadow-low);
 }
-.b-brand-picker select:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 1px;
+
+.b-brand-picker select:focus {
+  outline: none;
 }
