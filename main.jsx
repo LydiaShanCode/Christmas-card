@@ -1,6 +1,6 @@
 import { contact, interactive } from "./reaction";
 import { animated, durations } from "./motion";
-import { liner, fibers, satin } from "./liner";
+import { satin } from "./liner";
 import React, { useState as use, useEffect, useRef } from "react";
 import { useDeviceTilt, lighting } from "./orientation";
 import { createRoot } from "react-dom/client";
@@ -981,11 +981,7 @@ function App() {
               ")",
           }}
         >
-          <div
-            className="serving-paper"
-            aria-hidden="true"
-            style={{ "--liner": liner, "--fibers": fibers }}
-          />
+          <div className="serving-paper" aria-hidden="true" />
           <div
             className={
               "card " +
