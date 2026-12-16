@@ -1,0 +1,12 @@
+.b-rich-text {
+  white-space: pre-wrap;
+  min-width: 1em;
+  min-height: 1em;
+  cursor: text;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.b-rich-text:focus {
+  outline: 1px solid var(--focus-ring);
+  outline-offset: 3px;
+}

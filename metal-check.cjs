@@ -70,6 +70,7 @@ const { tmpdir } = require("node:os");
       await p.getByRole("menuitemradio", { name, exact: true }).click();
     };
     assert.equal(await finish.innerText(), "Emboss");
+    await click("Text effects and actions");
     await p.getByLabel("Depth", { exact: true }).fill("6");
     const high = await signature();
     assert.notEqual(high, base);

@@ -1,3 +1,4 @@
+import { textRuns } from "./base/components/RichText";
 import { pose, stagPose } from "./reaction";
 import { timeline } from "./motion";
 import { makeMetal, hasDie, stampMetal, clearDies, cornerStuds } from "./metal";
@@ -207,42 +208,52 @@ export function mask(o, progress = 1, action = null) {
       c.stroke();
     }
   } else if (o.text != null) {
-    c.font = o.size + 'px "' + fonts[o.font] + '"';
-    if (o.font === "Correspondence") c.wordSpacing = o.size * 0.17 + "px";
-    c.textAlign = o.align;
     c.letterSpacing = o.spacing + "px";
-    let lines = o.text.split("\n");
+    if (o.font === "Correspondence") c.wordSpacing = o.size * 0.17 + "px";
+    const font = (mark) =>
+      (mark & 2 ? "italic " : "") +
+      (mark & 1 ? "700 " : "") +
+      o.size +
+      'px "' +
+      fonts[o.font] +
+      '"';
+    const lines = o.text.split("\n");
+    let offset = 0;
     lines.forEach((line, i) => {
-      let y = o.size * (0.29 + (i - (lines.length - 1) / 2) * o.line);
+      const y = o.size * (0.29 + (i - (lines.length - 1) / 2) * o.line);
       const amount = progress * lines.length - i;
       if (amount <= 0) return;
+      const runs = textRuns(line, o.marks?.slice(offset, offset + line.length));
+      offset += line.length + 1;
       c.save();
+      c.textAlign = "left";
+      let width = 0;
+      for (const run of runs) {
+        c.font = font(run.mark);
+        width += c.measureText(run.text).width;
+      }
+      let x = { center: -0.5, left: 0, right: -1 }[o.align] * width;
       if (amount < 1) {
-        // Clip the finished line in its local coordinate space. Keeping the
-        // entire string shaped preserves ligatures, alignment and rotation.
-        const metrics = c.measureText(line);
-        const left = -metrics.actualBoundingBoxLeft - 2;
-        const width = metrics.actualBoundingBoxRight - left + 2;
         c.beginPath();
-        c.rect(left, -H * 10, width * amount, H * 20);
+        c.rect(x - o.size / 2, -H * 10, o.size / 2 + width * amount, H * 20);
         c.clip();
       }
-      if (!o.curve) {
-        c.fillText(line, 0, y);
-        c.lineWidth = o.size * 0.011;
-        c.strokeText(line, 0, y);
-      } else {
-        let L = c.measureText(line).width,
-          x = { center: -0.5, left: 0, right: -1 }[o.align] * L;
-        for (let ch of line) {
-          let w = c.measureText(ch).width;
-          c.save();
-          c.translate(x, y + (o.curve * x * x) / 200000);
-          c.rotate(Math.atan((o.curve * x) / 100000));
-          c.textAlign = "left";
-          c.fillText(ch, 0, 0);
-          c.restore();
-          x += w;
+      for (const run of runs) {
+        c.font = font(run.mark);
+        c.lineWidth = o.size * (run.mark & 1 ? 0.026 : 0.011);
+        if (!o.curve) {
+          c.fillText(run.text, x, y);
+          c.strokeText(run.text, x, y);
+          x += c.measureText(run.text).width;
+        } else {
+          for (const ch of run.text) {
+            c.save();
+            c.translate(x, y + (o.curve * x * x) / 200000);
+            c.rotate(Math.atan((o.curve * x) / 100000));
+            c.fillText(ch, 0, 0);
+            c.restore();
+            x += c.measureText(ch).width;
+          }
         }
       }
       c.restore();

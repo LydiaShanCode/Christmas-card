@@ -534,7 +534,9 @@ input[type="range"] {
   width: min(80vw, 680px);
   aspect-ratio: 1.6;
   position: relative;
-  box-shadow: 2px 18px 30px #40280433;
+  box-shadow:
+    0 1px 2px #40280418,
+    1px 5px 12px #40280410;
   font: min(6vw, 48px) "Mrs Saint Delafield";
   padding: 0;
   background-size: cover;

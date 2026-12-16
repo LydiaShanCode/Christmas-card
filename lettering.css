@@ -1,0 +1,120 @@
+.letter-plane {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  container-type: inline-size;
+}
+.letter-anchor {
+  position: absolute;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+}
+.letter-field {
+  width: max-content;
+  pointer-events: auto;
+  position: absolute;
+  outline: 1px solid var(--focus-ring);
+  outline-offset: 4px;
+}
+.letter-field .b-rich-text {
+  white-space: pre;
+  color: transparent;
+  caret-color: #76624c;
+  outline: none;
+}
+.letter-field .b-rich-text ::selection,
+.letter-field .b-rich-text::selection {
+  background: #7897e24d;
+  color: transparent;
+}
+.letter-tools,
+.letter-pop {
+  position: fixed;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 5px;
+  background: var(--bg-raised);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-medium);
+  z-index: 20;
+}
+.letter-tools {
+  max-width: calc(100vw - 16px);
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.letter-tools .b-button[aria-pressed="true"] {
+  background: var(--bg-selected);
+}
+.letter-tools .letter-move {
+  cursor: move;
+  touch-action: none;
+}
+.letter-tools > .b-dropdown {
+  width: 163px;
+}
+.letter-tools > .b-input {
+  width: 48px;
+  padding: 0 5px;
+}
+.letter-tools input[type="number"] {
+  appearance: textfield;
+  text-align: center;
+}
+.letter-tools input::-webkit-inner-spin-button {
+  appearance: none;
+}
+.letter-tools > .option-row > span:first-child {
+  display: none;
+}
+.letter-tools .option-row .b-dropdown {
+  width: 124px;
+}
+.letter-tools .b-menu {
+  max-height: min(235px, 34dvh);
+  overflow: auto;
+}
+.letter-tools .b-menu__item {
+  flex-shrink: 0;
+}
+.letter-tools.open-up > :is(.b-dropdown, .option-row) .b-menu-popover,
+.letter-tools.open-up .letter-pop {
+  top: auto;
+  bottom: calc(100% + 6px);
+}
+.letter-pop {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  flex-direction: column;
+  align-items: stretch;
+  width: 225px;
+  gap: 10px;
+  padding: 12px;
+}
+.letter-pop .row {
+  justify-content: space-between;
+}
+.letter-tools.open-up .letter-pop .b-menu-popover {
+  top: auto;
+  bottom: calc(100% + 4px);
+}
+@media (max-width: 600px) {
+  .letter-tools {
+    width: min(354px, calc(100vw - 16px));
+  }
+  .letter-tools > .b-dropdown {
+    width: min(151px, calc(100vw - 213px));
+  }
+  .letter-tools > .option-row {
+    order: 2;
+  }
+  .letter-tools > .b-button:nth-last-of-type(-n + 3) {
+    order: 3;
+  }
+}
+.letter-tools .option-row > .b-dropdown {
+  overflow: visible;
+}

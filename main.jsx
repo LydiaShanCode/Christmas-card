@@ -1,3 +1,4 @@
+import { Lettering } from "./Lettering";
 import { contact, interactive } from "./reaction";
 import { animated, durations } from "./motion";
 import { satin } from "./liner";
@@ -489,6 +490,13 @@ function App() {
           reset();
         }
       }
+      if (e.target.isContentEditable) {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
+          e.preventDefault();
+          e.shiftKey ? undo(future, history) : undo(history, future);
+        }
+        return;
+      }
       if (preview || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
         e.preventDefault();
@@ -512,7 +520,8 @@ function App() {
   function pick(x, y) {
     return list.findLastIndex((o) => !o.lock && hit(o, x, y));
   }
-  function down(e) {
+  function down(e, movingText = false) {
+    if (tool === "Text" || tool === "Select") e.preventDefault();
     if (e.pointerType === "touch" && drag.current?.stylus) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     touch.set(e.pointerId, e);
@@ -540,6 +549,11 @@ function App() {
         open,
         stylus: e.pointerType === "pen",
       });
+    if (movingText) {
+      d.i = sel;
+      d.list = list;
+      return;
+    }
     respond(e, true);
     if (preview || tool === "Pan") return;
     if (tool === "Draw") {
@@ -836,26 +850,26 @@ function App() {
       />
     </label>
   );
-  let effects = (
+  const finishPicker = options(
+    "Finish",
+    finish,
+    [
+      "Ink",
+      "Embroidery",
+      "Foil",
+      "Emboss",
+      "Deboss",
+      "Engrave",
+      "Gloss",
+      "Puff",
+    ],
+    (finish) => {
+      edit({ finish, ...(finish === "Foil" ? { color: "#dba94b" } : {}) });
+      fx();
+    },
+  );
+  const finishDetails = (
     <>
-      {options(
-        "Finish",
-        finish,
-        [
-          "Ink",
-          "Embroidery",
-          "Foil",
-          "Emboss",
-          "Deboss",
-          "Engrave",
-          "Gloss",
-          "Puff",
-        ],
-        (finish) => {
-          edit({ finish, ...(finish === "Foil" ? { color: "#dba94b" } : {}) });
-          fx();
-        },
-      )}
       {!["Emboss", "Engrave", "Deboss", "Gloss"].includes(finish) &&
         tint("Color", target.color, (color) => edit({ color }))}
       {finish === "Foil" && (
@@ -886,6 +900,13 @@ function App() {
         range("Depth", target.depth, 1, 10, (depth) => edit({ depth }))}
     </>
   );
+  const effects = (
+    <>
+      {finishPicker}
+      {finishDetails}
+    </>
+  );
+  const editingText = !preview && panel === "Edit" && obj?.text != null;
   function motionControl(layer, label, apply) {
     const choices = ["None", "Fade"];
     if (layer.animation === "Mixed") choices.unshift("Mixed");
@@ -1133,6 +1154,52 @@ function App() {
               onPointerUp={up}
               onPointerCancel={up}
             />
+            {editingText && (
+              <Lettering
+                key={sel}
+                layer={obj}
+                edit={edit}
+                fonts={fonts}
+                finish={finishPicker}
+                close={() => reset()}
+                move={down}
+                drag={move}
+                release={up}
+                remove={() => remove(sel)}
+                duplicate={() => add({ ...obj, x: obj.x + 45, y: obj.y + 45 })}
+                adjustments={
+                  <>
+                    {range("Spacing", obj.spacing, -10, 35, (spacing) =>
+                      edit({ spacing }),
+                    )}
+                    {range(
+                      "Leading",
+                      obj.line,
+                      0.6,
+                      2,
+                      (line) => edit({ line }),
+                      0.05,
+                    )}
+                    {range("Curve", obj.curve, -100, 100, (curve) =>
+                      edit({ curve }),
+                    )}
+                    {range("Scale", obj.s, 0.1, 4, (s) => edit({ s }), 0.01)}
+                    {range("Rotate", obj.rot, -180, 180, (rot) =>
+                      edit({ rot }),
+                    )}
+                  </>
+                }
+                details={
+                  <>
+                    {finishDetails}
+                    {motionControl(obj, "Animation", (animation) =>
+                      edit({ animation }),
+                    )}
+                    {animated(obj) && playControl}
+                  </>
+                }
+              />
+            )}
             {guide.map((g) => (
               <div key={g} className={g} />
             ))}
@@ -1266,7 +1333,7 @@ function App() {
             </div>
             {zoomer}
           </footer>
-          {panel && (
+          {panel && !editingText && (
             <aside className={panel}>
               <div className="row head">
                 <span>
@@ -1587,42 +1654,6 @@ function App() {
                     edit({ animation }),
                   )}
                   {animated(obj) && playControl}
-                  {obj.text != null && (
-                    <>
-                      <textarea
-                        autoFocus
-                        onFocus={(e) => e.target.select()}
-                        value={obj.text}
-                        onChange={(e) => edit({ text: e.target.value })}
-                      />
-                      {options("Font", obj.font, Object.keys(fonts), (font) =>
-                        edit({ font }),
-                      )}
-                      {range("Size", obj.size, 16, 300, (size) =>
-                        edit({ size }),
-                      )}
-                      {range("Spacing", obj.spacing, -10, 35, (spacing) =>
-                        edit({ spacing }),
-                      )}
-                      {range(
-                        "Leading",
-                        obj.line,
-                        0.6,
-                        2,
-                        (line) => edit({ line }),
-                        0.05,
-                      )}
-                      {range("Curve", obj.curve, -100, 100, (curve) =>
-                        edit({ curve }),
-                      )}
-                      {options(
-                        "Align",
-                        obj.align,
-                        ["center", "left", "right"],
-                        (align) => edit({ align }),
-                      )}
-                    </>
-                  )}
                   {effects}
                   {range("Scale", obj.s, 0.1, 4, (s) => edit({ s }), 0.01)}
                   {range("Rotate", obj.rot, -180, 180, (rot) => edit({ rot }))}
