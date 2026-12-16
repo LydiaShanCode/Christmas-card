@@ -33,3 +33,9 @@ The production build goes into `dist/` and can be served by a static host.
 Drafts save in the current browser. Share links contain the compressed card and envelope details in the URL fragment. Anyone with the link can read them. Use a hosted copy to generate links that work on other devices.
 
 [Velvet preview](previews/velvet.jpg) · [Mobile preview](previews/mobile.jpg)
+
+## Studio appearance
+
+Use the dropdown next to the card name to switch between Base and Quiet Luxury or select a light, dark or system appearance. These browser preferences are independent of card data. Quiet Luxury is the default.
+
+The `base/` directory is a standalone copy of the shared design system. To refresh it after editing the adjacent `design-system-base` checkout, run `npm run sync-base`. Run `node brand-check.cjs` with the editor on port 5187, or `BASE_DOCS=true node brand-check.cjs` to include the Base docs on port 5190.

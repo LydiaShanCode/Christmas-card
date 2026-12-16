@@ -8,7 +8,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node test.cjs"
+    "test": "node test.cjs",
+    "sync-base": "node scripts/sync-base.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.1.0",

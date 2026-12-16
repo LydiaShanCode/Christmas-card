@@ -2,7 +2,7 @@
    [data-theme="dark"]. Warm-neutral grays in one family, color kept for
    the accent, status marks and labels. */
 
-:root {
+:root, [data-brand="base"] {
   color-scheme: light;
 
   /* Surfaces, from the window well up to floating menus */
@@ -105,7 +105,7 @@
   --duration-slow: 200ms;
 }
 
-[data-theme="dark"] {
+[data-theme="dark"], [data-theme="dark"] [data-brand="base"] {
   color-scheme: dark;
 
   --bg-well: #0b0b0b;

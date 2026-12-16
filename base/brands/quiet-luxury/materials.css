@@ -1,0 +1,43 @@
+[data-brand='quiet-luxury'] .ql-deboss {
+  color: var(--ql-face);
+  text-shadow:
+    0 -1px 0.7px var(--ql-cut),
+    0 1px 0.5px var(--ql-rim);
+}
+[data-brand='quiet-luxury'] .ql-deboss svg {
+  color: inherit;
+  filter: drop-shadow(0 1px 0.35px var(--ql-rim)) drop-shadow(0 -1px 0.45px var(--ql-cut));
+}
+[data-brand='quiet-luxury'] .ql-emboss {
+  color: light-dark(#e6e5e0, #50504a);
+  text-shadow:
+    0 -1px 0.5px var(--ql-rim),
+    0 1px 1px var(--ql-cut);
+}
+[data-brand='quiet-luxury'] .ql-recess {
+  box-shadow: var(--ql-inset);
+  background: var(--bg-well);
+}
+[data-brand='quiet-luxury'] .ql-elevate {
+  box-shadow: var(--shadow-medium);
+  background: var(--bg-raised);
+}
+[data-brand='quiet-luxury'] .ql-grain {
+  background-image: var(--grain-image);
+  --grain-image: url("data:image/svg+xml,%3Csvg width='160' height='160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath filter='url(%23n)' opacity='.12' d='M0 0h160v160H0z'/%3E%3C/svg%3E");
+  background-blend-mode: multiply;
+}
+[data-brand='quiet-luxury'] .ql-editorial {
+  font-family: var(--font-editorial);
+  font-weight: 400;
+  letter-spacing: -0.035em;
+}
+@media (prefers-contrast: more), (forced-colors: active) {
+  [data-brand='quiet-luxury'] :is(.ql-deboss, .ql-emboss) {
+    color: CanvasText;
+    text-shadow: none;
+  }
+  [data-brand='quiet-luxury'] .ql-deboss svg {
+    filter: none;
+  }
+}

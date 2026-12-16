@@ -1,3 +1,12 @@
+import { makeMetal, hasDie, stampMetal, clearDies, cornerStuds } from "./metal";
+export function finishFor(layer, m) {
+  return m === 2 &&
+    layer.autoInk &&
+    !layer.explicitFinish &&
+    ["Ink", "Embroidery"].includes(layer.finish)
+    ? "Emboss"
+    : layer.finish;
+}
 export const materials = [
   "Velvet",
   "Cotton",
@@ -42,6 +51,13 @@ let cache = new Map();
 export function surface(m, color, w = W, h = H) {
   const key = [m, color, w, h].join();
   if (cache.has(key)) return cache.get(key);
+  if (m === 2) {
+    const ctx = canvas(w, h);
+    ctx.putImageData(makeMetal(ctx, color).image, 0, 0);
+    if (cache.size > 20) cache.delete(cache.keys().next().value);
+    cache.set(key, ctx.canvas);
+    return ctx.canvas;
+  }
   let c = canvas(w, h),
     im = c.createImageData(w, h),
     d = im.data,
@@ -84,9 +100,6 @@ export function surface(m, color, w = W, h = H) {
             8 * sin(u * 13 + v * 10) +
             6 * col[x];
           break;
-        case 2:
-          f = 24 * row[y] + 9 * n + 42 * cos(t * 7) + 14 * sin(t * 13);
-          break;
         case 3:
           f = 26 * n + 4 * q;
           break;
@@ -128,7 +141,7 @@ export function surface(m, color, w = W, h = H) {
       );
       c.stroke();
     }
-  if (cache.size > 13) cache.delete(cache.keys().next().value);
+  if (cache.size > 20) cache.delete(cache.keys().next().value);
   cache.set(key, c.canvas);
   return c.canvas;
 }
@@ -263,6 +276,7 @@ export function mask(o, progress = 1) {
 }
 let masks = new WeakMap();
 export function clearMasks() {
+  clearDies();
   masks = new WeakMap();
 }
 // Cache only covered pixels for handwriting so long letters do not keep a canvas per stroke.
@@ -301,22 +315,36 @@ export function hit(o, x, y) {
   }
   return c.getImageData(x - 10, y - 10, 20, 20).data.some((v) => v);
 }
-export function render(el, state, side, light = 0, progress = 1) {
+export function render(el, state, side, light = 0, progress = 1, rise = 0) {
   let { m, palette, pages } = state,
     c = el.getContext("2d"),
-    paper = surface(m, palette[m]);
-  c.drawImage(paper, 0, 0);
-  let img = c.getImageData(0, 0, W, H),
+    metal = m === 2 ? makeMetal(c, palette[m], light, rise) : null;
+  if (!metal) c.drawImage(surface(m, palette[m]), 0, 0);
+  if (metal && side === 0 && state.studs && state.format !== "Die-cut")
+    cornerStuds(metal);
+  let img = metal ? metal.image : c.getImageData(0, 0, W, H),
     d = img.data;
-  if ([0, 2, 5].includes(m))
+  // The same view direction drives the foil, textile nap and pearlescence.
+  const reflected = light + rise * 0.31;
+  const diffuse = Math.max(-0.45, Math.min(0.45, (light - rise * 0.5) * 0.16));
+  if ([0, 5].includes(m))
     for (let y = 0, i = 0; y < H; y++)
       for (let x = 0; x < W; x++, i += 4) {
-        let k = (m === 0 ? 11 : 26) * cos(x * 0.006 + y * 0.003 + light * 4);
+        let k =
+          (m === 0 ? 11 : 26) * cos(x * 0.006 + y * 0.003 + reflected * 4);
         for (let j = 0; j < 3; j++) d[i + j] += k;
       }
+  else if (!metal && diffuse) {
+    const gain = 1 + 0.19 * diffuse;
+    for (let i = 0; i < d.length; i += 4) {
+      d[i] *= gain;
+      d[i + 1] *= gain;
+      d[i + 2] *= gain;
+    }
+  }
   let paths = pages[side].filter((o) => o.pts);
   for (let o of pages[side]) {
-    let f = o.finish,
+    let f = finishFor(o, m),
       thread = f === "Embroidery",
       dip = ["Deboss", "Engrave"].includes(f),
       ink = o.color
@@ -324,6 +352,12 @@ export function render(el, state, side, light = 0, progress = 1) {
         .match(/../g)
         .map((a) => parseInt(a, 16)),
       depth = o.depth || 3;
+    const relief = metal && (dip || f === "Emboss");
+    const replay = !!o.pts && progress !== 1;
+    if (relief && !replay && hasDie(o)) {
+      stampMetal(metal, o, f);
+      continue;
+    }
     let indices, alpha;
     if (o.pts && progress === 1) {
       let pixels = strokePixels(o);
@@ -340,6 +374,11 @@ export function render(el, state, side, light = 0, progress = 1) {
         masks.set(o, ctx);
       }
       alpha = ctx.getImageData(0, 0, W, H).data;
+    }
+    if (relief) {
+      stampMetal(metal, o, f, alpha, indices, replay);
+      if (indices) for (const i of indices) alpha[i] = 0;
+      continue;
     }
     for (let p = 0, count = indices ? indices.length : W * H; p < count; p++) {
       let i = indices ? indices[p] : p * 4 + 3;
@@ -358,7 +397,7 @@ export function render(el, state, side, light = 0, progress = 1) {
         rib = sin(phase),
         grain = sin(x * 92.1 + y * 57.1) * 7;
       if (thread && o.style === "Running" && rib < -0.64) continue;
-      let shine = sin(x * 0.009 + y * 0.004 + light * 5),
+      let shine = sin(x * 0.009 + y * 0.004 + reflected * 5),
         shadow = i + off * Math.ceil(depth * 0.8);
       for (let j = 0; j < 3; j++) {
         let n = i - 3 + j,
@@ -367,9 +406,9 @@ export function render(el, state, side, light = 0, progress = 1) {
         if (thread)
           v =
             v * (0.91 + 0.19 * rib) +
-            Math.max(0, rib) * 29 +
+            Math.max(0, rib) * (29 + diffuse * 40) +
             grain +
-            edge * 65 +
+            edge * (65 + diffuse * 34) +
             (o.style === "Chain" ? 25 * cos(phase + sin(y) * 2) : 0);
         else if (f === "Foil")
           v =

@@ -1,10 +1,4 @@
 :root {
-  --accent: #1b1b19;
-  --accent-hover: #363634;
-  --accent-soft: #edece7;
-  --focus-ring: #938a80;
-  --text-primary: #1b1b19;
-  --icon-default: #2d2d2a;
   --bar: 80px;
   --foot: 146px;
   --edge: clamp(22px, 2.55vw, 52px);
@@ -28,28 +22,21 @@ main {
   height: 100dvh;
   overflow: hidden;
   position: relative;
-  background: linear-gradient(
-    118deg,
-    #e2e2df 0%,
-    #ecebe7 36%,
-    #e6e5e1 70%,
-    #d9d9d6 100%
-  );
+  background-color: var(--bg-canvas);
   letter-spacing: -0.015em;
+  transition:
+    background-color var(--duration-base),
+    color var(--duration-base);
 }
-main::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 170 170' width='170' height='170' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.83' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath filter='url(%23n)' opacity='.11' d='M0 0h170v170H0z'/%3E%3C/svg%3E");
-  pointer-events: none;
-  mix-blend-mode: multiply;
+[data-brand="quiet-luxury"] main.ql-grain {
+  background-image: var(--grain-image), var(--ql-studio);
+  background-blend-mode: multiply, normal;
 }
 header,
 footer,
 .row,
 .tabs,
-strong,
+.imprint-logo,
 nav,
 .controls,
 .palette {
@@ -70,21 +57,21 @@ header {
   height: var(--bar);
   top: 0;
 }
-strong {
+.imprint-logo {
   font-size: 25px;
   font-weight: 620;
   letter-spacing: -1.55px;
   gap: 8px;
   line-height: 1;
 }
-strong svg {
+.imprint-logo svg {
   width: 30px;
   height: 30px;
   fill: currentColor;
 }
 i {
   height: 17px;
-  border-left: 1px solid #16140e30;
+  border-left: 1px solid var(--border-strong);
   margin: 0 11px;
 }
 header .row:first-child i {
@@ -96,7 +83,7 @@ header .row:first-child i {
   background: none;
   font-size: 13px;
   letter-spacing: -0.015em;
-  color: #4e4d49;
+  color: var(--text-secondary);
   min-width: 50px;
   padding: 0;
   field-sizing: content;
@@ -112,7 +99,7 @@ header .row:first-child i {
 }
 .name + button svg {
   width: 14px;
-  color: #494844;
+  color: var(--icon-default);
 }
 .tabs,
 .samples {
@@ -127,13 +114,13 @@ header .row:first-child i {
   padding: 7px 1px;
   font-size: 13px;
   font-weight: 500;
-  color: #676763;
+  color: var(--text-secondary);
   position: relative;
   letter-spacing: -0.015em;
 }
 .tabs button:hover,
 .tabs .on {
-  color: #191918;
+  color: var(--text-primary);
 }
 .tabs .on:after {
   content: "";
@@ -154,7 +141,7 @@ header .b-button:not(.b-button--icon) {
   letter-spacing: -0.015em;
 }
 header [aria-label="Preview"].b-button {
-  color: #222;
+  color: var(--text-primary);
   padding: 0 6px;
   margin: 0 4px 0 -5px;
 }
@@ -167,7 +154,7 @@ header [aria-label="Share"] svg {
   opacity: 0.33;
 }
 .b-button[data-variant="ghost"]:hover:not(:disabled) {
-  background-color: #0000000a;
+  background-color: var(--bg-hover);
 }
 header .b-button--icon svg {
   width: 17px;
@@ -284,12 +271,9 @@ aside,
 nav,
 aside {
   border-radius: 12px;
-  background: #fbfbf9;
+  background: var(--bg-raised);
   padding: 5px;
-  box-shadow:
-    0 0 0 1px #3936300c,
-    0 1px 3px #2824180e,
-    0 3px 12px #28241a09;
+  box-shadow: var(--shadow-medium);
   gap: 4px;
 }
 nav .b-button {
@@ -312,13 +296,13 @@ nav:before {
   position: absolute;
   bottom: 89px;
   width: 24px;
-  border-top: 1px solid #0002;
+  border-top: 1px solid var(--border-default);
 }
 nav .b-button.active[data-variant="ghost"] {
-  background: #222220;
+  background: var(--accent);
 }
 nav .b-button.active[data-variant="ghost"] svg {
-  color: white;
+  color: var(--text-on-accent);
 }
 .palette {
   left: auto;
@@ -387,7 +371,7 @@ footer {
 .samples button {
   display: grid;
   gap: 11px;
-  color: #585751;
+  color: var(--text-secondary);
   font-size: 12px;
   letter-spacing: -0.01em;
   padding: 0;
@@ -406,11 +390,11 @@ footer {
   transform: translateY(-4px);
 }
 .samples .current canvas {
-  outline: 1.5px solid #22221e;
+  outline: 1.5px solid var(--text-primary);
   outline-offset: 4px;
 }
 .samples .current {
-  color: #181815;
+  color: var(--text-primary);
   font-weight: 600;
 }
 .zoom,
@@ -473,9 +457,10 @@ select {
   border: 1px solid var(--border-default);
   border-radius: 7px;
   padding: 7px;
-  background: white;
+  background: var(--bg-surface);
+  color: var(--text-primary);
   font-size: 13px;
-  accent-color: #70202a;
+  accent-color: var(--accent);
 }
 input[type="color"] {
   padding: 0;
@@ -584,7 +569,7 @@ aside .row button:first-child:not(.dot) {
   max-width: 110px;
 }
 aside input[type="range"] {
-  accent-color: #222;
+  accent-color: var(--accent);
 }
 aside label input:not([type]) {
   max-width: 145px;
@@ -668,11 +653,11 @@ aside.Share {
   header {
     height: 60px;
   }
-  strong {
+  .imprint-logo {
     font-size: 22px;
     gap: 5px;
   }
-  strong svg {
+  .imprint-logo svg {
     width: 27px;
   }
   .name,
@@ -983,4 +968,103 @@ aside .head span {
 }
 .envelope .address {
   top: 66%;
+}
+.card.metal:not(.Layered) {
+  box-shadow:
+    0 1px 0 #8b8984,
+    0 2px 0 #4f504e,
+    0 3px 2px #12120d59,
+    2px 7px 10px -2px #24241e50,
+    9px 23px 35px -14px #29282348;
+}
+.card.metal::after {
+  background: none;
+  box-shadow:
+    inset 0 1px 1px #fff7,
+    inset -1px -1px 1px #1112;
+}
+.controls [role="status"] {
+  flex-basis: 100%;
+  text-align: center;
+  font-size: 12px;
+}
+.preview .card canvas:active {
+  cursor: grabbing !important;
+}
+@media (max-width: 760px) {
+  .controls {
+    align-content: center;
+    row-gap: 16px;
+    padding: 0 10px;
+  }
+  .controls label {
+    justify-content: space-between;
+    width: min(44vw, 166px);
+  }
+  .controls input[type="range"] {
+    width: min(29vw, 110px);
+  }
+  .controls .deviceTilt {
+    width: min(44vw, 166px);
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .controls {
+    height: var(--foot);
+    gap: 6px 10px;
+  }
+  .controls label {
+    width: auto;
+  }
+  .controls input[type="range"] {
+    width: 78px;
+  }
+  .controls .deviceTilt {
+    width: auto;
+  }
+}
+
+aside.File hr {
+  margin: 2px 0;
+  border: 0;
+  border-top: 1px solid var(--border-default);
+  width: 100%;
+}
+aside.File select,
+aside.File input:not([type]) {
+  width: 124px;
+}
+aside.File label {
+  color: var(--text-secondary);
+}
+aside :is(input, textarea, select):focus-visible,
+.name:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+[data-brand="quiet-luxury"] aside :is(input:not([type]), textarea, select) {
+  box-shadow: var(--ql-inset);
+}
+[data-brand="quiet-luxury"] aside .head {
+  font: 400 23px/1.25 var(--font-editorial);
+  letter-spacing: -0.025em;
+}
+[data-brand="quiet-luxury"] nav {
+  background: var(--bg-surface);
+}
+[data-brand="quiet-luxury"] nav .active {
+  box-shadow: inset 0 1px 2px #0003;
+}
+[data-theme="dark"] .palette label {
+  border-color: var(--border-strong);
+}
+.envelope .address,
+.envelope button small {
+  color: #252523;
+}
+@media (prefers-reduced-motion: reduce) {
+  main,
+  .samples canvas {
+    transition: none;
+  }
 }

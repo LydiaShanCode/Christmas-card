@@ -1,0 +1,23 @@
+.b-brand-picker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--text-secondary);
+  font: var(--text-mini);
+}
+.b-brand-picker select {
+  font: var(--text-small);
+  background: var(--bg-raised);
+  color: var(--text-primary);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  height: 30px;
+  padding: 0 6px;
+  cursor: pointer;
+  box-shadow: var(--shadow-low);
+}
+.b-brand-picker select:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}

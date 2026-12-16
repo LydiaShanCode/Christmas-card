@@ -1,0 +1,48 @@
+/* Stop component treatments at a nested Base preview. */
+@scope ([data-brand="quiet-luxury"]) to ([data-brand="base"]) {
+  .b-button[data-variant='primary']:not(:focus-visible) {
+    box-shadow:
+      inset 0 1px 1px #ffffff30,
+      0 1px 2px #14130928;
+  }
+  .b-button[data-variant='secondary']:not(:focus-visible),
+  .b-tabs__tab[data-active]:not(:focus-visible),
+  .b-kbd {
+    box-shadow: var(--shadow-low);
+  }
+  .b-input:not(:focus-within),
+  .b-switch__track:not(:focus-visible),
+  .b-checkbox__box[data-state='off']:not(:focus-visible) {
+    box-shadow: var(--ql-inset);
+  }
+  .b-switch__track[data-state='on'] .b-switch__thumb {
+    background: var(--text-on-accent);
+  }
+  .b-button:active:not(:disabled, :focus-visible) {
+    transform: translateY(0.5px);
+    box-shadow: inset 0 1px 3px #18181538;
+  }
+  .b-button svg.lucide,
+  .b-menu svg.lucide,
+  .b-input svg.lucide {
+    stroke-width: 1.6;
+  }
+  .b-menu,
+  .b-card {
+    border-color: var(--border-default);
+  }
+  .b-button,
+  .b-label,
+  .b-badge,
+  .b-menu__item,
+  .b-tabs__tab {
+    letter-spacing: -0.012em;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-brand='quiet-luxury'] {
+    --duration-fast: 0ms;
+    --duration-base: 0ms;
+    --duration-slow: 0ms;
+  }
+}

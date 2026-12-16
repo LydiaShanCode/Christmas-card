@@ -1,0 +1,56 @@
+/* The brand and the host's color scheme are independent. */
+[data-brand='quiet-luxury'],
+[data-brand='quiet-luxury'] [data-theme] {
+  --porcelain: #faf9f7;
+  --chalk: #f2f1ee;
+  --limestone: #e8e7e3;
+  --fog: #d1d1ce;
+  --pewter: #a6a6a1;
+  --graphite: #484845;
+  --carbon: #252523;
+  --bg-well: light-dark(var(--limestone), #191917);
+  --bg-canvas: light-dark(var(--chalk), #20201e);
+  --bg-surface: light-dark(var(--porcelain), var(--carbon));
+  --bg-raised: light-dark(#fffefc, #32322f);
+  --bg-hover: light-dark(#e9e8e4, #3b3b37);
+  --bg-selected: light-dark(#dfded9, #454540);
+  --bg-overlay: light-dark(#211e192e, #09080788);
+  --text-primary: light-dark(var(--carbon), var(--chalk));
+  --text-secondary: light-dark(#64635f, #bdbcb5);
+  --text-tertiary: light-dark(#73716b, var(--pewter));
+  --icon-default: light-dark(var(--graphite), var(--fog));
+  --icon-faint: light-dark(#918f88, #83817b);
+  --border-faint: light-dark(#ebeae6, #32322f);
+  --border-default: light-dark(#deddd7, #41413d);
+  --border-strong: light-dark(#c4c2ba, #676660);
+  --accent: light-dark(var(--carbon), var(--limestone));
+  --accent-hover: light-dark(var(--graphite), #fffefa);
+  --accent-text: var(--text-primary);
+  --accent-soft: light-dark(#38352e14, #f7f2e31a);
+  --text-on-accent: light-dark(var(--porcelain), #20201e);
+  --status-done: var(--accent);
+  --focus-ring: light-dark(#59584fcc, #e5e1d5cc);
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --duration-fast: 155ms;
+  --duration-base: 230ms;
+  --duration-slow: 320ms;
+  --ease-out: cubic-bezier(0.22, 0.68, 0.18, 1);
+  --ql-rim: light-dark(#fffffce6, #ffffff30);
+  --ql-cut: light-dark(#302d265c, #000b);
+  --ql-face: light-dark(#cbcbc6, #40403c);
+  --ql-inset: inset 0 1px 2px light-dark(#322d2117, #0006), 0 1px 0 var(--ql-rim);
+  --shadow-low: inset 0 1px 0 var(--ql-rim), 0 1px 2px light-dark(#352b1914, #0005);
+  --shadow-medium:
+    0 0 0 1px light-dark(#332e2410, #ffffff0d), var(--shadow-low), 1px 6px 16px -6px light-dark(#352b1921, #0008);
+  --shadow-high: var(--shadow-medium), 2px 18px 38px -14px light-dark(#382f1e36, #000a);
+  --font-editorial: 'Iowan Old Style', 'Baskerville', 'Times New Roman', serif;
+  --ql-studio: linear-gradient(
+    118deg,
+    var(--bg-well),
+    var(--bg-canvas) 38%,
+    var(--bg-well) 75%,
+    light-dark(#dcdcd8, #171716)
+  );
+}

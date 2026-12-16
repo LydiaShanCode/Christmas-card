@@ -1,6 +1,7 @@
 import React, { useState as use, useEffect, useRef } from "react";
+import { useDeviceTilt, lighting } from "./orientation";
 import { createRoot } from "react-dom/client";
-import { Button, IconButton } from "./base";
+import { Button, IconButton, BrandSwitcher, useBrand } from "./base";
 import * as I from "lucide-react";
 import "@fontsource/great-vibes/latin.css";
 import "@fontsource/pinyon-script/latin.css";
@@ -9,6 +10,7 @@ import { strToU8, strFromU8, zlibSync, unzlibSync } from "fflate";
 import {
   mask,
   clearMasks,
+  finishFor,
   stagReady,
   materials,
   colors,
@@ -195,6 +197,30 @@ function Sample({ m, color }) {
   );
 }
 function App() {
+  const choice = useBrand("imprint-brand", "quiet-luxury");
+  const [appearance, setAppearance] = use(() => {
+    try {
+      return localStorage.getItem("imprint-appearance") || "Light";
+    } catch {
+      return "Light";
+    }
+  });
+  React.useLayoutEffect(() => {
+    const media = matchMedia("(prefers-color-scheme: dark)");
+    const apply = () => {
+      document.documentElement.dataset.theme =
+        appearance === "Dark" || (appearance === "System" && media.matches)
+          ? "dark"
+          : "light";
+    };
+    apply();
+    media.addEventListener("change", apply);
+    try {
+      localStorage.setItem("imprint-appearance", appearance);
+    } catch {}
+    return () => media.removeEventListener("change", apply);
+  }, [appearance]);
+
   let [doc, set] = use(start),
     [side, page] = use(0),
     [sel, select] = use(-1),
@@ -228,11 +254,36 @@ function App() {
     drag = useRef(),
     touch = useRef(new Map()).current,
     frame = useRef(),
-    lamp = useRef(0);
+    cover = useRef(),
+    replayStart = useRef(null);
   let { m, palette, pages } = doc,
     list = pages[side],
     obj = list[sel],
-    target = obj || pen;
+    activePen =
+      m === 2 && !pen.explicitFinish
+        ? { ...pen, pen: "Stylus", finish: "Emboss" }
+        : pen,
+    target = obj || activePen;
+  const metal = m === 2;
+  const finish = finishFor(target, m);
+  const sensor = useDeviceTilt(stage > 0 || (!preview && tool !== "Select"));
+  const [lightX, lightY] = lighting(light, tilt, sensor.offset);
+  const [coverX, coverY] = lighting(light, tilt, sensor.offset, -1.8 * open);
+  const deviceControl = sensor.supported && (
+    <>
+      <Button
+        className="deviceTilt"
+        icon={<I.Smartphone />}
+        aria-pressed={sensor.enabled}
+        disabled={sensor.pending}
+        onClick={sensor.toggle}
+        variant={sensor.enabled ? "primary" : "secondary"}
+      >
+        Device tilt
+      </Button>
+      {sensor.message && <small role="status">{sensor.message}</small>}
+    </>
+  );
   const fx = (mode) => sound && play(mode);
   function record() {
     history.push(doc);
@@ -248,8 +299,9 @@ function App() {
     change({ pages: pages.map((a, i) => (i === side ? l : a)) }, save);
   }
   function edit(p) {
+    if (p.finish) p.explicitFinish = true;
     if (obj && p.color) p.autoInk = false;
-    if (!obj) settings({ ...pen, ...p });
+    if (!obj) settings({ ...(p.finish ? activePen : pen), ...p });
     else if (!obj.lock)
       layers(list.map((a, i) => (i === sel ? { ...a, ...p } : a)));
   }
@@ -287,15 +339,10 @@ function App() {
     choose("Select");
     show("Edit");
   }
+  const [replayID, restartReplay] = use(0);
   function replay() {
-    cancelAnimationFrame(frame.current);
-    let t = performance.now();
-    function tick() {
-      let p = Math.min(1, (performance.now() - t) / 3000);
-      render(cv.current, doc, side, light, p);
-      if (p < 1) frame.current = requestAnimationFrame(tick);
-    }
-    tick();
+    replayStart.current = performance.now();
+    restartReplay((id) => id + 1);
   }
   useEffect(() => {
     Promise.allSettled([
@@ -318,12 +365,25 @@ function App() {
       }
   }, [doc]);
   useEffect(() => {
-    cancelAnimationFrame(frame.current);
-    frame.current = requestAnimationFrame(() =>
-      render(cv.current, doc, side, light),
-    );
+    replayStart.current = null;
+  }, [doc, side, preview]);
+  useEffect(() => {
+    function paintCard() {
+      const start = replayStart.current;
+      const progress =
+        start == null ? 1 : Math.min(1, (performance.now() - start) / 3000);
+      render(cv.current, doc, side, lightX, progress, lightY);
+      if (progress < 1) frame.current = requestAnimationFrame(paintCard);
+      else replayStart.current = null;
+    }
+    paintCard();
     return () => cancelAnimationFrame(frame.current);
-  }, [doc, side, ready, light]);
+  }, [doc, side, ready, lightX, lightY, replayID]);
+  const showingCover =
+    preview && doc.format !== "Flat" && open > 0 && open < 51;
+  useEffect(() => {
+    if (showingCover) render(cover.current, doc, 0, coverX, 1, coverY);
+  }, [showingCover, doc, ready, coverX, coverY]);
   function exit() {
     E(0);
     V(false);
@@ -397,7 +457,7 @@ function App() {
       fx("pen");
       record();
       d.before = doc;
-      d.drawing = { ...pen, x, y, pts: [[0, 0, r]] };
+      d.drawing = { ...activePen, x, y, pts: [[0, 0, r]] };
       layers([...list, d.drawing], false);
       return;
     }
@@ -415,7 +475,7 @@ function App() {
         size: 96,
         text: "Your text",
         color: pen.color,
-        finish: pen.finish,
+        finish: activePen.finish,
       });
       return;
     }
@@ -429,23 +489,7 @@ function App() {
   }
   function move(e) {
     let d = drag.current;
-    if (!d) {
-      if (
-        preview &&
-        e.pointerType === "mouse" &&
-        e.timeStamp - lamp.current > 90
-      ) {
-        lamp.current = e.timeStamp;
-        L(e.clientX / innerWidth - 0.5);
-      }
-      if (preview && e.pointerType === "mouse")
-        T([
-          (e.clientX / innerWidth - 0.5) * 13,
-          (0.5 - e.clientY / innerHeight) * 13,
-        ]);
-      return;
-    }
-    if (!touch.has(e.pointerId)) return;
+    if (!d || !touch.has(e.pointerId)) return;
     touch.set(e.pointerId, e);
     if (d.pinch) {
       if (touch.size === 2) {
@@ -471,9 +515,22 @@ function App() {
     let dx = e.clientX - d.cx,
       dy = e.clientY - d.cy;
     if (preview) {
-      if (doc.format !== "Flat" && Math.abs(dx) > Math.abs(dy))
-        fold(d.open - dx / 3);
-      else T([d.tilt[0] + dx / 4, d.tilt[1] - dy / 4]);
+      // Reserve the outer edges for opening and closing. Choose the
+      // gesture once so crossing a diagonal never switches modes.
+      if (!d.gesture) {
+        if (Math.hypot(dx, dy) < 3) return;
+        const atEdge = d.open > 0 ? d.x < W * 0.15 : d.x > W * 0.85;
+        d.gesture =
+          doc.format !== "Flat" && atEdge && Math.abs(dx) > Math.abs(dy)
+            ? "fold"
+            : "tilt";
+      }
+      if (d.gesture === "fold") fold(d.open - dx / 3);
+      else
+        T([
+          Math.max(-85, Math.min(85, d.tilt[0] + dx / 5)),
+          Math.max(-65, Math.min(65, d.tilt[1] - dy / 5)),
+        ]);
       return;
     }
     if (tool === "Pan") {
@@ -567,7 +624,11 @@ function App() {
   const options = (label, value, values, fn) => (
     <label>
       {label}
-      <select value={value} onChange={(e) => fn(e.target.value)}>
+      <select
+        aria-label={label}
+        value={value}
+        onChange={(e) => fn(e.target.value)}
+      >
         {values.map((x) => (
           <option key={x}>{x}</option>
         ))}
@@ -591,6 +652,9 @@ function App() {
       .map((x) => parseInt(x, 16));
     const ink = r * 0.2126 + g * 0.7152 + b * 0.0722 < 128 ? "#faedcd" : red;
     change({
+      ...(index === 2 && doc.studs == null
+        ? { studs: pages[0].some((o) => o.kind === "Stag" && o.autoInk) }
+        : {}),
       m: index,
       palette: next,
       pages: pages.map((page) =>
@@ -603,11 +667,21 @@ function App() {
   function paint(v) {
     material(m, v);
   }
+  const studs = metal && doc.format !== "Die-cut" && (
+    <label>
+      Corner studs
+      <input
+        type="checkbox"
+        checked={!!doc.studs}
+        onChange={(e) => change({ studs: e.target.checked })}
+      />
+    </label>
+  );
   let effects = (
     <>
       {options(
         "Finish",
-        target.finish,
+        finish,
         [
           "Ink",
           "Embroidery",
@@ -623,8 +697,9 @@ function App() {
           fx();
         },
       )}
-      {tint("Color", target.color, (color) => edit({ color }))}
-      {target.finish === "Foil" && (
+      {!["Emboss", "Engrave", "Deboss", "Gloss"].includes(finish) &&
+        tint("Color", target.color, (color) => edit({ color }))}
+      {finish === "Foil" && (
         <div className="row">
           {["#dba94b", "#c0c4c9", "#cc8976"].map((color) => (
             <button
@@ -637,7 +712,7 @@ function App() {
           ))}
         </div>
       )}
-      {target.finish === "Embroidery" && (
+      {finish === "Embroidery" && (
         <>
           {options(
             "Stitch",
@@ -648,7 +723,7 @@ function App() {
           {range("Length", target.stitch, 3, 17, (stitch) => edit({ stitch }))}
         </>
       )}
-      {target.finish !== "Ink" &&
+      {finish !== "Ink" &&
         range("Depth", target.depth, 1, 10, (depth) => edit({ depth }))}
     </>
   );
@@ -687,6 +762,7 @@ function App() {
   );
   return (
     <main
+      className="ql-grain"
       onClick={() => {
         if (hide) B(false);
       }}
@@ -694,7 +770,7 @@ function App() {
       {!hide && !stage && (
         <header>
           <div className="row">
-            <strong>
+            <strong className="imprint-logo ql-deboss">
               <svg viewBox="0 0 32 32" aria-hidden="true">
                 <path d="M0 8 4 6 13 29 9 29 Z M6 5 10 3 15 29 14 29 Z M12.4 2 16 1 19 1 17.1 29 16 29Z M21.4 2 26 4 19.3 29 18.2 29 Z M28 5 32 7.6 23 29 20.5 29 Z" />
               </svg>
@@ -803,7 +879,12 @@ function App() {
           }}
         >
           <div
-            className={"card " + doc.format + (ready ? " ready" : "")}
+            className={
+              "card " +
+              doc.format +
+              (metal ? " metal" : "") +
+              (ready ? " ready" : "")
+            }
             style={{
               "--paper": palette[m],
               transform:
@@ -826,27 +907,25 @@ function App() {
               }}
               onPointerDown={down}
               onPointerMove={move}
+              title={
+                preview
+                  ? doc.format === "Flat"
+                    ? "Drag to tilt"
+                    : "Drag to tilt · Drag from the edge to fold"
+                  : undefined
+              }
               onPointerUp={up}
               onPointerCancel={up}
             />
             {guide.map((g) => (
               <div key={g} className={g} />
             ))}
-            {preview && doc.format !== "Flat" && open > 0 && open < 51 && (
+            {showingCover && (
               <div
                 className="fold"
                 style={{ transform: "rotateY(" + -open * 1.8 + "deg)" }}
               >
-                <canvas
-                  width={W}
-                  height={H}
-                  ref={(e) => {
-                    if (e && !e.dataset.drawn) {
-                      render(e, doc, 0, light);
-                      e.dataset.drawn = "1";
-                    }
-                  }}
-                />
+                <canvas width={W} height={H} ref={cover} />
               </div>
             )}
             {preview && doc.format === "Pop-up" && open > 0 && (
@@ -979,6 +1058,14 @@ function App() {
               </div>
               {panel === "File" && (
                 <>
+                  <BrandSwitcher {...choice} />
+                  {options(
+                    "Appearance",
+                    appearance,
+                    ["Light", "Dark", "System"],
+                    setAppearance,
+                  )}
+                  <hr />
                   <label>
                     Title
                     <input
@@ -1022,6 +1109,7 @@ function App() {
                     ))}
                   </div>
                   {tint("Custom", palette[m], (v) => paint(v))}
+                  {studs}
                 </>
               )}
               {panel === "Card" && (
@@ -1048,7 +1136,9 @@ function App() {
                       ],
                       (pop) => change({ pop }),
                     )}
+                  {studs}
                   {range("Lighting", light, -1, 1, L, 0.05)}
+                  {deviceControl}
                   <small>
                     {saved ? "Saved on this device" : "Storage full"}
                   </small>
@@ -1169,7 +1259,7 @@ function App() {
                 <>
                   {options(
                     "Tool",
-                    pen.pen,
+                    activePen.pen,
                     [
                       "Fountain",
                       "Calligraphy",
@@ -1185,6 +1275,7 @@ function App() {
                       settings({
                         ...pen,
                         pen: p,
+                        explicitFinish: true,
                         width:
                           { "Fine liner": 3, Brush: 24, Chalk: 18, Pencil: 5 }[
                             p
@@ -1323,6 +1414,7 @@ function App() {
           {doc.format !== "Flat" && range("Open", open, 0, 100, fold)}
           {range("Light", light, -1, 1, L, 0.01)}
           {range("Tilt", tilt[0], -85, 85, (v) => T([v, tilt[1]]))}
+          {deviceControl}
           {list.some((o) => o.pts) && <Button onClick={replay}>Replay</Button>}
           {zoomer}
         </footer>
