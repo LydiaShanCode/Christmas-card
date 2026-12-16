@@ -1051,6 +1051,10 @@ function App() {
           </div>
 
           <div className="row">
+            {btn("Sound", sound ? I.Volume2 : I.VolumeX, () => {
+              S(!sound);
+              if (!sound) play();
+            })}
             <Button
               aria-label="Share"
               variant="primary"
@@ -1297,16 +1301,7 @@ function App() {
               ))}
             </Menu>
           </nav>
-          <footer>
-            <div className="row utility">
-              {" "}
-              {btn("Sound", sound ? I.Volume2 : I.VolumeX, () => {
-                S(!sound);
-                if (!sound) play();
-              })}
-            </div>
-            {zoomer}
-          </footer>
+          <footer>{zoomer}</footer>
           {panel && panel !== "Edit" && (
             <aside className={panel}>
               <div className="row head">

@@ -280,11 +280,11 @@ nav.editor-tools .b-button.active[data-variant="ghost"] {
   border-radius: 50%;
 }
 footer {
+  justify-content: flex-end;
   bottom: 0;
   height: var(--foot);
 }
-.zoom,
-.utility {
+.zoom {
   align-self: flex-end;
   margin-bottom: calc(var(--foot) * 0.23);
   gap: 3px;
@@ -301,9 +301,11 @@ footer {
   width: 15px;
   height: 15px;
 }
-.utility svg {
-  width: 18px;
-  height: 18px;
+header [aria-label="Sound"] svg {
+  color: #bcbcbc;
+}
+header [aria-label="Sound"]:is(:hover, :focus-visible) svg {
+  color: var(--text-secondary);
 }
 aside {
   left: auto;
@@ -493,15 +495,11 @@ aside.File {
     height: 98px;
     padding: 0;
   }
-  .utility,
   .zoom {
     position: absolute;
     bottom: 79px;
     margin: 0;
     gap: 0;
-  }
-  .utility {
-    left: 8px;
   }
   .zoom {
     right: 8px;
@@ -519,9 +517,6 @@ aside.File {
   }
 }
 @media (max-width: 370px) {
-  .utility .b-button:nth-child(2) {
-    display: none;
-  }
 }
 @media (max-height: 520px) {
   :root {
@@ -599,7 +594,6 @@ aside .head span {
     --bar: 48px;
     --foot: 78px;
   }
-  .utility,
   .zoom {
     bottom: 22px;
   }
@@ -775,7 +769,7 @@ nav > .b-button:nth-child(7)::before {
 .material-picker .b-menu__icon {
   width: 32px;
 }
-footer :is(.zoom, .utility) {
+footer .zoom {
   margin-bottom: 31px;
 }
 @media (max-width: 760px) {
@@ -805,7 +799,7 @@ footer :is(.zoom, .utility) {
     width: 24px;
     height: 21px;
   }
-  footer :is(.zoom, .utility) {
+  footer .zoom {
     margin: 0;
     bottom: calc(71px + env(safe-area-inset-bottom));
   }
