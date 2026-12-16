@@ -31,7 +31,7 @@ const check = require("node:assert/strict");
     await snap("cardstock");
     await tap("Layers");
     await p.getByText("Stag", { exact: true }).click();
-    await p.locator("aside input[type=color]").fill("#ff0011");
+    await p.locator(".art-tools input[type=color]").fill("#ff0011");
     await p.getByText("Cotton", { exact: true }).click();
     check.equal((await state()).pages[0][0].color, "#ff0011");
     await p.reload();

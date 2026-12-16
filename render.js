@@ -1,6 +1,6 @@
 import { textRuns } from "./base/components/RichText";
 import { pose, landStag } from "./reaction";
-import { timeline } from "./motion";
+import { animated, timeline } from "./motion";
 import { makeMetal, hasDie, stampMetal, clearDies, cornerStuds } from "./metal";
 export function finishFor(layer, m) {
   return m === 2 &&
@@ -387,9 +387,18 @@ export function render(
     const replay =
       !!action ||
       (t < 1 &&
-        (o.animation === "Write on" || (o.pts && o.animation !== "Fade")));
+        ((!animated(o) && o.text != null) ||
+          o.animation === "Write on" ||
+          (o.pts && o.animation !== "Fade")));
     const opacity = replay ? 1 : t;
-    const press = o.animation === "Press" ? t : 1;
+    const press =
+      o.animation === "Press" ||
+      (!animated(o) &&
+        !o.pts &&
+        o.text == null &&
+        ["Emboss", "Deboss", "Engrave"].includes(finishFor(o, m)))
+        ? t
+        : 1;
     let f = finishFor(o, m),
       thread = f === "Embroidery",
       dip = ["Deboss", "Engrave"].includes(f),

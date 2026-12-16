@@ -33,46 +33,7 @@ export function Lettering({
   const [panel, setPanel] = useState("");
   const [size, setSize] = useState(String(o.size));
   const shift = { left: 0, center: 50, right: 100 }[o.align];
-  useLayoutEffect(() => {
-    function place() {
-      const b = bar.current;
-      const r = field.current.getBoundingClientRect();
-      const view = window.visualViewport;
-      const h = view?.height || innerHeight;
-      const y = view?.offsetTop || 0;
-      const x = Math.max(
-        8,
-        Math.min(
-          innerWidth - b.offsetWidth - 8,
-          (r.left + r.right - b.offsetWidth) / 2,
-        ),
-      );
-      const card = field.current.closest(".card").getBoundingClientRect();
-      const above = card.top - b.offsetHeight - 18;
-      const top =
-        innerWidth <= 600 && above > y + 86
-          ? above
-          : r.top - b.offsetHeight - 18;
-      const dest = top > y + 54 ? top : r.bottom + 18;
-      b.style.left = x + "px";
-      b.style.top =
-        Math.max(y + 6, Math.min(y + h - b.offsetHeight - 8, dest)) + "px";
-      b.classList.toggle("open-up", dest > y + h / 2);
-    }
-    const observer = new ResizeObserver(place);
-    observer.observe(field.current);
-    observer.observe(bar.current);
-    window.visualViewport?.addEventListener("resize", place);
-    window.visualViewport?.addEventListener("scroll", place);
-    window.addEventListener("resize", place);
-    place();
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("resize", place);
-      window.visualViewport?.removeEventListener("resize", place);
-      window.visualViewport?.removeEventListener("scroll", place);
-    };
-  });
+  useInlineBar(field, bar);
   const toggle = (name) => setPanel((old) => (old === name ? "" : name));
   const Align = { left: AlignLeft, center: AlignCenter, right: AlignRight }[
     o.align
@@ -201,4 +162,48 @@ export function Lettering({
       )}
     </RichText>
   );
+}
+
+export function useInlineBar(field, bar) {
+  useLayoutEffect(() => {
+    function place() {
+      const b = bar.current;
+      const r = field.current.getBoundingClientRect();
+      const view = window.visualViewport;
+      const h = view?.height || innerHeight;
+      const y = view?.offsetTop || 0;
+      const x = Math.max(
+        8,
+        Math.min(
+          innerWidth - b.offsetWidth - 8,
+          (r.left + r.right - b.offsetWidth) / 2,
+        ),
+      );
+      const card = field.current.closest(".card").getBoundingClientRect();
+      const above = card.top - b.offsetHeight - 18;
+      const top =
+        innerWidth <= 600 && above > y + 86
+          ? above
+          : r.top - b.offsetHeight - 18;
+      const dest = top > y + 54 ? top : r.bottom + 52;
+      b.style.left = x + "px";
+      b.style.top =
+        Math.max(y + 6, Math.min(y + h - b.offsetHeight - 8, dest)) + "px";
+      b.classList.toggle("open-up", dest > y + h / 2);
+    }
+    if (!bar.current) return;
+    const observer = new ResizeObserver(place);
+    observer.observe(field.current);
+    observer.observe(bar.current);
+    window.visualViewport?.addEventListener("resize", place);
+    window.visualViewport?.addEventListener("scroll", place);
+    window.addEventListener("resize", place);
+    place();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", place);
+      window.visualViewport?.removeEventListener("resize", place);
+      window.visualViewport?.removeEventListener("scroll", place);
+    };
+  });
 }

@@ -1,3 +1,4 @@
+import { Selection, transformLayer } from "./Selection";
 import { Lettering } from "./Lettering";
 import { contact, interactive } from "./reaction";
 import { animated, durations } from "./motion";
@@ -385,7 +386,7 @@ function App() {
   }
   const [replayID, restartReplay] = use(0);
   const [playing, setPlaying] = use(false);
-  const hasMotion = list.some(animated);
+  const hasMotion = list.length > 0;
   const playControl = (
     <Button
       icon={playing ? <I.Square /> : <I.Play />}
@@ -433,6 +434,7 @@ function App() {
       preview &&
       !stage &&
       hasMotion &&
+      (recipient || list.some(animated)) &&
       !matchMedia("(prefers-reduced-motion: reduce)").matches;
     replayStart.current = autoplay ? performance.now() : null;
     setPlaying(autoplay);
@@ -515,7 +517,7 @@ function App() {
   function pick(x, y) {
     return list.findLastIndex((o) => !o.lock && hit(o, x, y));
   }
-  function down(e, movingText = false) {
+  function down(e, handle = false) {
     if (tool === "Text" || tool === "Select") e.preventDefault();
     if (e.pointerType === "touch" && drag.current?.stylus) return;
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -544,7 +546,8 @@ function App() {
         open,
         stylus: e.pointerType === "pen",
       });
-    if (movingText) {
+    if (handle) {
+      if (handle !== true) d.handle = handle;
       d.i = sel;
       d.list = list;
       return;
@@ -666,7 +669,16 @@ function App() {
       }
     }
     if (d.i != null) {
+      if (!d.moved && Math.hypot(dx, dy) < 2) return;
       if (!d.moved) record();
+      if (d.handle) {
+        d.moved = true;
+        layers(
+          d.list.map((o, i) => (i === d.i ? transformLayer(o, d, x, y) : o)),
+          false,
+        );
+        return;
+      }
       d.moved = true;
       let a = d.list[d.i],
         X = a.x + x - d.x,
@@ -903,7 +915,7 @@ function App() {
   );
   const editingText = !preview && panel === "Edit" && obj?.text != null;
   function motionControl(layer, label, apply) {
-    const choices = ["None", "Fade"];
+    const choices = ["Auto", "Fade"];
     if (layer.animation === "Mixed") choices.unshift("Mixed");
     if (layer.pts || layer.pen) choices.push("Draw on");
     else {
@@ -914,9 +926,14 @@ function App() {
       )
         choices.push("Press");
     }
-    return options(label, layer.animation || "None", choices, (value) => {
-      if (value !== "Mixed") apply(value);
-    });
+    return options(
+      label,
+      animated(layer) ? layer.animation : "Auto",
+      choices,
+      (value) => {
+        if (value !== "Mixed") apply(value);
+      },
+    );
   }
   const strokes = list.filter((o) => o.pts && !o.lock);
   const drawing = strokes.some((o) => o.animation !== strokes[0].animation)
@@ -1178,10 +1195,6 @@ function App() {
                     {range("Curve", obj.curve, -100, 100, (curve) =>
                       edit({ curve }),
                     )}
-                    {range("Scale", obj.s, 0.1, 4, (s) => edit({ s }), 0.01)}
-                    {range("Rotate", obj.rot, -180, 180, (rot) =>
-                      edit({ rot }),
-                    )}
                   </>
                 }
                 details={
@@ -1190,10 +1203,21 @@ function App() {
                     {motionControl(obj, "Animation", (animation) =>
                       edit({ animation }),
                     )}
-                    {animated(obj) && playControl}
+                    {playControl}
                   </>
                 }
               />
+            )}
+            {!preview && panel === "Edit" && obj && !obj.lock && (
+              <Selection
+                o={obj}
+                {...{ down, move, up, ready }}
+                close={() => reset()}
+                duplicate={() => add({ ...obj, x: obj.x + 45, y: obj.y + 45 })}
+                remove={() => remove(sel)}
+              >
+                {effects}
+              </Selection>
             )}
             {guide.map((g) => (
               <div key={g} className={g} />
@@ -1328,12 +1352,10 @@ function App() {
             </div>
             {zoomer}
           </footer>
-          {panel && !editingText && (
+          {panel && panel !== "Edit" && (
             <aside className={panel}>
               <div className="row head">
-                <span>
-                  {panel === "Edit" ? name(obj || {}) || "Edit" : panel}
-                </span>
+                <span>{panel}</span>
                 {btn("Close", I.X, () => reset())}
               </div>
               {panel === "File" && (
@@ -1521,14 +1543,7 @@ function App() {
                         Object.keys(durations),
                         (pace) => change({ pace }),
                       )}
-                      {hasMotion ? (
-                        playControl
-                      ) : (
-                        <small>
-                          Choose an effect to play this side in Preview and
-                          shared cards.
-                        </small>
-                      )}
+                      {playControl}
                     </>
                   )}
                 </>
@@ -1543,6 +1558,7 @@ function App() {
                             disabled={o.lock}
                             onClick={() => {
                               select(i);
+                              choose("Select");
                               show("Edit");
                             }}
                           >
@@ -1636,27 +1652,6 @@ function App() {
                   {effects}
                 </>
               )}
-              {panel === "Edit" && obj && (
-                <>
-                  {motionControl(obj, "Animation", (animation) =>
-                    edit({ animation }),
-                  )}
-                  {animated(obj) && playControl}
-                  {effects}
-                  {range("Scale", obj.s, 0.1, 4, (s) => edit({ s }), 0.01)}
-                  {range("Rotate", obj.rot, -180, 180, (rot) => edit({ rot }))}
-                  <div className="row">
-                    <Button
-                      onClick={() =>
-                        add({ ...obj, x: obj.x + 45, y: obj.y + 45 })
-                      }
-                    >
-                      Duplicate
-                    </Button>
-                    <Button onClick={() => remove(sel)}>Delete</Button>
-                  </div>
-                </>
-              )}
               {panel === "Share" && (
                 <>
                   {["to", "from", "address"].map((k) => (
@@ -1731,8 +1726,7 @@ function App() {
           {range("Light", light, -1, 1, L, 0.01)}
           {range("Tilt", tilt[0], -85, 85, (v) => T([v, tilt[1]]))}
           {deviceControl}
-          {(hasMotion || list.some((o) => o.pts && !o.animation)) &&
-            playControl}
+          {hasMotion && playControl}
           {zoomer}
         </footer>
       )}

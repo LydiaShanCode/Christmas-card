@@ -29,7 +29,7 @@ const assert = require("node:assert/strict");
         });
     await button("Metal").click();
     await button("Draw").click();
-    await choose("Animation: None", "Draw on");
+    await choose("Animation: Auto", "Draw on");
     for (const y of [520, 540]) {
       await p.mouse.move(440, y);
       await p.mouse.down();
@@ -37,8 +37,8 @@ const assert = require("node:assert/strict");
       await p.mouse.up();
     }
     await button("Animate").click();
-    await choose("Stag: None", "Press");
-    await choose("Merry Christmas: None", "Write on");
+    await choose("Stag: Auto", "Press");
+    await choose("Merry Christmas: Auto", "Write on");
     await choose("Speed: Natural", "Quick");
     const final = await pixels();
     await button("Replay").click();
