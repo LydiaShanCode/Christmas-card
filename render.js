@@ -1,3 +1,4 @@
+import { pearlSurface, shadePearl } from "./pearl";
 import { paperGrain, shadePaper } from "./cardstock";
 import { textRuns } from "./base/components/RichText";
 import { pose, landStag } from "./reaction";
@@ -64,6 +65,7 @@ function canvas(w, h) {
 }
 let cache = new Map();
 export function surface(m, color, w = W, h = H) {
+  if (m === 5) return pearlSurface(w, h);
   const key = [m, color, w, h].join();
   if (cache.has(key)) return cache.get(key);
   if (m === 2) {
@@ -119,9 +121,6 @@ export function surface(m, color, w = W, h = H) {
         case 3:
           f = 26 * n + 4 * q;
           break;
-        case 5:
-          f = 6 * n + 7 * q + 12 * sin(t * 11 + q);
-          break;
         case 4:
           f = 15 * n + 5 * q + (u < 0.12 || v > 0.86 ? -15 : 0);
           break;
@@ -136,14 +135,7 @@ export function surface(m, color, w = W, h = H) {
         d[i + 3] = 255;
         continue;
       }
-      for (let j = 0; j < 3; j++)
-        d[i + j] =
-          rgb[j] +
-          f +
-          6 -
-          11 * v -
-          6 * u +
-          (m === 5 ? 11 * sin(8 * t + q + 2 * j + sin(v * 10)) : 0);
+      for (let j = 0; j < 3; j++) d[i + j] = rgb[j] + f + 6 - 11 * v - 6 * u;
       d[i + 3] = 255;
     }
   c.putImageData(im, 0, 0);
@@ -376,22 +368,22 @@ export function render(
   let { m, palette, pages } = state,
     c = el.getContext("2d"),
     metal = m === 2 ? makeMetal(c, palette[m], light, rise) : null;
-  if (!metal) c.drawImage(surface(m, palette[m]), 0, 0);
+  if (m === 5) c.drawImage(pearlSurface(W, H, light, rise), 0, 0, W, H);
+  else if (!metal) c.drawImage(surface(m, palette[m]), 0, 0);
   if (metal && side === 0 && state.studs && state.format !== "Die-cut")
     cornerStuds(metal);
   let img = metal ? metal.image : c.getImageData(0, 0, W, H),
     d = img.data;
-  // The same view direction drives the foil, textile nap and pearlescence.
+  // The same view direction drives the foil and textile nap.
   const reflected = light + rise * 0.31;
   const diffuse = Math.max(-0.45, Math.min(0.45, (light - rise * 0.5) * 0.16));
-  if ([0, 5].includes(m))
+  if (m === 0)
     for (let y = 0, i = 0; y < H; y++)
       for (let x = 0; x < W; x++, i += 4) {
-        let k =
-          (m === 0 ? 11 : 26) * cos(x * 0.006 + y * 0.003 + reflected * 4);
+        let k = 11 * cos(x * 0.006 + y * 0.003 + reflected * 4);
         for (let j = 0; j < 3; j++) d[i + j] += k;
       }
-  else if (!metal && diffuse) {
+  else if (m !== 5 && !metal && diffuse) {
     const gain = 1 + 0.19 * diffuse;
     for (let i = 0; i < d.length; i += 4) {
       d[i] *= gain;
@@ -431,6 +423,7 @@ export function render(
     function stamp(alpha, indices) {
       const points = reliefPoints(img, o, f, alpha, indices, replay);
       if (metal) stampMetal(metal, points, opacity, press);
+      else if (m === 5) shadePearl(d, points, light, rise, opacity, press);
       else shadePaper(d, points, light, rise, opacity, press);
     }
     if (relief && !replay && hasDie(o)) {

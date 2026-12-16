@@ -19,7 +19,7 @@ const assert = require("node:assert/strict");
         return window.permission;
       };
     });
-    await p.goto("http://localhost:5187");
+    await p.goto(process.env.SITE || "http://localhost:5187");
     const button = (name) => p.getByRole("button", { name, exact: true });
     const card = p.locator(".card");
     const signature = () =>
@@ -50,8 +50,16 @@ const assert = require("node:assert/strict");
       await p.waitForTimeout(95);
     };
     await p.getByTitle("Material").click();
-    await p.getByRole("menuitemradio", { name: "Metal" }).click();
-    await p.waitForSelector(".metal.ready");
+    const material = process.argv[2] || "Metal";
+    await p.getByRole("menuitemradio", { name: material }).click();
+    await p.waitForSelector(
+      ".material-picker [aria-label='Material: " + material + "']",
+    );
+    if (material === "Pearl") {
+      await p.setViewportSize({ width: 1440, height: 960 });
+      await card.screenshot({ path: "/tmp/pearl-final.png" });
+      await p.setViewportSize({ width: 390, height: 844 });
+    }
     await button("Preview").tap();
     const initial = await signature();
     await send(33, 9);
