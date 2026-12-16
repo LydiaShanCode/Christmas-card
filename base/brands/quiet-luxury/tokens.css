@@ -23,6 +23,8 @@
   --border-faint: light-dark(#ebeae6, #32322f);
   --border-default: light-dark(#deddd7, #41413d);
   --border-strong: light-dark(#c4c2ba, #676660);
+  --button-primary: var(--accent);
+  --button-primary-hover: var(--accent-hover);
   --accent: light-dark(var(--carbon), var(--limestone));
   --accent-hover: light-dark(var(--graphite), #fffefa);
   --accent-text: var(--text-primary);

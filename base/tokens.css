@@ -30,6 +30,8 @@
   --border-strong: #d6d6d3;
 
   /* Accent */
+  --button-primary: #000;
+  --button-primary-hover: #242424;
   --accent: #5e6ad2;
   --accent-hover: #5461c8;
   --accent-soft: rgba(94, 106, 210, 0.14);
