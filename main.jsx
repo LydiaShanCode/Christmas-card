@@ -197,6 +197,10 @@ if (start?.pages?.length === 3) {
     pages: [front, reverse],
   };
 }
+const sealLetters = (value) =>
+  Array.from(value.toUpperCase().replace(/[^\p{L}\p{N}]/gu, ""))
+    .slice(0, 3)
+    .join("");
 const name = (o) => o.text ?? o.kind ?? o.pen;
 let audio;
 function play(mode = "click") {
@@ -293,7 +297,7 @@ function App() {
     [saved, A] = use(true),
     [ready, R] = use(false),
     [guide, G] = use([]),
-    [hide, B] = use(false);
+    [initials, setInitials] = use("");
   let cv = useRef(),
     history = useRef([]).current,
     future = useRef([]).current,
@@ -524,7 +528,10 @@ function App() {
   function exit() {
     E(0);
     V(false);
-    B(false);
+    cv.current.parentElement.classList.remove("dragging");
+    cv.current.parentElement.style.removeProperty("--travel");
+    drag.current = null;
+    touch.clear();
     go(0);
   }
   useEffect(() => {
@@ -532,7 +539,6 @@ function App() {
       if (e.key === "Escape") {
         if (preview && !recipient) exit();
         else {
-          B(false);
           reset();
         }
       }
@@ -569,7 +575,8 @@ function App() {
     );
   }
   function down(e, handle = false) {
-    if (turning.current || e.button !== 0) return;
+    if (stage || turning.current || e.button !== 0 || (mailing && touch.size))
+      return;
     if (tool === "Text" || tool === "Select") e.preventDefault();
     if (e.pointerType === "touch" && drag.current?.stylus) return;
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -682,7 +689,16 @@ function App() {
       dy = e.clientY - d.cy;
     if (Math.hypot(dx, dy) > 5) d.flip = false;
     if (preview) {
-      if (Math.hypot(dx, dy) < 3) return;
+      if (Math.hypot(dx, dy) < 5 && !d.gesture) return;
+      d.gesture ??= mailing && dy > Math.abs(dx) * 0.65 ? "insert" : "tilt";
+      if (d.gesture === "insert") {
+        const el = cv.current.parentElement;
+        el.classList.add("dragging");
+        const h = el.offsetHeight;
+        d.travel = Math.min(1, Math.max(0, dy / (h * 1.13)));
+        el.style.setProperty("--travel", d.travel);
+        return;
+      }
       T([
         Math.max(-85, Math.min(85, d.tilt[0] + dx / 5)),
         Math.max(-65, Math.min(65, d.tilt[1] - dy / 5)),
@@ -758,6 +774,13 @@ function App() {
     const d = drag.current;
     touch.delete(e.pointerId);
     if (!touch.size) drag.current = null;
+    if (d?.gesture === "insert") {
+      const el = cv.current.parentElement;
+      el.classList.remove("dragging");
+      el.style.removeProperty("--travel");
+      if (e.type === "pointerup" && d.travel > 0.34) sealCard();
+      return;
+    }
     G([]);
     if (
       e.type === "pointerup" &&
@@ -810,7 +833,24 @@ function App() {
       .then(() => M("Copied"))
       .catch(() => M("Select the link to copy"));
   }
-  const packing = stage === 4 || stage === 5;
+  const mailing = preview && !recipient;
+  const packing = stage >= 4;
+  // 0 interactive, 1–3 recipient opening, 4 closing, 6 signing, 7 stamping, 5 delivery.
+  const sealed = stage === 7 || stage === 5;
+  const names = doc.from.trim().split(/\s+/).map(sealLetters).filter(Boolean);
+  const monogram =
+    sealLetters(doc.initials || "") ||
+    (names.length > 1
+      ? Array.from(names[0])[0] + Array.from(names.at(-1))[0]
+      : Array.from(names[0] || "")[0] || "");
+  function beginShare() {
+    go(0);
+    M("");
+    U("");
+    setInitials("");
+    V(true);
+    fx("paper");
+  }
   const envelopePaper = React.useMemo(
     () => "url(" + envelopeStock(doc.env).toDataURL() + ")",
     [doc.env],
@@ -825,28 +865,33 @@ function App() {
     }
   }
   function sealCard() {
-    go(0);
-    V(true);
-    U(cardLink());
-    M("");
+    if (!mailing || stage || turning.current) return;
+    T([0, 0]);
     E(4);
     fx("paper");
   }
   useEffect(() => {
-    if (stage !== 4) return;
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      E(5);
-      return;
-    }
-    const fold = setTimeout(() => fx("paper"), 2250);
-    const press = setTimeout(() => fx("click"), 3350);
-    const done = setTimeout(() => E(5), 4000);
+    if (stage !== 4 && stage !== 7) return;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const stamp = stage === 7;
+    const sound = setTimeout(
+      () => fx(stamp ? "click" : "paper"),
+      reduced ? 0 : stamp ? 620 : 500,
+    );
+    const done = setTimeout(
+      () => {
+        if (stamp) {
+          U(cardLink());
+          E(5);
+        } else E(monogram ? 7 : 6);
+      },
+      reduced ? 0 : stamp ? 1360 : 1240,
+    );
     return () => {
-      clearTimeout(fold);
-      clearTimeout(press);
       clearTimeout(done);
+      clearTimeout(sound);
     };
-  }, [stage]);
+  }, [stage, monogram]);
   const linkField = link && (
     <>
       <Input
@@ -867,11 +912,21 @@ function App() {
       </svg>
     );
   const wax = (
-    <span className="seal" role="img" aria-label="Stag wax seal">
+    <span
+      className="seal"
+      role="img"
+      aria-label={monogram ? monogram + " wax seal" : "Stag wax seal"}
+    >
       <span
         className="wax-face"
         style={{ "--wax": doc.wax === red ? "transparent" : doc.wax }}
-      />
+      >
+        {monogram && (
+          <span className="monogram" style={{ "--seal-color": doc.wax }}>
+            {monogram}
+          </span>
+        )}
+      </span>
     </span>
   );
   const range = (label, value, min, max, fn, step = 1) => (
@@ -980,14 +1035,8 @@ function App() {
     </div>
   );
   return (
-    <main
-      className="ql-grain"
-      style={{ "--satin": satin }}
-      onClick={() => {
-        if (hide) B(false);
-      }}
-    >
-      {!hide && !stage && (
+    <main className="ql-grain" style={{ "--satin": satin }}>
+      {!preview && (
         <header>
           <div className="row">
             <strong className="imprint-logo ql-deboss">
@@ -996,95 +1045,61 @@ function App() {
               </svg>
               Imprint
             </strong>
-            {!preview && (
-              <>
-                <i />
-                <input
-                  className="name"
-                  aria-label="Card name"
-                  value={doc.name}
-                  style={{
-                    width: Math.min(24, doc.name.length * 0.88 + 1) + "ch",
-                  }}
-                  onChange={(e) => change({ name: e.target.value })}
-                />
-                {btn("Card menu", I.ChevronDown, () =>
-                  reset("Select", panel === "File" ? "" : "File"),
-                )}
-              </>
-            )}
+            <>
+              <i />
+              <input
+                className="name"
+                aria-label="Card name"
+                value={doc.name}
+                style={{
+                  width: Math.min(24, doc.name.length * 0.88 + 1) + "ch",
+                }}
+                onChange={(e) => change({ name: e.target.value })}
+              />
+              {btn("Card menu", I.ChevronDown, () =>
+                reset("Select", panel === "File" ? "" : "File"),
+              )}
+            </>
           </div>
 
           <div className="row">
-            {!preview ? (
-              <>
-                {btn(
-                  "Undo",
-                  I.Undo2,
-                  () => undo(history, future),
-                  false,
-                  !history.length,
-                )}
-                {btn(
-                  "Redo",
-                  I.Redo2,
-                  () => undo(future, history),
-                  false,
-                  !future.length,
-                )}
-                <i />
-                <Button
-                  variant="ghost"
-                  aria-label="Preview"
-                  icon={<I.Eye />}
-                  onClick={() => {
-                    reset();
-                    V(true);
-                  }}
-                >
-                  Preview
-                </Button>
-                <Button
-                  aria-label="Share"
-                  variant="primary"
-                  trailing={<I.ArrowUpRight />}
-                  onClick={() => reset("Select", "Share")}
-                >
-                  Share
-                </Button>
-              </>
-            ) : (
-              <>
-                {btn("Sound", sound ? I.Volume2 : I.VolumeX, () => {
-                  S(!sound);
-                  if (!sound) play();
-                })}
-                {btn("Inspect", I.Maximize, () => B(true))}
-                <Button
-                  onClick={
-                    recipient
-                      ? () => {
-                          E(1);
-                          go(0);
-                        }
-                      : exit
-                  }
-                >
-                  {recipient ? "Envelope" : "Edit card"}
-                </Button>
-              </>
+            {btn(
+              "Undo",
+              I.Undo2,
+              () => undo(history, future),
+              false,
+              !history.length,
             )}
+            {btn(
+              "Redo",
+              I.Redo2,
+              () => undo(future, history),
+              false,
+              !future.length,
+            )}
+            <i />
+            <Button
+              aria-label="Share"
+              variant="primary"
+              trailing={<I.ArrowUpRight />}
+              disabled={!ready}
+              onClick={beginShare}
+            >
+              Share
+            </Button>
           </div>
         </header>
       )}
       <section
-        className={preview ? "preview" : ""}
+        className={mailing ? "preview mailing" : preview ? "preview" : ""}
         onPointerDown={(e) => {
           if (e.target === e.currentTarget) reset();
         }}
       >
         <div
-          className={packing ? "holder packing" : "holder"}
+          className={
+            "holder" + (packing ? " packing" : "") + (sealed ? " stamped" : "")
+          }
           style={{
             transform:
               "translate(" +
@@ -1097,7 +1112,7 @@ function App() {
           }}
         >
           <div className="serving-paper" aria-hidden="true" />
-          {packing && (
+          {mailing && (
             <div
               className="stationery lining"
               aria-hidden="true"
@@ -1117,8 +1132,12 @@ function App() {
             <div className="pocket-flap" />
             {packing && (
               <>
-                {wax}
-                <div className="seal-press" />
+                {sealed && (
+                  <>
+                    {wax}
+                    <div className="seal-press" />
+                  </>
+                )}
                 {postage && <div className="postage">{postage}</div>}
                 <div className="mail-name">
                   {doc.to}
@@ -1161,7 +1180,7 @@ function App() {
               onPointerLeave={() => {
                 hovered.current = null;
               }}
-              tabIndex={0}
+              tabIndex={stage ? -1 : 0}
               role="button"
               aria-label={
                 side
@@ -1175,11 +1194,13 @@ function App() {
                 }
               }}
               title={
-                preview
-                  ? "Click to flip · Drag to tilt"
-                  : tool === "Select"
-                    ? "Click blank space to flip"
-                    : undefined
+                mailing
+                  ? "Click to flip · Drag down to seal"
+                  : preview
+                    ? "Click to flip · Drag to tilt"
+                    : tool === "Select"
+                      ? "Click blank space to flip"
+                      : undefined
               }
               onPointerUp={up}
               onPointerCancel={up}
@@ -1369,6 +1390,55 @@ function App() {
                   {studs}
                   {range("Lighting", light, -1, 1, L, 0.05)}
                   {deviceControl}
+                  <hr />
+                  <strong>Envelope</strong>
+                  {["to", "from", "address"].map((k) => (
+                    <Input
+                      aria-label={
+                        k === "address"
+                          ? "Address on envelope"
+                          : k === "to"
+                            ? "Recipient"
+                            : "Sender"
+                      }
+                      key={k}
+                      placeholder={
+                        k === "address"
+                          ? "Address"
+                          : k === "to"
+                            ? "Recipient"
+                            : "Sender"
+                      }
+                      value={doc[k]}
+                      onChange={(e) =>
+                        change({
+                          [k]: e.target.value,
+                          ...(k === "from" ? { initials: "" } : {}),
+                        })
+                      }
+                    />
+                  ))}
+                  <Input
+                    aria-label="Seal initials"
+                    placeholder={
+                      monogram ? "Seal initials · " + monogram : "Seal initials"
+                    }
+                    value={doc.initials || ""}
+                    onChange={(e) =>
+                      change({ initials: sealLetters(e.target.value) })
+                    }
+                  />
+                  {tint("Envelope", doc.env, (env) =>
+                    change({ env, customEnvelope: true }),
+                  )}
+                  {tint("Wax seal", doc.wax, (wax) => change({ wax }))}
+                  {options(
+                    "Stamp",
+                    doc.stamp,
+                    ["None", "Stag", "Star", "Tree", "Heart"],
+                    (stamp) => change({ stamp }),
+                  )}
+
                   <small>
                     {saved ? "Saved on this device" : "Storage full"}
                   </small>
@@ -1574,99 +1644,53 @@ function App() {
                   {finishDetails}
                 </>
               )}
-              {panel === "Share" && (
-                <>
-                  {["to", "from", "address"].map((k) => (
-                    <Input
-                      aria-label={
-                        k === "address"
-                          ? "Address on envelope"
-                          : k === "to"
-                            ? "Recipient"
-                            : "Sender"
-                      }
-                      key={k}
-                      placeholder={
-                        k === "address"
-                          ? "Address"
-                          : k === "to"
-                            ? "Recipient"
-                            : "Sender"
-                      }
-                      value={doc[k]}
-                      onChange={(e) => change({ [k]: e.target.value })}
-                    />
-                  ))}
-                  {tint("Envelope", doc.env, (env) =>
-                    change({ env, customEnvelope: true }),
-                  )}
-                  {tint("Wax seal", doc.wax, (wax) => change({ wax }))}
-                  {options(
-                    "Stamp",
-                    doc.stamp,
-                    ["None", "Stag", "Star", "Tree", "Heart"],
-                    (stamp) => change({ stamp }),
-                  )}
-                  <Button
-                    variant="primary"
-                    icon={<I.Mail />}
-                    onClick={sealCard}
-                    disabled={!ready}
-                  >
-                    Seal envelope
-                  </Button>
-                  <Button
-                    onClick={() => {
-                      go(0);
-                      V(true);
-                      E(1);
-                    }}
-                  >
-                    Preview envelope
-                  </Button>
-                  {pages.some((page) =>
-                    page.some((o) => o.font?.startsWith("local:")),
-                  ) && (
-                    <small>
-                      Device fonts aren’t included in the link. Recipients
-                      without them will see Inter.
-                    </small>
-                  )}
-                  <Button variant="ghost" onClick={share}>
-                    Copy card link
-                  </Button>
-                  {linkField}
-                  <small>
-                    Anyone with the link can open the card and read the
-                    envelope.
-                  </small>
-                  {/localhost|127\.0\.0\.1/.test(location.hostname) && (
-                    <small>
-                      Local preview only. Host the site to share across devices.
-                    </small>
-                  )}
-                </>
-              )}
             </aside>
           )}
         </>
       )}
-      {preview && !stage && !hide && (
-        <footer className="controls">
-          {range("Light", light, -1, 1, L, 0.01)}
-          {range("Tilt", tilt[0], -85, 85, (v) => T([v, tilt[1]]))}
-          {deviceControl}
-          {hasMotion && playControl}
-          {zoomer}
-        </footer>
-      )}
-      {packing && (
+      {mailing && (
         <>
           <div className="exitMail">
-            <Button onClick={exit} icon={<I.X />}>
-              Edit card
-            </Button>
+            <IconButton label="Edit card" title="Edit card" onClick={exit}>
+              <I.X />
+            </IconButton>
           </div>
+          {!stage && (
+            <button
+              className="drop-hint"
+              onClick={sealCard}
+              aria-label="Insert card"
+            >
+              <I.ArrowDown size={15} />
+              Drag the card into the envelope
+            </button>
+          )}
+          {stage === 6 && (
+            <form
+              className="delivery sign-seal"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!initials) return;
+                change({ initials });
+                E(7);
+              }}
+            >
+              <label htmlFor="initials">Your initials for the wax seal</label>
+              <div className="row">
+                <Input
+                  id="initials"
+                  aria-label="Your initials"
+                  autoComplete="off"
+                  value={initials}
+                  placeholder="AB"
+                  onChange={(e) => setInitials(sealLetters(e.target.value))}
+                />
+                <Button type="submit" variant="primary" disabled={!initials}>
+                  Stamp seal
+                </Button>
+              </div>
+            </form>
+          )}
           {stage === 5 && (
             <div className="delivery">
               <div className="row">
@@ -1701,20 +1725,27 @@ function App() {
                   Copy card link
                 </Button>
               </div>
-              {msg ? linkField : <small>Sealed and ready to share</small>}
+              {msg ? (
+                linkField
+              ) : (
+                <small>
+                  Anyone with the link can open the card and read the envelope.
+                </small>
+              )}
+              {pages.some((page) =>
+                page.some((o) => o.font?.startsWith("local:")),
+              ) && (
+                <small>
+                  Device fonts aren’t included in the link. Recipients without
+                  them will see Inter.
+                </small>
+              )}
             </div>
           )}
         </>
       )}
       {stage > 0 && !packing && (
         <>
-          {!recipient && (
-            <div className="exitMail">
-              <Button onClick={exit} icon={<I.X />}>
-                Edit card
-              </Button>
-            </div>
-          )}
           <div className={stage === 3 ? "envelope opened" : "envelope"}>
             <button
               style={{

@@ -71,8 +71,7 @@ header,
 footer,
 .row,
 .imprint-logo,
-nav,
-.controls {
+nav {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -142,11 +141,6 @@ header .b-button:not(.b-button--icon) {
   border-radius: 7px;
   margin-left: 6px;
   letter-spacing: -0.015em;
-}
-header [aria-label="Preview"].b-button {
-  color: var(--text-primary);
-  padding: 0 6px;
-  margin: 0 4px 0 -5px;
 }
 header [aria-label="Share"] svg {
   width: 16px;
@@ -327,10 +321,6 @@ footer {
   width: 18px;
   height: 18px;
 }
-.controls .zoom {
-  align-self: center;
-  margin: 0;
-}
 aside {
   left: auto;
   right: 22px;
@@ -383,14 +373,6 @@ input[type="range"] {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 6px;
-}
-.controls {
-  justify-content: center;
-  gap: 24px;
-  flex-wrap: wrap;
-}
-.controls label {
-  gap: 9px;
 }
 .envelope {
   position: absolute;
@@ -463,10 +445,6 @@ aside .dot {
 aside.File {
   top: calc(var(--bar) - 8px);
   left: 162px;
-  transform: none;
-}
-aside.Share {
-  top: calc(var(--bar) - 8px);
   transform: none;
 }
 @media (min-width: 761px) and (max-width: 1200px) {
@@ -557,7 +535,6 @@ aside.Share {
     right: 8px;
   }
   aside,
-  aside.Share,
   aside.File {
     top: auto;
     bottom: 87px;
@@ -567,13 +544,6 @@ aside.Share {
     max-height: 40dvh;
     width: 94%;
     padding: 12px 16px;
-  }
-  .controls {
-    gap: 9px;
-    height: 165px;
-  }
-  .controls .zoom {
-    position: static;
   }
 }
 @media (max-width: 370px) {
@@ -640,8 +610,7 @@ aside .head span {
   text-overflow: ellipsis;
 }
 @media (min-width: 761px) and (max-width: 960px) {
-  header .row:last-child i,
-  header .row:last-child [aria-label="Preview"] .b-button__label {
+  header .row:last-child i {
     display: none;
   }
   header .row:last-child button {
@@ -663,8 +632,7 @@ aside .head span {
     bottom: 22px;
   }
   aside,
-  aside.File,
-  aside.Share {
+  aside.File {
     bottom: 80px;
     right: 5px;
     left: auto;
@@ -710,45 +678,8 @@ aside .head span {
     inset 0 1px 1px #fff7,
     inset -1px -1px 1px #1112;
 }
-.controls [role="status"] {
-  flex-basis: 100%;
-  text-align: center;
-  font-size: 12px;
-}
 .preview .card canvas:active {
   cursor: grabbing !important;
-}
-@media (max-width: 760px) {
-  .controls {
-    align-content: center;
-    row-gap: 16px;
-    padding: 0 10px;
-  }
-  .controls label {
-    justify-content: space-between;
-    width: min(44vw, 166px);
-  }
-  .controls input[type="range"] {
-    width: min(29vw, 110px);
-  }
-  .controls .deviceTilt {
-    width: min(44vw, 166px);
-  }
-}
-@media (max-height: 520px) and (orientation: landscape) {
-  .controls {
-    height: var(--foot);
-    gap: 6px 10px;
-  }
-  .controls label {
-    width: auto;
-  }
-  .controls input[type="range"] {
-    width: 78px;
-  }
-  .controls .deviceTilt {
-    width: auto;
-  }
 }
 
 aside.File hr {
@@ -872,7 +803,7 @@ nav > .b-button:nth-child(7)::before {
 .material-picker .b-menu__icon {
   width: 32px;
 }
-footer:not(.controls) :is(.zoom, .utility) {
+footer :is(.zoom, .utility) {
   margin-bottom: 31px;
 }
 @media (max-width: 760px) {
@@ -902,7 +833,7 @@ footer:not(.controls) :is(.zoom, .utility) {
     width: 24px;
     height: 21px;
   }
-  footer:not(.controls) :is(.zoom, .utility) {
+  footer :is(.zoom, .utility) {
     margin: 0;
     bottom: calc(71px + env(safe-area-inset-bottom));
   }

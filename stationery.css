@@ -88,141 +88,173 @@
 .pocket .pocket-flap {
   filter: var(--flap-shadow);
 }
-.packing {
-  --time: 4s;
-  pointer-events: none;
+section.preview {
+  inset: 0;
 }
-.packing .serving-paper {
-  animation: clear-lace var(--time) both;
+section.mailing {
+  inset: 30px 0 60px;
 }
-.packing .card {
-  animation: insert-card var(--time) both;
+.mailing .holder {
+  width: min(82vw, 61dvh, 740px);
+  max-width: none;
+  --time: 1.36s;
 }
-.packing .stationery {
-  animation: receive-card var(--time) both;
-}
-.packing .pocket-flap {
-  animation: close-letter var(--time) both;
-}
-@keyframes clear-lace {
-  0% {
-    opacity: 1;
-  }
-  22%,
-  100% {
-    opacity: 0;
-  }
-}
-@keyframes insert-card {
-  0% {
-    transform: none;
-    z-index: 2;
-  }
-  24%,
-  30% {
-    transform: translateY(-57%) scale(0.65);
-    z-index: 2;
-  }
-  31% {
-    transform: translateY(-57%) scale(0.65);
-    z-index: 1;
-  }
-  54% {
-    transform: translateY(55%) scale(0.65);
-    z-index: 1;
-  }
-  73%,
-  100% {
-    transform: none;
-    z-index: 1;
-  }
-}
-.packing .pocket {
-  background: none;
-  box-shadow: none;
-  animation:
-    receive-card var(--time) both,
-    pocket-order var(--time) step-end both;
-}
-.packing .pocket .pocket-back {
+.mailing .serving-paper {
   display: none;
 }
-.packing .pocket .pocket-flap {
-  animation:
-    close-letter var(--time) both,
-    flap-front var(--time) step-end both;
+.mailing .card {
+  z-index: 1;
+  translate: 0 calc(-53% + var(--travel, 0) * 113%);
+  transition: translate 0.35s ease-out;
+  box-shadow:
+    0 2px 3px #40251b28,
+    0 10px 24px #40251b24;
 }
-.packing .lining .pocket-flap {
-  animation:
-    close-letter var(--time) both,
-    flap-back var(--time) step-end both;
+.mailing .card.dragging {
+  transition: none;
+  transform: none !important;
 }
-@keyframes pocket-order {
-  0% {
-    z-index: 0;
+.mailing .stationery {
+  transform: translateY(54.55%);
+  transition: transform 0.68s ease-in-out;
+  color: #fff1df;
+}
+.mailing .pocket {
+  z-index: 2;
+  background: none;
+  box-shadow: none;
+}
+.mailing .pocket-back {
+  border-radius: inherit;
+}
+.mailing .pocket .pocket-back {
+  display: none;
+}
+.mailing .lining .pocket-flap {
+  transform: rotateX(180deg);
+  animation: open-mail 0.7s ease-in-out;
+}
+@keyframes open-mail {
+  from {
+    transform: rotateX(0);
   }
-  30%,
-  100% {
-    z-index: 2;
-  }
 }
-@keyframes flap-front {
-  0% {
+.mailing .pocket .pocket-flap {
+  transform: rotateX(180deg);
+  animation: open-front 0.7s ease-in-out both;
+}
+@keyframes open-front {
+  from {
+    transform: rotateX(0);
+  }
+  49% {
     visibility: visible;
   }
-  30% {
+  50%,
+  100% {
     visibility: hidden;
   }
-  54%,
-  100% {
+  to {
+    transform: rotateX(180deg);
+  }
+}
+.mailing .pocket-front {
+  filter: drop-shadow(0 -1px 2px #40090932);
+}
+.mailing .packing {
+  pointer-events: none;
+}
+.mailing .packing .card {
+  translate: 0 0;
+  box-shadow: none;
+}
+.mailing .packing .stationery {
+  transform: none;
+}
+.mailing .packing .lining .pocket-flap {
+  visibility: hidden;
+  transition: visibility 0s 0.64s;
+  animation: none;
+}
+.mailing .packing .pocket .pocket-flap {
+  visibility: visible;
+  animation: fold-mail 1.24s both;
+}
+@keyframes fold-mail {
+  0%,
+  48% {
+    visibility: hidden;
+    transform: rotateX(180deg);
+    filter: brightness(0.93);
+  }
+  49% {
     visibility: visible;
   }
-}
-@keyframes flap-back {
-  0% {
-    visibility: hidden;
-  }
-  30% {
-    visibility: visible;
-  }
-  54%,
   100% {
-    visibility: hidden;
-  }
-}
-.packing .card {
-  box-shadow: 0 3px 7px #37231022;
-}
-.packing .pocket-front {
-  filter: drop-shadow(0 -0.6px 1px #37231018);
-}
-@keyframes receive-card {
-  0% {
-    transform: var(--envelope-rest, translateY(4%) rotate(2.5deg));
-  }
-  24%,
-  54% {
-    transform: translateY(50%) scale(0.65);
-  }
-  73%,
-  100% {
-    transform: none;
-  }
-}
-@keyframes close-letter {
-  0% {
-    transform: perspective(1200px) rotateX(0);
-  }
-  23%,
-  55% {
-    transform: perspective(1200px) rotateX(180deg);
-    filter: brightness(0.89);
-  }
-  73%,
-  100% {
-    transform: perspective(1200px) rotateX(0);
+    transform: rotateX(0);
     filter: var(--flap-shadow);
   }
+}
+.mailing .packing .card {
+  visibility: hidden;
+  transition:
+    translate 0.68s ease-in-out,
+    visibility 0s 1s;
+}
+.drop-hint {
+  position: absolute;
+  left: 50%;
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--text-secondary);
+  padding: 10px;
+}
+.sign-seal .row .b-input {
+  width: 90px;
+}
+.sign-seal input {
+  text-align: center;
+  letter-spacing: 0.1em;
+}
+.sign-seal label {
+  font: var(--text-small);
+}
+.seal {
+  container-type: inline-size;
+}
+.wax-face {
+  position: relative;
+}
+.monogram {
+  position: absolute;
+  inset: 14%;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(
+    ellipse at 30% 24%,
+    color-mix(in srgb, var(--seal-color), white 5%),
+    var(--seal-color) 46%,
+    color-mix(in srgb, var(--seal-color), black 42%)
+  );
+  box-shadow:
+    inset 1px 2px 4px #2b0000b0,
+    0 1px 1px #ffb7a999;
+  color: color-mix(in srgb, var(--seal-color), white 11%);
+  text-shadow:
+    0 -1px 1px #ffd1c597,
+    0 2px 2px #3e0202,
+    1px 3px 4px #31000099;
+  font:
+    italic 25cqw Georgia,
+    serif;
+  letter-spacing: -0.08em;
+  padding-right: 0.08em;
 }
 .stationery .seal {
   animation: pool-wax var(--time) both;
@@ -279,40 +311,38 @@
   box-shadow: 1px 4px 5px #0007;
 }
 @keyframes pool-wax {
-  0%,
-  71% {
+  0% {
     transform: scale(0);
   }
-  79%,
-  82% {
-    transform: scale(0.76);
+  35% {
+    transform: scale(0.7);
   }
-  85% {
+  49% {
     transform: scale(1.04);
   }
-  91%,
+  63%,
   100% {
     transform: scale(1);
   }
 }
 @keyframes press-wax {
   0%,
-  77% {
+  12% {
     opacity: 0;
-    transform: translateY(-70%) scale(1.8);
+    transform: translate(16%, -80%) scale(1.7);
   }
-  80% {
+  30% {
     opacity: 1;
   }
-  84%,
-  89% {
+  46%,
+  65% {
     transform: none;
     opacity: 1;
   }
   96%,
   100% {
     opacity: 0;
-    transform: translateY(-45%) scale(1.5);
+    transform: translate(6%, -65%) scale(1.6);
   }
 }
 .stationery .postage,
@@ -378,8 +408,12 @@
   flex-wrap: wrap;
 }
 @media (prefers-reduced-motion: reduce) {
-  .packing {
+  .mailing .holder {
     --time: 0s;
+  }
+  .mailing .holder * {
+    animation-duration: 0s !important;
+    transition: none !important;
   }
 }
 .envelope button {
@@ -435,4 +469,28 @@
     100% 100%,
     cover,
     112% 112%;
+}
+
+/* The die leaves its impression only at contact. */
+.stamped .monogram {
+  animation: impress var(--time) both;
+}
+@keyframes impress {
+  0%,
+  44% {
+    color: transparent;
+    text-shadow: none;
+  }
+}
+@media (max-height: 540px) {
+  .mailing .holder {
+    width: min(79vw, 52dvh);
+  }
+  .delivery {
+    bottom: 8px;
+    gap: 4px;
+  }
+  .drop-hint {
+    bottom: 4px;
+  }
 }

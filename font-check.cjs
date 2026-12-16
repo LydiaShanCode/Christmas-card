@@ -52,6 +52,10 @@ const assert = require("node:assert/strict");
     assert.equal(await state(), "local:Avenir Next");
     await button("Done editing").click();
     await button("Share").click();
+    await p.getByRole("button", { name: "Insert card" }).click();
+    await p.getByLabel("Your initials").fill("LS");
+    await p.getByRole("button", { name: "Stamp seal" }).click();
+    await p.locator(".delivery:not(form)").waitFor();
     await p.getByText(/Device fonts aren/).waitFor();
     console.log(
       "Font switching, permission trigger, search, persistence, manual entry and sharing notice passed",

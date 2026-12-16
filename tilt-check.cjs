@@ -60,7 +60,7 @@ const assert = require("node:assert/strict");
       await card.screenshot({ path: "/tmp/pearl-final.png" });
       await p.setViewportSize({ width: 390, height: 844 });
     }
-    await button("Preview").tap();
+    await button("Card").tap();
     const initial = await signature();
     await send(33, 9);
     assert.equal(initial, await signature());
@@ -68,6 +68,7 @@ const assert = require("node:assert/strict");
     const sensor = button("Device tilt");
     await sensor.tap();
     await p.waitForSelector("[aria-pressed=true].deviceTilt");
+    await button("Share").tap();
     await send(43, 4);
     assert.equal(initial, await signature(), "First reading must calibrate");
     await send(43, 4.1);
