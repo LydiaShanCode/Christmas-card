@@ -43,3 +43,18 @@
   color: #921518;
   text-shadow: none;
 }
+.flight .delete-game {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--bg-canvas);
+  box-shadow: 0 1px 4px #30231524;
+  color: var(--text-secondary);
+}
+.flight .delete-game svg {
+  width: 15px;
+  height: 15px;
+}

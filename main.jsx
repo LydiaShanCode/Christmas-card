@@ -385,9 +385,14 @@ function App() {
       U("");
     }
   }
-  function remove(i) {
-    if (list[i] && !list[i].lock) {
-      layers(list.filter((_, j) => j !== i));
+  function remove(i, face = side) {
+    const item = pages[face][i];
+    if (item && !item.lock) {
+      change({
+        pages: pages.map((page, index) =>
+          index === face ? page.filter((_, j) => j !== i) : page,
+        ),
+      });
       select(-1);
       if (tool === "Select") show("");
     }
@@ -1208,6 +1213,7 @@ function App() {
             />
             {list.map((layer, i) => isGame(layer) && (
               <CardGame key={layer.kind + side + "-" + i + "-" + preview} layer={layer} ink={m === 4}
+                onDelete={!preview && !layer.lock ? () => remove(i) : undefined}
                 enabled={ready && !stage && (preview || (tool === "Select" && !panel))} />
             ))}
             {editingText && (
@@ -1402,14 +1408,25 @@ function App() {
                 </>
               )}
               {panel === "Games" && (
-                <div className="grid game-picker">
-                  {games.map(kind => (
-                    <Button key={kind} onClick={() => addGame(kind)} disabled={pages[gameSide].some(isGame)}>
-                      {kind === "Stocking" ? <I.Cookie size={29} /> : <I.Trees size={29} />}
-                      {kind}{gameSide !== side ? " · back" : ""}
-                    </Button>
+                <>
+                  <div className="grid game-picker">
+                    {games.map(kind => (
+                      <Button key={kind} onClick={() => addGame(kind)} disabled={pages[gameSide].some(isGame)}>
+                        {kind === "Stocking" ? <I.Cookie size={29} /> : <I.Trees size={29} />}
+                        {kind}{gameSide !== side ? " · back" : ""}
+                      </Button>
+                    ))}
+                  </div>
+                  {pages.map((items, face) => items.map((item, index) =>
+                    isGame(item) && (
+                      <Button key={face + "-" + index} icon={<I.Trash2 />}
+                        disabled={item.lock}
+                        onClick={() => remove(index, face)}>
+                        {item.lock ? "Locked" : "Delete"} {item.kind} · {face ? "back" : "front"}
+                      </Button>
+                    )
                   ))}
-                </div>
+                </>
               )}
               {panel === "Decorate" && (
                 <div className="grid">

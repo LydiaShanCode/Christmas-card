@@ -74,6 +74,25 @@ const assert = require("node:assert/strict");
     ).click();
     await p.waitForTimeout(400);
     const game = p.locator(".flight canvas");
+    const del = button(p, "Delete game");
+    const restore = async () => {
+      await game.waitFor({ state: "detached" });
+      await p.keyboard.press("Control+z");
+      await game.waitFor();
+    };
+    await p.setViewportSize({ width: 390, height: 844 });
+    await del.tap();
+    await restore();
+    await game.focus();
+    await p.keyboard.press("Backspace");
+    await restore();
+    await button(p, "Games").click();
+    await button(
+      p,
+      stocking ? "Delete Stocking · back" : "Delete Reindeer run · back",
+    ).click();
+    await restore();
+    await p.setViewportSize({ width: 1280, height: 820 });
     await game.screenshot({
       path: stocking ? "/tmp/stocking.png" : "/tmp/flight.png",
     });
@@ -109,6 +128,7 @@ const assert = require("node:assert/strict");
     await q.locator(".card > canvas").tap({ position: { x: 15, y: 15 } });
     await q.locator(".flight canvas").waitFor();
     await q.waitForTimeout(600);
+    assert.equal(await button(q, "Delete game").count(), 0);
     if (stocking) {
       const b = await q.locator(".flight canvas").boundingBox();
       const cdp = await q.context().newCDPSession(q);

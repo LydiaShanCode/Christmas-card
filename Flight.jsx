@@ -8,7 +8,8 @@ import {
   stockingArt,
 } from "./stocking";
 import React, { useEffect, useRef, useState } from "react";
-import { Button } from "./base";
+import { Button, IconButton } from "./base";
+import { Trash2 } from "lucide-react";
 import { W, H } from "./render";
 import "./flight.css";
 
@@ -60,7 +61,7 @@ function die(path, ink, detail = "", origin = 24) {
   return canvas;
 }
 
-export function CardGame({ layer, ink, enabled }) {
+export function CardGame({ layer, ink, enabled, onDelete }) {
   const stocking = layer.kind === "Stocking";
   const start = stocking ? freshStocking : fresh;
   const stepGame = stocking ? advanceStocking : advance;
@@ -125,6 +126,13 @@ export function CardGame({ layer, ink, enabled }) {
         transform: "translate(-50%, -50%) rotate(" + layer.rot + "deg)",
         pointerEvents: enabled ? "auto" : "none",
       }}
+      onKeyDown={(e) => {
+        if (enabled && onDelete && ["Delete", "Backspace"].includes(e.key)) {
+          e.preventDefault();
+          e.stopPropagation();
+          onDelete();
+        }
+      }}
     >
       <canvas
         width="1200"
@@ -188,6 +196,16 @@ export function CardGame({ layer, ink, enabled }) {
             Play again
           </Button>
         </div>
+      )}
+      {enabled && onDelete && !running && (
+        <IconButton
+          className="delete-game"
+          label="Delete game"
+          title="Delete game"
+          onClick={onDelete}
+        >
+          <Trash2 />
+        </IconButton>
       )}
     </div>
   );
