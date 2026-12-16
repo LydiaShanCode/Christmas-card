@@ -63,7 +63,7 @@ export function stockingArt(die, ink) {
   return (ctx, { trail, cookie: target, direction }) => {
     const frame = new Path2D();
     frame.roundRect(4, 4, 592, 312, 12);
-    // The heel follows the last segment, even while the toe turns a corner.
+    // The heel follows the last segment, even while the cuff turns a corner.
     const tail = trail.at(-1);
     const [hx, hy] = center(tail);
     const dx = trail.at(-2)[0] - tail[0], dy = trail.at(-2)[1] - tail[1];
@@ -85,20 +85,33 @@ export function stockingArt(die, ink) {
     }
     const [x, y] = center(trail[0]);
     knit.lineTo(x, y);
+    const lead = new DOMMatrix([direction[0], direction[1], -direction[1], direction[0], x, y]);
     const cuff = new Path2D();
     const band = new Path2D();
-    band.roundRect(-12, -length - 10, 24, 12, 3);
-    cuff.addPath(band, heel);
+    band.roundRect(-7, -13, 18, 26, 3);
+    cuff.addPath(band, lead);
     const seams = new Path2D();
     seams.addPath(new Path2D("M-10 -4 Q3 -5 4 10"), heel);
-    seams.addPath(new Path2D("M-5 -10 Q-12 0 -5 10"),
-      new DOMMatrix([direction[0], direction[1], -direction[1], direction[0], x, y]));
-    const ribs = new Path2D();
-    for (let u = -8; u <= 8; u += 4) {
-      ribs.moveTo(u, -length - 7);
-      ribs.lineTo(u, -length - 2);
+    if (length > 15) {
+      const toe = new Path2D();
+      toe.moveTo(-10, -length + 6);
+      toe.quadraticCurveTo(0, -length + 12, 10, -length + 6);
+      seams.addPath(toe, heel);
     }
-    seams.addPath(ribs, heel);
+    const ribs = new Path2D();
+    for (let v = -9; v <= 9; v += 4.5) {
+      ribs.moveTo(-3, v);
+      ribs.lineTo(7, v);
+    }
+    seams.addPath(ribs, lead);
+    const stitches = new Path2D();
+    for (let i = 1; i < trail.length; i++) {
+      const [u, v] = center(trail[i]);
+      const [a, b] = center(trail[i - 1]);
+      const angle = Math.atan2(b - v, a - u) * 180 / Math.PI;
+      const along = new DOMMatrix().translate(u, v).rotate(angle);
+      stitches.addPath(new Path2D("M15 -7L19 0L15 7 M21 -7L25 0L21 7"), along);
+    }
     ctx.save();
     ctx.lineJoin = ctx.lineCap = "round";
     function stroke(path, size, color, offset = 0) {
@@ -111,27 +124,37 @@ export function stockingArt(die, ink) {
     }
     stroke(frame, 1.4, ink ? "#000" : "#57473266");
     if (!ink) stroke(frame, 1.4, "#fffe", 1);
-    if (ink) stroke(knit, 20, "#000");
-    else {
-      stroke(knit, 21, "#45342570", 1.5);
-      stroke(knit, 21, "#fffffffa", -1.3);
-      stroke(knit, 19, "#dbd8d2");
-      stroke(knit, 16, "#e9e7e3");
+    // Cut away the middle of each relief pass so the actual card grain
+    // remains visible between the illuminated and shadowed edges.
+    function press(paint) {
+      if (ink) return paint("#000");
+      for (const [offset, color] of [[2,"#271e1850"], [1,"#241b16ac"], [-1.2,"#ffffff"]]) {
+        ctx.save();
+        ctx.translate(offset * .72, offset);
+        paint(color);
+        ctx.restore();
+      }
+      ctx.globalCompositeOperation = "destination-out";
+      paint("#000");
+      ctx.globalCompositeOperation = "source-over";
+      paint("#4b392918");
     }
-    ctx.save();
-    ctx.lineCap = "butt";
-    ctx.setLineDash([3, 9]);
+    press(color => stroke(knit, 21, color));
+    if (!ink) {
+      press(color => stroke(knit, 18, color));
+      stroke(knit, 15, "#ffffff20");
+    }
+    press(color => {
+      ctx.fillStyle = color;
+      ctx.fill(cuff);
+    });
     if (ink) ctx.globalCompositeOperation = "destination-out";
-    stroke(knit, 16, ink ? "#fff5" : "#554b402e");
-    if (!ink) stroke(knit, 16, "#fff9", -0.8);
-    ctx.restore();
-    ctx.fillStyle = ink ? "#000" : "#e9e5df";
-    ctx.fill(cuff);
-    if (ink) ctx.globalCompositeOperation = "destination-out";
-    else stroke(cuff, 1.5, "#47392b99", 1);
-    stroke(cuff, 1.2, ink ? "#fff9" : "#fffe", -0.5);
-    stroke(seams, 1.2, ink ? "#fffd" : "#47392ba0");
-    if (!ink) stroke(seams, 1, "#fffe", 1);
+    stroke(stitches, 1, ink ? "#fff8" : "#30211570");
+    stroke(seams, 1.2, ink ? "#fffd" : "#30211599");
+    if (!ink) {
+      stroke(stitches, 1, "#fffc", .85);
+      stroke(seams, 1, "#fffe", 1);
+    }
     ctx.restore();
     function stamp(sprite, cell) {
       ctx.save();
