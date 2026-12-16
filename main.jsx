@@ -1,3 +1,4 @@
+import { liner } from "./liner";
 import React, { useState as use, useEffect, useRef } from "react";
 import { useDeviceTilt, lighting } from "./orientation";
 import { createRoot } from "react-dom/client";
@@ -875,6 +876,7 @@ function App() {
               ")",
           }}
         >
+          <div className="serving-paper" aria-hidden="true" style={{ "--liner": liner }} />
           <div
             className={
               "card " +
