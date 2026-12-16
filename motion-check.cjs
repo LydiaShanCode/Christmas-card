@@ -31,7 +31,7 @@ const assert = require("node:assert/strict");
     await p.getByTitle("Material").click();
     await p.getByRole("menuitemradio", { name: "Metal" }).click();
     await button("Draw").click();
-    await choose("Animation: Auto", "Draw on");
+    assert.equal(await button("Animation: Auto").count(), 0);
     for (const y of [520, 540]) {
       await p.mouse.move(440, y);
       await p.mouse.down();

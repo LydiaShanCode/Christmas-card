@@ -21,19 +21,30 @@ function spine({ pts, smooth, width }) {
     if (distance(points.at(-1), p) >= 1.5) points.push(p);
   }
   if (points.length < 2) return [];
+  // Filter by distance along the stroke, so pauses and high-rate stylus
+  // events don't pull the curve toward densely sampled points.
+  const arc = [0];
+  for (let i = 1; i < points.length; i++)
+    arc.push(arc[i - 1] + distance(points[i - 1], points[i]));
+  const radius = Math.max(0, (smooth ?? 35) * width / 60);
   const anchors = points.map((p, i) => {
-    if (!i || i === points.length - 1) return p;
-    const a = points[i - 1],
-      b = points[i + 1];
-    const t = distance(a, p) / (distance(a, p) + distance(p, b));
-    const k =
-      ((smooth ?? 35) / 100) *
-      Math.min(1, 12 / Math.max(distance(a, p), distance(p, b)));
-    return [
-      mix(p[0], mix(a[0], b[0], t), k),
-      mix(p[1], mix(a[1], b[1], t), k),
-      p[2],
-    ];
+    if (!i || i === points.length - 1 || !radius) return p;
+    const mean = [0, 0, 0];
+    let total = 0;
+    let first = i;
+    while (first && arc[i] - arc[first - 1] < radius) first--;
+    for (let j = first; j < points.length && arc[j] - arc[i] < radius; j++) {
+      const d = (arc[j] - arc[i]) / radius;
+      const span = Math.min(radius, (arc[j + 1] ?? arc[j]) - (arc[j - 1] ?? arc[j]));
+      const weight = span * (1 - d * d) ** 3;
+      for (let k = 0; k < 3; k++) mean[k] += points[j][k] * weight;
+      total += weight;
+    }
+    for (let k = 0; k < 3; k++) mean[k] /= total;
+    // Limit corner rounding and keep the two ends anchored.
+    const amount = Math.min(1, width * 0.22 / (distance(p, mean) || 1),
+      2 * Math.min(arc[i], arc.at(-1) - arc[i]) / radius);
+    return mean.map((v, k) => mix(p[k], v, amount));
   });
   const path = [];
   let length = 0;

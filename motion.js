@@ -5,7 +5,7 @@ export const animated = (o) =>
   !!o.animation && !["None", "Auto"].includes(o.animation);
 
 export function timeline(layers, progress) {
-  const draws = (o) => o.pts && (o.animation === "Draw on" || !animated(o));
+  const draws = (o) => !!o.pts;
   const weight = (o) => Math.max(4, o.pts.length);
   const total = layers.reduce((sum, o) => sum + (draws(o) ? weight(o) : 0), 0);
   const art = layers.some((o) => !o.pts && o.text == null);

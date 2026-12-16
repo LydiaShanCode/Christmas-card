@@ -18,8 +18,7 @@ const assert = require("node:assert/strict");
     await p.waitForTimeout(500);
     const box = await card.boundingBox();
     await p.getByTitle("Draw").click();
-    await p.getByRole("button", { name: /^Tool:/ }).click();
-    await p.getByRole("menuitemradio", { name: "Calligraphy" }).click();
+    assert.equal(await p.locator(".dock-page").count(), 0);
     const points = await p.evaluate(() => {
       const path = document.createElementNS(
         "http://www.w3.org/2000/svg",
@@ -47,6 +46,7 @@ const assert = require("node:assert/strict");
       () => JSON.parse(localStorage.imprint).pages[1][0],
     );
     assert.equal(stroke.pen, "Calligraphy");
+    assert.equal(stroke.animation, "Draw on");
     assert.ok(stroke.pts.length >= 90);
     for (const material of ["Cardstock", "Metal", "Vellum"]) {
       await p.getByTitle("Material").click();

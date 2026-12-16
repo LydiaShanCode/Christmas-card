@@ -46,7 +46,7 @@ const assert = require("node:assert/strict");
     await check(() => click("Back to tools"));
     await click("Sound");
     await check(() => click("Draw"), false);
-    await check(() => click("Back to tools"), false);
+    await check(() => click("Select"), false);
     await check(() => click("Sound"));
     await click("Draw");
     const card = p.locator(".card > canvas").first();

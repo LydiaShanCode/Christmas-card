@@ -1,5 +1,5 @@
 import { play } from "./audio";
-import {brushPen} from "./brush";
+
 import { games, isGame } from "./games";
 import { CardGame } from "./Flight";
 import { envelopeStock } from "./cardstock";
@@ -22,7 +22,6 @@ import {
   Pressable,
   Dropdown,
   Slider,
-  ControlField,
 } from "./base";
 import * as I from "lucide-react";
 import "@fontsource/great-vibes/latin.css";
@@ -70,6 +69,14 @@ const red = "#921518",
     line: 1.2,
     curve: 0,
   };
+const calligraphy = {
+  ...base,
+  pen: "Calligraphy",
+  width: 16,
+  angle: 45,
+  smooth: 75,
+  animation: "Draw on",
+};
 const initial = {
   m: 7,
   palette: colors.map((a) => a[0]),
@@ -307,13 +314,6 @@ function App() {
     [sel, select] = use(-1),
     [tool, choose] = use("Select"),
     [panel, show] = use(""),
-    [pen, settings] = use({
-      ...base,
-      pen: "Fountain",
-      width: 9,
-      smooth: 35,
-      angle: 45,
-    }),
     [zoom, Z] = use(1),
     [pan, P] = use([0, 0]),
     [tilt, T] = use([0, 0]),
@@ -337,11 +337,7 @@ function App() {
   let { m, palette, pages } = doc,
     list = pages[side],
     obj = list[sel],
-    activePen =
-      m === 2 && !pen.explicitFinish
-        ? { ...pen, pen: "Stylus", finish: "Emboss" }
-        : pen,
-    target = obj || activePen;
+    target = obj || base;
   const metal = m === 2;
   const finish = finishFor(target, m);
   const sensor = useDeviceTilt(stage > 0 || (!preview && tool !== "Select"));
@@ -363,8 +359,7 @@ function App() {
   }
   function edit(p) {
     if (obj && p.color) p.autoInk = false;
-    if (!obj) settings({ ...pen, ...p });
-    else if (!obj.lock)
+    if (obj && !obj.lock)
       layers(list.map((a, i) => (i === sel ? { ...a, ...p } : a)));
   }
   function reset(t = "Select", p = "") {
@@ -678,7 +673,7 @@ function App() {
       record();
       d.before = doc;
       d.sampleTime = e.timeStamp;
-      d.drawing = { ...activePen, x, y, pts: [[0, 0, r]] };
+      d.drawing = { ...calligraphy, x, y, pts: [[0, 0, r]] };
       layers([...list, d.drawing], false);
       return;
     }
@@ -695,8 +690,6 @@ function App() {
         y,
         size: 96,
         text: "Your text",
-        color: pen.color,
-        finish: activePen.finish,
       });
       return;
     }
@@ -773,21 +766,19 @@ function App() {
     if (d.drawing) {
       const o = d.drawing;
       const pts = o.pts.slice();
-      const brush = brushPen(o.pen);
-      const samples = brush && e.nativeEvent.getCoalescedEvents?.();
+      const samples = e.nativeEvent.getCoalescedEvents?.();
       for (const sample of samples?.length ? samples : [e]) {
         const [sx, sy, pressure] = sample === e ? [x,y,r] : point(sample);
         const p = pts.at(-1);
         const dx = sx - d.x - p[0], dy = sy - d.y - p[1];
         const distance = Math.hypot(dx,dy);
-        if (brush && distance < 1.5) continue;
+        if (distance < 1.5) continue;
         let weight = pressure;
-        if (brush && !d.stylus) {
+        if (!d.stylus) {
           const speed = distance / Math.max(4,sample.timeStamp - d.sampleTime);
           weight = +(0.74 + 0.52 / (1 + speed)).toFixed(2);
         }
-        const k = brush ? 1 : 1 - o.smooth / 120;
-        pts.push([Math.round(p[0]+dx*k), Math.round(p[1]+dy*k),weight]);
+        pts.push([Math.round(sx - d.x), Math.round(sy - d.y), weight]);
         d.sampleTime = sample.timeStamp;
       }
       if (pts.length === o.pts.length) return;
@@ -1000,9 +991,7 @@ function App() {
   const options = (label, value, values, fn) => {
     const dropdown = <Dropdown label={label} value={value}
       options={Object.fromEntries(values.map((x) => [x, x]))} onChange={fn} />;
-    return panel === "Draw"
-      ? <ControlField label={label}>{dropdown}</ControlField>
-      : <div className="option-row"><span title={label}>{label}</span>{dropdown}</div>;
+    return <div className="option-row"><span title={label}>{label}</span>{dropdown}</div>;
   };
   const btn = (title, icon, fn, active, disabled) => (
     <Icon key={title} {...{ title, icon, active, disabled }} onClick={fn} />
@@ -1035,11 +1024,8 @@ function App() {
   function motionControl(layer, label, apply) {
     const choices = ["Auto", "Fade"];
     if (layer.animation === "Mixed") choices.unshift("Mixed");
-    if (layer.pts || layer.pen) choices.push("Draw on");
-    else {
-      if (layer.text != null) choices.push("Write on");
-      if (finishFor(layer, m) === "Emboss") choices.push("Press");
-    }
+    if (layer.text != null) choices.push("Write on");
+    if (finishFor(layer, m) === "Emboss") choices.push("Press");
     return options(
       label,
       choices.includes(layer.animation) ? layer.animation : "Auto",
@@ -1249,7 +1235,7 @@ function App() {
                 duplicate={() => add({ ...obj, x: obj.x + 45, y: obj.y + 45 })}
                 remove={() => remove(sel)}
               >
-                {!isGame(obj) && finishDetails}
+                {!isGame(obj) && !obj.pts && finishDetails}
               </Selection>
             )}
             {guide.map((g) => (
@@ -1271,7 +1257,7 @@ function App() {
                       t,
                       <ToolIcon name={t} />,
                       () => {
-                        const opens = ["Draw", "Decorate", "Games"].includes(t);
+                        const opens = ["Decorate", "Games"].includes(t);
                         fx(opens ? "expand" : "tap");
                         reset(
                           ["Draw", "Erase", "Text"].includes(t) ? t : "Select",
@@ -1387,45 +1373,6 @@ function App() {
                   </Button>
                 ))}
               </DecorGrid>
-            )}
-            {panel === "Draw" && (
-              <>
-                {options(
-                  "Tool",
-                  activePen.pen,
-                  [
-                    "Fountain",
-                    "Calligraphy",
-                    "Fine liner",
-                    "Pencil",
-                    "Brush",
-                    "Chalk",
-                    "Metallic",
-                    "Needle",
-                    "Stylus",
-                  ],
-                  (p) =>
-                    settings({
-                      ...pen,
-                      pen: p,
-                      explicitFinish: true,
-                      width:
-                        { "Fine liner": 3, Calligraphy: 16, Brush: 24, Chalk: 18, Pencil: 5 }[
-                          p
-                        ] || 10,
-                    }),
-                )}
-                {range("Width", pen.width, 1, 65, (width) => edit({ width }))}
-                {range("Smooth", pen.smooth, 0, 100, (smooth) =>
-                  edit({ smooth }),
-                )}
-                {pen.pen === "Calligraphy" &&
-                  range("Angle", pen.angle, 0, 180, (angle) => edit({ angle }))}
-                {finishDetails}
-                {motionControl(activePen, "Animation", (animation) =>
-                  edit({ animation }),
-                )}
-              </>
             )}
           </ToolDock>
           {(!saved || sensor.message) && (

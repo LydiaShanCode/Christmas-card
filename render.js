@@ -479,7 +479,7 @@ export function render(
       (t < 1 &&
         ((!animated(o) && o.text != null) ||
           o.animation === "Write on" ||
-          (o.pts && o.animation !== "Fade")));
+          o.pts));
     const opacity = replay ? 1 : t;
     const press =
       o.animation === "Press" ||

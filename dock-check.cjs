@@ -13,7 +13,10 @@ const assert = require("node:assert/strict");
     const back = p.getByRole("button", { name: "Back to tools" });
     for (const width of [1280, 375, 320]) {
       await p.setViewportSize({ width, height: 780 });
-      for (const name of ["Games", "Material", "Draw", "Decorate"]) {
+      await p.getByTitle("Draw", {exact:true}).tap();
+      assert.equal(await nav.locator(".dock-page").count(), 0);
+      await p.getByTitle("Select", {exact:true}).tap();
+      for (const name of ["Games", "Material", "Decorate"]) {
         const tool = p.getByTitle(name, { exact: true });
         await tool.tap();
         await back.waitFor();
@@ -24,14 +27,6 @@ const assert = require("node:assert/strict");
           await nav.evaluate((n) => n.scrollWidth <= n.clientWidth + 2),
           name + width,
         );
-        if (name === "Draw") {
-          const slider = p.getByRole("slider", {name:"Width"});
-          const before = Number(await slider.inputValue());
-          await slider.press("ArrowRight");
-          assert.equal(Number(await slider.inputValue()), before + 1);
-          await p.getByRole("button", { name: /^Tool:/ }).click();
-          await p.getByRole("menuitemradio", { name: "Brush" }).click();
-        }
         if (name === "Games") await p.keyboard.press("Escape");
         else await back.tap();
         await tool.waitFor();

@@ -247,14 +247,14 @@ nav.editor-tools .b-button .tool-object {
 [aria-label="Select"] .tool-photo img {
   transform: rotate(-68deg) scale(1.04);
 }
-:is([aria-label="Draw"], [data-page="Draw"]) .tool-photo img {
+[aria-label="Draw"] .tool-photo img {
   clip-path: inset(0 0 12% 43.4% round 0 0 33% 33% / 0 0 5% 5%);
   transform: translate(-24%, -5%) scale(1.18);
 }
-:is([aria-label="Draw"], [data-page="Draw"]) .tool-photo {
+[aria-label="Draw"] .tool-photo {
   position: relative;
 }
-:is([aria-label="Draw"], [data-page="Draw"]) .tool-photo::after {
+[aria-label="Draw"] .tool-photo::after {
   content: "";
   position: absolute;
   bottom: 7%;
@@ -762,13 +762,6 @@ nav.editor-tools[data-page] {
 [data-page="Decorate"] .grid {
   grid-template-columns: repeat(7, minmax(0, 76px));
 }
-[data-page="Draw"] .dock-choices {
-  grid-auto-flow: column;
-  grid-template-columns: 120px;
-  grid-auto-columns: minmax(84px, 106px);
-  gap: 16px;
-  padding: 2px 4px;
-}
 .dock-choices .b-menu-popover {
   top: auto;
   bottom: calc(100% + 6px);
@@ -823,12 +816,6 @@ nav.editor-tools[data-page] {
   nav.editor-tools[data-page] { width: min(490px, calc(100vw - 16px)); padding: 6px; }
   [data-page="Games"] .dock-choices { width: 100%; }
   [data-page="Decorate"] .grid {grid-template-columns: repeat(5, minmax(0,1fr));}
-  [data-page="Draw"] .dock-choices {
-    width: 100%;
-    grid-auto-flow: row;
-    grid-template-columns: repeat(3, minmax(0,1fr));
-    gap: 8px 14px;
-  }
   .dock-choices .material-picker .b-menu__item {width: auto; flex: 1; min-width: 0;}
   .dock-choices .material-picker .b-menu__check {right: 0;}
   .dock-choices .material-picker { flex-wrap: wrap; }
@@ -844,8 +831,6 @@ nav.editor-tools[data-page] {
   .dock-choices .grid canvas {width: 45px; height: 29px;}
 }
 @media (max-width: 410px) {
-  [data-page="Draw"] .dock-choices {grid-template-columns: repeat(2,minmax(0,1fr));}
-  [data-page="Draw"] .dock-choices > :last-child:nth-child(odd) {grid-column: 1 / -1;}
   [data-page="Decorate"] .grid {grid-template-columns: repeat(4,minmax(0,1fr));}
 }
 @media (max-height: 540px) {
