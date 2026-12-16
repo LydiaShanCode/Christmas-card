@@ -10,6 +10,9 @@ import {
   Button,
   Input,
   IconButton,
+  Menu,
+  MenuItem,
+  Pressable,
   Dropdown,
   BrandSwitcher,
   useBrand,
@@ -39,16 +42,6 @@ import "@fontsource/ms-madi/latin.css";
 import stampUrl from "./stag.png";
 import "./style.css";
 import "./stationery.css";
-const shades = [
-  ["Bordeaux", "Midnight", "Evergreen", "Ivory"],
-  ["White", "Warm Ivory", "Cream", "Blush"],
-  ["Brushed steel", "Silver", "Champagne", "Rose gold", "Gunmetal"],
-  ["Forest", "Cranberry", "Cream", "Powder blue", "Pink"],
-  ["Frost", "Ice blue"],
-  ["Opal"],
-  ["Ivory", "Natural", "Sage", "Dusty blue", "Burgundy"],
-  ["White", "Fog", "Carmine", "Ecru", "Fir"],
-];
 const red = "#921518",
   base = {
     s: 1,
@@ -831,8 +824,10 @@ function App() {
   const btn = (title, icon, fn, active, disabled) => (
     <Icon key={title} {...{ title, icon, active, disabled }} onClick={fn} />
   );
-  function material(index, color = palette[index]) {
-    const next = palette.map((c, i) => (i === index ? color : c));
+  function material(index) {
+    if (m === index) return;
+    fx("paper");
+    const color = palette[index];
     const [r, g, b] = color
       .slice(1)
       .match(/../g)
@@ -843,16 +838,13 @@ function App() {
         ? { studs: pages[0].some((o) => o.kind === "Stag" && o.autoInk) }
         : {}),
       m: index,
-      palette: next,
+
       pages: pages.map((page) =>
         page.map((o) =>
           o.autoInk && ink !== o.color ? { ...o, color: ink } : o,
         ),
       ),
     });
-  }
-  function paint(v) {
-    material(m, v);
   }
   const studs = metal && doc.format !== "Die-cut" && (
     <label>
@@ -1269,7 +1261,7 @@ function App() {
       </section>
       {!preview && (
         <>
-          <nav>
+          <nav className="editor-tools" aria-label="Card tools">
             {[
               ["Select", I.MousePointer2],
               ["Draw", I.PenLine],
@@ -1296,65 +1288,45 @@ function App() {
                 panel === t || (tool === t && (!panel || panel === "Edit")),
               ),
             )}
-          </nav>
-          {!panel && (
-            <div className="palette" aria-label={materials[m] + " colors"}>
-              {colors[m].map((v, i) => (
-                <button
-                  key={v}
-                  title={shades[m][i]}
-                  aria-label={shades[m][i]}
-                  aria-pressed={palette[m] === v}
-                  onClick={() => paint(v)}
+            <Menu
+              className="material-picker"
+              align="end"
+              width={184}
+              label="Material"
+              trigger={
+                <Pressable
+                  className="material-trigger"
+                  title="Material"
+                  aria-label={"Material: " + materials[m]}
                 >
-                  <Sample m={m} color={v} />
-                </button>
-              ))}
-              <label title="Custom color">
-                <I.Plus />
-                <input
-                  type="color"
-                  aria-label="Custom material color"
-                  value={palette[m]}
-                  onChange={(e) => paint(e.target.value)}
-                />
-              </label>
-            </div>
-          )}
-          <footer>
-            <div className="samples">
+                  <Sample m={m} color={palette[m]} />
+                  <I.ChevronUp size={14} />
+                </Pressable>
+              }
+            >
               {[2, 4, 5, 7].map((j) => (
-                <button
+                <MenuItem
                   key={j}
-                  aria-pressed={m === j}
-                  className={m === j ? "current" : ""}
-                  onClick={() => {
-                    fx("paper");
-                    if (m === j)
-                      reset("Select", panel === "Material" ? "" : "Material");
-                    else {
-                      material(j);
-                      cv.current.animate(
-                        [{ opacity: 0.45 }, { opacity: 1 }],
-                        350,
-                      );
-                    }
-                  }}
+                  role="menuitemradio"
+                  aria-checked={m === j}
+                  checked={m === j}
+                  active={m === j}
+                  tabIndex={-1}
+                  icon={<Sample m={j} color={palette[j]} />}
+                  onSelect={() => material(j)}
                 >
-                  <Sample m={j} color={palette[j]} />
                   {materials[j]}
-                </button>
+                </MenuItem>
               ))}
-            </div>
+            </Menu>
+          </nav>
+          <footer>
             <div className="row utility">
               {" "}
               {btn("Sound", sound ? I.Volume2 : I.VolumeX, () => {
                 S(!sound);
                 if (!sound) play();
               })}
-              {btn("Material color", I.Palette, () =>
-                reset("Select", panel === "Material" ? "" : "Material"),
-              )}
             </div>
             {zoomer}
           </footer>
@@ -1401,23 +1373,6 @@ function App() {
                   <small>
                     {saved ? "Saved on this device" : "Storage full"}
                   </small>
-                </>
-              )}
-              {panel === "Material" && (
-                <>
-                  <div className="row">
-                    {colors[m].map((v) => (
-                      <button
-                        className="dot"
-                        key={v}
-                        aria-label={v}
-                        style={{ background: v }}
-                        onClick={() => paint(v)}
-                      />
-                    ))}
-                  </div>
-                  {tint("Custom", palette[m], (v) => paint(v))}
-                  {studs}
                 </>
               )}
               {panel === "Card" && (

@@ -27,7 +27,8 @@ const assert = require("node:assert/strict");
             hash = (hash * 31 + data[i]) | 0;
           return hash;
         });
-    await button("Metal").click();
+    await p.getByTitle("Material").click();
+    await p.getByRole("menuitemradio", { name: "Metal" }).click();
     await button("Draw").click();
     await choose("Animation: Auto", "Draw on");
     for (const y of [520, 540]) {

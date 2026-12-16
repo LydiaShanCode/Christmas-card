@@ -22,7 +22,8 @@ async function flow(p, b) {
   await p.mouse.up();
   await p.click("[title=Undo]");
   await p.click("[title=Redo]");
-  await p.click("text=Metal");
+  await p.getByTitle("Material").click();
+  await p.getByRole("menuitemradio", { name: "Metal" }).click();
   await p.reload();
   await p.click("text=Inside");
   console.log(

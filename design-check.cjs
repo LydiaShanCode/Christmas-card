@@ -16,9 +16,21 @@ const check = require("node:assert/strict");
     await snap("new");
     const state = () => p.evaluate(() => JSON.parse(localStorage.imprint));
     const tap = (title) => p.getByTitle(title, { exact: true }).click();
-    check.deepEqual(await p.locator(".samples button").allTextContents(), [
-      "Metal", "Vellum", "Pearl", "Cardstock",
-    ]);
+    check.equal(
+      await p
+        .locator(
+          ".palette, [title='Material color'], [aria-label='Custom material color']",
+        )
+        .count(),
+      0,
+    );
+    await tap("Material");
+    check.deepEqual(
+      await p
+        .locator(".material-picker [role=menuitemradio]")
+        .allTextContents(),
+      ["Metal", "Vellum", "Pearl", "Cardstock"],
+    );
     check.equal((await state()).m, 7);
     await p.evaluate(() => {
       const draft = JSON.parse(localStorage.imprint);
@@ -29,17 +41,11 @@ const check = require("node:assert/strict");
     await p.waitForSelector(".ready");
     check.equal((await state()).m, 7);
     check.equal((await state()).palette[7], "#ffffff");
-    check.equal(await p.getByTitle("White").getAttribute("aria-pressed"), "true");
-    await p.getByTitle("Fog").click();
-    await p.reload();
-    await p.waitForSelector(".ready");
-    check.equal((await state()).palette[7], "#a4b4bf");
-    await p.getByTitle("Carmine").click();
-    check.equal((await state()).pages[0][0].color, "#faedcd");
     await snap("cardstock");
     await tap("Layers");
     await p.getByText("Stag", { exact: true }).click();
     await p.locator(".art-tools input[type=color]").fill("#ff0011");
+    await tap("Material");
     await p.getByText("Vellum", { exact: true }).click();
     check.equal((await state()).pages[0][0].color, "#ff0011");
     await p.reload();
