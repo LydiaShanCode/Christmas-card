@@ -662,7 +662,6 @@ function App() {
       );
       return;
     }
-    if (tool === "Pan") return;
     if (tool === "Draw") {
       show("");
       fx("pen");
@@ -697,6 +696,7 @@ function App() {
       d.i = i;
       d.list = list;
     } else {
+      d.panCard = tool === "Select";
       d.flip = tool === "Select" && !panel && sel < 0;
       reset();
     }
@@ -749,7 +749,8 @@ function App() {
       ]);
       return;
     }
-    if (tool === "Pan") {
+    if (d.panCard) {
+      if (d.flip) return;
       P([d.pan[0] + dx, d.pan[1] + dy]);
       return;
     }
@@ -1058,10 +1059,6 @@ function App() {
       },
     );
   }
-  const strokes = list.filter((o) => o.pts && !o.lock);
-  const drawing = strokes.some((o) => o.animation !== strokes[0].animation)
-    ? { ...strokes[0], animation: "Mixed" }
-    : strokes[0];
   return (
     <main className="ql-grain" style={{ "--satin": satin }}>
       {!preview && (
@@ -1173,7 +1170,7 @@ function App() {
               ref={cv}
               style={{
                 cursor:
-                  preview || tool === "Pan"
+                  preview
                     ? "grab"
                     : tool === "Select"
                       ? "default"
@@ -1282,8 +1279,6 @@ function App() {
               "Text",
               "Decorate",
               "Games",
-              "Pan",
-              "Animate",
               "Layers",
               "Card",
             ].map((t) =>
@@ -1292,8 +1287,8 @@ function App() {
                 <ToolIcon name={t} />,
                 () =>
                   reset(
-                    ["Draw", "Erase", "Text", "Pan"].includes(t) ? t : "Select",
-                    ["Draw", "Decorate", "Games", "Animate", "Layers", "Card"].includes(
+                    ["Draw", "Erase", "Text"].includes(t) ? t : "Select",
+                    ["Draw", "Decorate", "Games", "Layers", "Card"].includes(
                       t,
                     ) && panel !== t
                       ? t
@@ -1485,53 +1480,6 @@ function App() {
                     </Button>
                   ))}
                 </div>
-              )}
-              {panel === "Animate" && (
-                <>
-                  {!list.length && (
-                    <small>
-                      Add artwork, text or a drawing to this side first.
-                    </small>
-                  )}
-                  {list.map(
-                    (layer, i) =>
-                      !isGame(layer) && !layer.pts &&
-                      !layer.lock && (
-                        <React.Fragment key={i}>
-                          {motionControl(
-                            layer,
-                            name(layer) || "Text",
-                            (animation) =>
-                              layers(
-                                list.map((o) =>
-                                  o === layer ? { ...o, animation } : o,
-                                ),
-                              ),
-                          )}
-                        </React.Fragment>
-                      ),
-                  )}
-                  {strokes.length > 0 &&
-                    motionControl(drawing, "Drawing", (animation) =>
-                      layers(
-                        list.map((o) =>
-                          o.pts && !o.lock ? { ...o, animation } : o,
-                        ),
-                      ),
-                    )}
-                  {list.length > 0 && (
-                    <>
-                      <hr />
-                      {options(
-                        "Speed",
-                        doc.pace || "Natural",
-                        Object.keys(durations),
-                        (pace) => change({ pace }),
-                      )}
-                      {playControl}
-                    </>
-                  )}
-                </>
               )}
               {panel === "Layers" &&
                 (!list.length

@@ -21,6 +21,13 @@ const { chromium } = require("playwright"),
     };
     const blank = { position: { x: 62, y: 60 } };
     assert.equal(await p.locator(".tabs").count(), 0);
+    const box = await card.boundingBox();
+    await p.mouse.move(box.x + 62, box.y + 60);
+    await p.mouse.down();
+    await p.mouse.move(box.x + 102, box.y + 75, { steps: 5 });
+    await p.mouse.up();
+    await p.waitForTimeout(300);
+    assert.ok(Math.abs((await card.boundingBox()).x - box.x - 40) < 1);
     await card.click(blank);
     await face("Back");
     await card.tap(blank);
