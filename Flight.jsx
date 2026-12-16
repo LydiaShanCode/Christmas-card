@@ -1,11 +1,12 @@
 import { runnerArt } from "./reindeer";
 import {
-  freshGarland,
-  advanceGarland,
+  center,
+  freshStocking,
+  advanceStocking,
   directions,
   steer,
-  garlandArt,
-} from "./garland";
+  stockingArt,
+} from "./stocking";
 import React, { useEffect, useRef, useState } from "react";
 import { Button } from "./base";
 import { W, H } from "./render";
@@ -60,9 +61,9 @@ function die(path, ink, detail = "", origin = 24) {
 }
 
 export function CardGame({ layer, ink, enabled }) {
-  const garland = layer.kind === "Garland";
-  const start = garland ? freshGarland : fresh;
-  const stepGame = garland ? advanceGarland : advance;
+  const stocking = layer.kind === "Stocking";
+  const start = stocking ? freshStocking : fresh;
+  const stepGame = stocking ? advanceStocking : advance;
   const gesture = useRef(null);
   const canvas = useRef(null),
     run = useRef(null);
@@ -71,7 +72,7 @@ export function CardGame({ layer, ink, enabled }) {
   const play = (direction) => {
     if (!enabled) return;
     if (!run.current) run.current = start();
-    if (garland) steer(run.current, direction);
+    if (stocking) steer(run.current, direction);
     else jump(run.current);
     setRunning(true);
     setScore(null);
@@ -79,7 +80,7 @@ export function CardGame({ layer, ink, enabled }) {
   };
   useEffect(() => {
     const ctx = canvas.current.getContext("2d");
-    const draw = garland ? garlandArt(die, ink) : runnerArt(die, ink);
+    const draw = stocking ? stockingArt(die, ink) : runnerArt(die, ink);
     ctx.setTransform(2, 0, 0, 2, 0, 0);
     function paint(state) {
       ctx.clearRect(0, 0, width, height);
@@ -112,7 +113,7 @@ export function CardGame({ layer, ink, enabled }) {
     }
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [ink, enabled, score, running, garland]);
+  }, [ink, enabled, score, running, stocking]);
   return (
     <div
       className={"flight" + (ink ? " printed" : "")}
@@ -131,8 +132,8 @@ export function CardGame({ layer, ink, enabled }) {
         ref={canvas}
         role="button"
         aria-label={
-          garland
-            ? "Garland. Swipe or use arrow keys to guide the bell to stars"
+          stocking
+            ? "Stocking. Swipe or use arrow keys to guide the stocking to cookies"
             : "Reindeer run. Tap or press Space to jump"
         }
         tabIndex={enabled && score === null ? 0 : -1}
@@ -140,27 +141,25 @@ export function CardGame({ layer, ink, enabled }) {
         onPointerDown={(e) => {
           if (e.button === 0 && score === null) {
             e.preventDefault();
-            if (!garland) return play();
+            if (!stocking) return play();
             e.currentTarget.setPointerCapture(e.pointerId);
             gesture.current = [e.clientX, e.clientY];
           }
         }}
         onPointerCancel={() => (gesture.current = null)}
         onPointerUp={(e) => {
-          if (!garland || !gesture.current) return;
+          if (!stocking || !gesture.current) return;
           const [x, y] = gesture.current;
           gesture.current = null;
           let dx = e.clientX - x,
             dy = e.clientY - y;
           if (Math.hypot(dx, dy) < 8) {
             if (!run.current) return play();
-            const [a, b] = run.current.beads[0];
+            const [a, b] = center(run.current.trail[0]);
             dx =
-              e.nativeEvent.offsetX -
-              ((21 + a * 31) * e.currentTarget.clientWidth) / 600;
+              e.nativeEvent.offsetX - (a * e.currentTarget.clientWidth) / 600;
             dy =
-              e.nativeEvent.offsetY -
-              ((20.5 + b * 31) * e.currentTarget.clientHeight) / 320;
+              e.nativeEvent.offsetY - (b * e.currentTarget.clientHeight) / 320;
           } else {
             const angle = (layer.rot * Math.PI) / 180;
             [dx, dy] = [
@@ -175,7 +174,7 @@ export function CardGame({ layer, ink, enabled }) {
           );
         }}
         onKeyDown={(e) => {
-          const direction = garland ? directions[e.key] : null;
+          const direction = stocking ? directions[e.key] : null;
           if (direction || [" ", "Enter", "ArrowUp"].includes(e.key)) {
             e.preventDefault();
             if (!e.repeat && score === null) play(direction);

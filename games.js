@@ -1,2 +1,2 @@
-export const games = ["Reindeer run", "Garland"];
+export const games = ["Reindeer run", "Stocking"];
 export const isGame = (layer) => games.includes(layer.kind);

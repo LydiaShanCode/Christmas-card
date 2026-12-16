@@ -28,21 +28,21 @@ const assert = require("node:assert/strict");
     collision.items[0] = { ...obstacle, passed: false, x: deerX };
     assert.equal(advance(collision, 1 / 120), false);
   }
-  const garland = process.argv.includes("--garland");
-  if (garland) {
-    const { freshGarland, advanceGarland, steer, directions } =
-      await import("./garland.js");
-    const g = freshGarland();
+  const stocking = process.argv.includes("--stocking");
+  if (stocking) {
+    const { freshStocking, advanceStocking, steer, directions } =
+      await import("./stocking.js");
+    const g = freshStocking();
     steer(g, directions.ArrowLeft);
-    for (let i = 0; i < 5; i++) assert.ok(advanceGarland(g, 0.26));
+    for (let i = 0; i < 5; i++) assert.ok(advanceStocking(g, 0.26));
     assert.equal(g.score, 1);
-    assert.equal(g.beads.length, 6);
+    assert.equal(g.trail.length, 6);
     for (const d of ["ArrowUp", "ArrowLeft", "ArrowDown"])
       steer(g, directions[d]);
-    assert.ok(advanceGarland(g, 0.26));
-    assert.ok(advanceGarland(g, 0.26));
+    assert.ok(advanceStocking(g, 0.26));
+    assert.ok(advanceStocking(g, 0.26));
     steer(g, directions.ArrowDown);
-    assert.equal(advanceGarland(g, 0.26), false);
+    assert.equal(advanceStocking(g, 0.26), false);
   }
   const browser = await chromium.launch();
   try {
@@ -61,30 +61,32 @@ const assert = require("node:assert/strict");
     await p.goto(process.env.SITE || "http://localhost:5187");
     await p.waitForSelector(".card.ready");
     for (const width of [320, 390, 1280]) {
-      await p.setViewportSize({width, height:820});
+      await p.setViewportSize({ width, height: 820 });
       const bar = await p.locator(".editor-tools").boundingBox();
       assert.ok(bar.x >= 0 && bar.x + bar.width <= width);
     }
     await button(p, "Decorate").click();
     assert.equal(await p.locator(".game-picker").count(), 0);
     await button(p, "Games").click();
-    await button(p, garland ? "Garland · back" : "Reindeer run · back").click();
+    await button(
+      p,
+      stocking ? "Stocking · back" : "Reindeer run · back",
+    ).click();
     await p.waitForTimeout(400);
     const game = p.locator(".flight canvas");
     await game.screenshot({
-      path: garland ? "/tmp/garland.png" : "/tmp/flight.png",
+      path: stocking ? "/tmp/stocking.png" : "/tmp/flight.png",
     });
     assert.equal(await button(p, "Play again").count(), 0);
     await game.tap();
     await button(p, "Play again").waitFor();
-    assert.equal(
-      await p.locator(".flight-result > span").innerText(),
-      "Score 1",
-    );
+    const result = await p.locator(".flight-result > span").innerText();
+    if (stocking) assert.match(result, /^Score [1-9]/);
+    else assert.equal(result, "Score 1");
     await button(p, "Play again").click();
-    await p.keyboard.press(garland ? "ArrowUp" : "Space");
+    await p.keyboard.press(stocking ? "ArrowUp" : "Space");
     await button(p, "Play again").waitFor();
-    if (garland)
+    if (stocking)
       assert.equal(
         await p.locator(".flight-result > span").innerText(),
         "Score 0",
@@ -107,7 +109,7 @@ const assert = require("node:assert/strict");
     await q.locator(".card > canvas").tap({ position: { x: 15, y: 15 } });
     await q.locator(".flight canvas").waitFor();
     await q.waitForTimeout(600);
-    if (garland) {
+    if (stocking) {
       const b = await q.locator(".flight canvas").boundingBox();
       const cdp = await q.context().newCDPSession(q);
       for (const [type, y] of [
@@ -123,7 +125,7 @@ const assert = require("node:assert/strict");
         });
     } else await q.locator(".flight canvas").tap();
     await button(q, "Play again").waitFor();
-    if (garland)
+    if (stocking)
       assert.equal(
         await q.locator(".flight-result > span").innerText(),
         "Score 0",

@@ -162,6 +162,7 @@ if (!recipient && start !== initial) {
 // Preserve placement when opening cards made with the earlier flying game.
 for (const layers of start?.pages || []) {
   for (const layer of layers) {
+    if (layer.kind === "Garland") layer.kind = "Stocking";
     if (layer.kind === "Winter flight") layer.kind = "Reindeer run";
   }
 }
@@ -1404,7 +1405,7 @@ function App() {
                 <div className="grid game-picker">
                   {games.map(kind => (
                     <Button key={kind} onClick={() => addGame(kind)} disabled={pages[gameSide].some(isGame)}>
-                      {kind === "Garland" ? <I.BellRing size={29} /> : <I.Trees size={29} />}
+                      {kind === "Stocking" ? <I.Cookie size={29} /> : <I.Trees size={29} />}
                       {kind}{gameSide !== side ? " · back" : ""}
                     </Button>
                   ))}
