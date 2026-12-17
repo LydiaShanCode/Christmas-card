@@ -1294,8 +1294,6 @@ function App() {
                     key={j}
                     role="menuitemradio"
                     aria-checked={m === j}
-                    checked={m === j}
-                    active={m === j}
                     icon={<Sample m={j} color={palette[j]} />}
                     onSelect={() => {
                       material(j);

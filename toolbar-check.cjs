@@ -38,7 +38,15 @@ const assert = require("node:assert/strict");
       assert.ok(active.y < bar.y);
       await p.getByTitle("Material").click();
       const name = width === 390 ? "Pearl" : "Metal";
-      await p.getByRole("menuitemradio", { name }).click();
+      const option = p.getByRole("menuitemradio", { name });
+      await option.hover();
+      const selected = p.locator('.material-picker [role="menuitemradio"][aria-checked="true"]');
+      assert.equal(await selected.count(), 1);
+      assert.equal(await option.evaluate(el => getComputedStyle(el).backgroundColor), "rgba(0, 0, 0, 0)");
+      assert.equal(await selected.locator(".b-menu__icon").evaluate(el => getComputedStyle(el).outlineStyle), "solid");
+      await option.press("ArrowRight");
+      assert.equal(await p.locator(".material-picker [role=menuitemradio]:focus-visible").count(), 1);
+      await option.click();
       assert.equal(
         await p
           .locator(".stock-fan span:last-child")
