@@ -414,6 +414,8 @@ function App() {
     const game = { ...base, kind };
     change({ pages: pages.map((items, i) => i === gameSide ? [...items, game] : items) });
     go(gameSide);
+    select(pages[gameSide].length);
+    show("Edit");
   }
   const reaction = useRef(new WeakMap());
   const hovered = useRef(null);
@@ -660,6 +662,10 @@ function App() {
       if (handle !== true) d.handle = handle;
       d.i = sel;
       d.list = list;
+      return;
+    }
+    if (!preview && panel === "Play") {
+      show("Edit");
       return;
     }
     respond(e, true);
@@ -1168,20 +1174,14 @@ function App() {
               (layer, i) =>
                 isGame(layer) && (
                   <CardGame
-                    key={layer.kind + side + "-" + i + "-" + preview}
+                    key={layer.kind + side + "-" + i + "-" + preview + "-" + (panel === "Play")}
                     layer={layer}
                     material={m}
                     color={palette[m]}
                     light={lightX}
                     rise={lightY}
-                    onDelete={
-                      !preview && !layer.lock ? () => remove(i) : undefined
-                    }
-                    enabled={
-                      ready &&
-                      !stage &&
-                      (preview || (tool === "Select" && !panel))
-                    }
+                    testing={!preview && panel === "Play" && sel === i}
+                    enabled={ready && !stage && (preview || (panel === "Play" && sel === i))}
                   />
                 ),
             )}
@@ -1230,10 +1230,12 @@ function App() {
                 o={obj}
                 {...{ down, move, up, ready }}
                 close={() => reset()}
-                duplicate={() => add({ ...obj, x: obj.x + 45, y: obj.y + 45 })}
+                duplicate={isGame(obj) ? undefined : () => add({ ...obj, x: obj.x + 45, y: obj.y + 45 })}
                 remove={() => remove(sel)}
               >
-                {!isGame(obj) && !obj.pts && finishDetails}
+                {isGame(obj) ? (
+                  <IconButton label="Play game" onClick={() => show("Play")}><I.Play /></IconButton>
+                ) : !obj.pts && finishDetails}
               </Selection>
             )}
             {guide.map((g) => (
@@ -1245,7 +1247,7 @@ function App() {
       {!preview && (
         <>
           <ToolDock
-            page={panel && panel !== "Edit" ? panel : ""}
+            page={panel && panel !== "Edit" && panel !== "Play" ? panel : ""}
             back={() => { fx("collapse"); reset(); }}
             primary={
               <>

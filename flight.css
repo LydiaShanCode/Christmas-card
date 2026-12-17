@@ -43,61 +43,18 @@
   color: #000;
   text-shadow: none;
 }
-.card .flight .delete-game.b-button[data-variant="ghost"] {
-  position: absolute;
-  right: -3px;
-  bottom: 100%;
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  border-radius: 50%;
-  background: transparent;
-  box-shadow: none;
-}
-.flight .delete-game::before {
-  content: "";
-  position: absolute;
-  inset: 5px;
-  border-radius: 50%;
-  box-shadow:
-    inset 1px 1px 1px #fffe,
-    inset -1px -1px 1px #392d2366,
-    .7px 1px 1.7px #392d2333,
-    -1px -1px 1px #fffa;
-}
-.flight .delete-game.b-button svg {
-  width: 15px;
-  height: 15px;
-  stroke-width: 2.4;
-  color: #52493fc4;
-  filter: drop-shadow(0 1px .45px #fffe);
-}
-.flight .delete-game:is(:hover, :focus-visible) svg {
-  color: #332c24;
-}
-.flight .delete-game:active::before {
-  box-shadow: inset 1px 1px 2px #392d2366, 0 1px 1px #fffe;
-}
-
-/* Retain the stock under replay and edit controls, too. */
-.flight[data-stock="7"] .flight-result .b-button,
-.flight[data-stock="7"] .delete-game::before {
+/* Retain the stock under replay controls, too. */
+.flight[data-stock="7"] .flight-result .b-button {
   background: transparent;
   box-shadow: inset 1px 1px 2px #fffd, inset -1px -1px 2px #463d3226,
     1px 1px 2px #463d322b, -1px -1px 2px #fffb;
 }
-.flight[data-stock="5"] .flight-result .b-button,
-.flight[data-stock="5"] .delete-game::before {
+.flight[data-stock="5"] .flight-result .b-button {
   box-shadow: inset 1px 1px 2px #fff, inset -1px -1px 2px #66546c55,
     1px 2px 3px #64515b44, -1px -1px 3px #fff9ed;
 }
-.flight.printed .flight-result .b-button,
-.flight.printed .delete-game::before {
+.flight.printed .flight-result .b-button {
   background: transparent;
   border: 1px solid currentColor;
   box-shadow: none;
-}
-.flight.printed .delete-game.b-button svg {
-  color: #000;
-  filter: none;
 }

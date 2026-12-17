@@ -71,13 +71,13 @@ export function cookieArt(die) {
     "M-21 -1H21M-14 -6V4M14 -6V4");
   const mint = die("M-8 0a8 8 0 1 0 16 0a8 8 0 1 0 -16 0",
     "M0 -8Q-6 0 0 0Q6 0 0 8M-8 0Q0 6 0 0Q0 -6 8 0");
-  return (ctx,s,preview=false) => {
+  return (ctx,s,hideFrame=false) => {
     function stamp(sprite,x,y) {ctx.drawImage(sprite,0,0,240,144,x-40,y-24,80,48);}
-    if (preview) return stamp(ginger,0,0);
+    if (!s) return stamp(ginger,0,0);
     ctx.beginPath();
     ctx.roundRect(4,4,592,312,12);
     ctx.lineWidth = 1.5;
-    ctx.stroke();
+    if (!hideFrame) ctx.stroke();
     for (const c of s.cookies) {
       ctx.save();
       ctx.translate(c.x,c.y);

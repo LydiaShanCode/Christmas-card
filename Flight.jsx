@@ -3,8 +3,7 @@ import { gameFinish } from "./gameRelief";
 import { runnerArt } from "./reindeer";
 import { freshCookies, advanceCookies, cookieArt } from "./cookies";
 import React, { useEffect, useRef, useState } from "react";
-import { Button, IconButton } from "./base";
-import { X } from "lucide-react";
+import { Button } from "./base";
 import { W, H, surface } from "./render";
 import "./flight.css";
 
@@ -66,7 +65,7 @@ export function GameSample({ kind, material, color }) {
   return <canvas ref={ref} width="240" height="160" aria-hidden="true" />;
 }
 
-export function CardGame({ layer, material, color, light, rise, enabled, onDelete }) {
+export function CardGame({ layer, material, color, light, rise, enabled, testing }) {
   const ink = material === 4;
   const cookies = layer.kind === "Cookie Invasion";
   const bounce = layer.kind === "Snowball Bounce";
@@ -90,13 +89,16 @@ export function CardGame({ layer, material, color, light, rise, enabled, onDelet
     canvas.current.focus({ preventScroll: true });
   };
   useEffect(() => {
+    if (testing && !run.current) play();
+  }, [testing]);
+  useEffect(() => {
     const ctx = canvas.current.getContext("2d");
     const finish = gameFinish(ctx, material, color, light, rise);
     const draw = bounce ? snowballArt(die) : cookies ? cookieArt(die) : runnerArt(die);
     ctx.setTransform(2, 0, 0, 2, 0, 0);
     function paint(state) {
       ctx.clearRect(0, 0, width, height);
-      draw(ctx, state);
+      draw(ctx, state, !enabled);
       finish();
     }
     if (score !== null) {
@@ -142,21 +144,14 @@ export function CardGame({ layer, material, color, light, rise, enabled, onDelet
         transform: "translate(-50%, -50%) rotate(" + layer.rot + "deg)",
         pointerEvents: enabled ? "auto" : "none",
       }}
-      onKeyDown={(e) => {
-        if (enabled && onDelete && ["Delete", "Backspace"].includes(e.key)) {
-          e.preventDefault();
-          e.stopPropagation();
-          onDelete();
-        }
-      }}
     >
       <canvas
         width="1200"
         height="640"
         ref={canvas}
-        role="button"
+        role={enabled ? "button" : "img"}
         aria-label={
-          bounce ? "Snowball Bounce. Tap to launch, then drag or use left and right arrows to steer the sled" : cookies
+          !enabled ? layer.kind : bounce ? "Snowball Bounce. Tap to launch, then drag or use left and right arrows to steer the sled" : cookies
             ? "Cookie Invasion. Drag or use arrow keys to steer. Snowballs fire automatically. Dodge peppermints."
             : "Reindeer run. Tap or press Space to jump"
         }
@@ -196,15 +191,6 @@ export function CardGame({ layer, material, color, light, rise, enabled, onDelet
             Play again
           </Button>
         </div>
-      )}
-      {enabled && onDelete && !running && score === null && (
-        <IconButton
-          className="delete-game"
-          label="Delete game"
-          onClick={onDelete}
-        >
-          <X />
-        </IconButton>
       )}
     </div>
   );

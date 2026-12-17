@@ -33,7 +33,8 @@ const assert = require("node:assert/strict");
         hashes.add(hash);
         await canvas.screenshot({path:"/tmp/"+game.split(" ")[0]+material+".png"});
       }
-      await page.getByLabel("Delete game").click();
+      await canvas.click({force:true});
+      await page.getByRole("button",{name:"Delete",exact:true}).click();
       await page.locator(".card > canvas").first().click({position:{x:15,y:15}});
       await page.waitForTimeout(600);
     }

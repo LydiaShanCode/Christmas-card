@@ -160,9 +160,9 @@ export function Selection({
               <Move />
             </IconButton>
             {children}
-            <IconButton label="Duplicate" onClick={duplicate}>
+            {duplicate && <IconButton label="Duplicate" onClick={duplicate}>
               <Copy />
-            </IconButton>
+            </IconButton>}
             <IconButton label="Delete" onClick={remove}>
               <Trash2 />
             </IconButton>
