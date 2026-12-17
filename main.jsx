@@ -670,6 +670,7 @@ function App() {
     if (tool === "Draw") {
       show("");
       fx("pen");
+      d.last = e.timeStamp;
       record();
       d.before = doc;
       d.sampleTime = e.timeStamp;
@@ -784,7 +785,7 @@ function App() {
       if (pts.length === o.pts.length) return;
       d.drawing = {...o,pts};
       layers([...d.before.pages[side], d.drawing], false);
-      if (e.timeStamp - (d.last || 0) > 85) {
+      if (e.timeStamp - d.last >= 42.5) {
         fx("pen");
         d.last = e.timeStamp;
       }

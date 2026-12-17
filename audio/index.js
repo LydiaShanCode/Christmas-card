@@ -10,7 +10,7 @@ const volume = {
   collapse: 0.45,
   enabled: 0.46,
   copy: 0.42,
-  pen: 0.32,
+  pen: 0.16,
 };
 const patch = definePatch({
   name: "Imprint",
