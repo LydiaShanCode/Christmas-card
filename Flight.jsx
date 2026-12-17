@@ -1,14 +1,7 @@
 import { freshSnowball, advanceSnowball, snowballArt } from "./snowball";
 import { gameFinish } from "./gameRelief";
 import { runnerArt } from "./reindeer";
-import {
-  center,
-  freshStocking,
-  advanceStocking,
-  directions,
-  steer,
-  stockingArt,
-} from "./stocking";
+import { freshCookies, advanceCookies, cookieArt } from "./cookies";
 import React, { useEffect, useRef, useState } from "react";
 import { Button, IconButton } from "./base";
 import { X } from "lucide-react";
@@ -53,12 +46,9 @@ export function GameSample({ kind, material, color }) {
       const state = freshSnowball();
       frame(state.sled, state.y + 11, 1.8);
       snowballArt(die)(ctx, state, true);
-    } else if (kind === "Stocking") {
-      const state = freshStocking();
-      state.trail = state.trail.slice(0, 3);
-      const [x, y] = center(state.trail[1]);
-      frame(x, y - 17, 1.95);
-      stockingArt(die)(ctx, state);
+    } else if (kind === "Cookie Invasion") {
+      frame(0, 0, 3.6);
+      cookieArt(die)(ctx, null, true);
     } else {
       const state = { ...fresh(), lift: 48, items: [] };
       frame(deerX, ground - 38 - state.lift - 16, 1.32);
@@ -78,12 +68,12 @@ export function GameSample({ kind, material, color }) {
 
 export function CardGame({ layer, material, color, light, rise, enabled, onDelete }) {
   const ink = material === 4;
-  const stocking = layer.kind === "Stocking";
+  const cookies = layer.kind === "Cookie Invasion";
   const bounce = layer.kind === "Snowball Bounce";
-  const start = bounce ? freshSnowball : stocking ? freshStocking : fresh;
-  const stepGame = bounce ? advanceSnowball : stocking ? advanceStocking : advance;
+  const start = bounce ? freshSnowball : cookies ? freshCookies : fresh;
+  const stepGame = bounce ? advanceSnowball : cookies ? advanceCookies : advance;
   const [opening] = useState(start);
-  const gesture = useRef(null);
+  const steers = bounce || cookies;
   const lastTick = useRef(null);
   const canvas = useRef(null),
     run = useRef(null);
@@ -92,8 +82,7 @@ export function CardGame({ layer, material, color, light, rise, enabled, onDelet
   const play = (direction) => {
     if (!enabled) return;
     if (!run.current) run.current = score === null ? opening : start();
-    if (stocking) steer(run.current, direction);
-    else if (bounce) {
+    if (steers) {
       if (typeof direction === "number") run.current.target = direction;
     } else jump(run.current);
     setRunning(true);
@@ -103,7 +92,7 @@ export function CardGame({ layer, material, color, light, rise, enabled, onDelet
   useEffect(() => {
     const ctx = canvas.current.getContext("2d");
     const finish = gameFinish(ctx, material, color, light, rise);
-    const draw = bounce ? snowballArt(die) : stocking ? stockingArt(die) : runnerArt(die);
+    const draw = bounce ? snowballArt(die) : cookies ? cookieArt(die) : runnerArt(die);
     ctx.setTransform(2, 0, 0, 2, 0, 0);
     function paint(state) {
       ctx.clearRect(0, 0, width, height);
@@ -124,7 +113,6 @@ export function CardGame({ layer, material, color, light, rise, enabled, onDelet
       let dt = Math.min(0.05, (now - (lastTick.current ?? now)) / 1000);
       lastTick.current = now;
       if (run.current) {
-        const head = run.current.trail?.[0];
         while (dt > 0) {
           const step = Math.min(dt, 1 / 120);
           if (!stepGame(run.current, step)) {
@@ -135,13 +123,13 @@ export function CardGame({ layer, material, color, light, rise, enabled, onDelet
           }
           dt -= step;
         }
-        if (!stocking || head !== run.current.trail[0]) paint(run.current);
+        paint(run.current);
       }
       frame = requestAnimationFrame(tick);
     }
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [material, color, light, rise, enabled, score, running, stocking, bounce]);
+  }, [material, color, light, rise, enabled, score, running, cookies, bounce]);
   return (
     <div
       className={"flight" + (ink ? " printed" : "")}
@@ -168,8 +156,8 @@ export function CardGame({ layer, material, color, light, rise, enabled, onDelet
         ref={canvas}
         role="button"
         aria-label={
-          bounce ? "Snowball Bounce. Tap to launch, then drag or use left and right arrows to steer the sled" : stocking
-            ? "Stocking. Swipe or use arrow keys to guide the stocking to cookies"
+          bounce ? "Snowball Bounce. Tap to launch, then drag or use left and right arrows to steer the sled" : cookies
+            ? "Cookie Invasion. Drag or use arrow keys to steer. Snowballs fire automatically. Dodge peppermints."
             : "Reindeer run. Tap or press Space to jump"
         }
         tabIndex={enabled && score === null ? 0 : -1}
@@ -177,57 +165,27 @@ export function CardGame({ layer, material, color, light, rise, enabled, onDelet
         onPointerDown={(e) => {
           if (e.button === 0 && score === null) {
             e.preventDefault();
-            if (bounce) {
+            if (steers) {
               e.currentTarget.setPointerCapture(e.pointerId);
               return play(e.nativeEvent.offsetX * width / e.currentTarget.clientWidth);
             }
-            if (!stocking) return play();
-            e.currentTarget.setPointerCapture(e.pointerId);
-            gesture.current = [e.clientX, e.clientY];
+            play();
           }
         }}
         onPointerMove={(e) => {
-          if (bounce && run.current && (e.pointerType === "mouse" || e.buttons))
+          if (steers && run.current && (e.pointerType === "mouse" || e.buttons))
             run.current.target = e.nativeEvent.offsetX * width / e.currentTarget.clientWidth;
         }}
-        onPointerCancel={() => (gesture.current = null)}
-        onPointerUp={(e) => {
-          if (!stocking || !gesture.current) return;
-          const [x, y] = gesture.current;
-          gesture.current = null;
-          let dx = e.clientX - x,
-            dy = e.clientY - y;
-          if (Math.hypot(dx, dy) < 8) {
-            if (!run.current) return play();
-            const [a, b] = center(run.current.trail[0]);
-            dx =
-              e.nativeEvent.offsetX - (a * e.currentTarget.clientWidth) / 600;
-            dy =
-              e.nativeEvent.offsetY - (b * e.currentTarget.clientHeight) / 320;
-          } else {
-            const angle = (layer.rot * Math.PI) / 180;
-            [dx, dy] = [
-              dx * Math.cos(angle) + dy * Math.sin(angle),
-              dy * Math.cos(angle) - dx * Math.sin(angle),
-            ];
-          }
-          play(
-            Math.abs(dx) > Math.abs(dy)
-              ? [Math.sign(dx), 0]
-              : [0, Math.sign(dy) || 1],
-          );
-        }}
         onKeyDown={(e) => {
-          if (bounce && score === null && ["ArrowLeft", "ArrowRight"].includes(e.key)) {
+          if (steers && score === null && ["ArrowLeft", "ArrowRight"].includes(e.key)) {
             e.preventDefault();
             const target = run.current?.target ?? width / 2;
             play(Math.max(0, Math.min(width, target + (e.key === "ArrowLeft" ? -34 : 34))));
             return;
           }
-          const direction = stocking ? directions[e.key] : null;
-          if (direction || [" ", "Enter", "ArrowUp"].includes(e.key)) {
+          if ([" ", "Enter", "ArrowUp"].includes(e.key)) {
             e.preventDefault();
-            if (!e.repeat && score === null) play(direction);
+            if (!e.repeat && score === null) play();
           }
         }}
       />

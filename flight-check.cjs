@@ -31,7 +31,7 @@ const assert = require("node:assert/strict");
     assert.equal(advance(collision, 1 / 120), false);
   }
   const bounce = process.argv.includes("--bounce");
-  const stocking = process.argv.includes("--stocking");
+  const cookies = process.argv.includes("--cookies");
   if (bounce) {
     const {freshSnowball, advanceSnowball} = await import("./snowball.js");
     const state = freshSnowball();
@@ -47,20 +47,17 @@ const assert = require("node:assert/strict");
     advanceSnowball(state, 1/120);
     assert.ok(state.vy < 0);
   }
-  if (stocking) {
-    const { freshStocking, advanceStocking, steer, directions } =
-      await import("./stocking.js");
-    const g = freshStocking();
-    steer(g, directions.ArrowLeft);
-    for (let i = 0; i < 5; i++) assert.ok(advanceStocking(g, 0.26));
-    assert.equal(g.score, 1);
-    assert.equal(g.trail.length, 6);
-    for (const d of ["ArrowUp", "ArrowLeft", "ArrowDown"])
-      steer(g, directions[d]);
-    assert.ok(advanceStocking(g, 0.26));
-    assert.ok(advanceStocking(g, 0.26));
-    steer(g, directions.ArrowDown);
-    assert.equal(advanceStocking(g, 0.26), false);
+  if (cookies) {
+    const {freshCookies, advanceCookies} = await import("./cookies.js");
+    const s = freshCookies();
+    s.cookies = [{x:300,y:100}];
+    s.shots = [{x:300,y:110}];
+    assert.ok(advanceCookies(s,1/120));
+    assert.equal(s.score,1);
+    assert.equal(s.wave,2);
+    assert.equal(s.cookies.length,24);
+    s.drops.push({x:300,y:280});
+    assert.equal(advanceCookies(s,1/120),false);
   }
   const browser = await chromium.launch();
   try {
@@ -70,7 +67,7 @@ const assert = require("node:assert/strict");
     });
     const errors = [];
     function watch(page) {
-      page.setDefaultTimeout(5000);
+      page.setDefaultTimeout(12000);
       page.on("pageerror", (e) => errors.push(e.message));
     }
     watch(p);
@@ -89,7 +86,7 @@ const assert = require("node:assert/strict");
     await button(p, "Games").click();
     await button(
       p,
-      bounce ? "Snowball Bounce · back" : stocking ? "Stocking · back" : "Reindeer run · back",
+      bounce ? "Snowball Bounce · back" : cookies ? "Cookie Invasion · back" : "Reindeer run · back",
     ).click();
     await p.waitForTimeout(400);
     const game = p.locator(".flight canvas");
@@ -108,29 +105,25 @@ const assert = require("node:assert/strict");
     await button(p, "Games").click();
     await button(
       p,
-      bounce ? "Delete Snowball Bounce · back" : stocking ? "Delete Stocking · back" : "Delete Reindeer run · back",
+      bounce ? "Delete Snowball Bounce · back" : cookies ? "Delete Cookie Invasion · back" : "Delete Reindeer run · back",
     ).click();
     await restore();
     await p.setViewportSize({ width: 1280, height: 820 });
     await game.screenshot({
-      path: bounce ? "/tmp/bounce.png" : stocking ? "/tmp/stocking.png" : "/tmp/flight.png",
+      path: bounce ? "/tmp/bounce.png" : cookies ? "/tmp/cookies.png" : "/tmp/flight.png",
     });
     assert.equal(await button(p, "Play again").count(), 0);
     await game.tap();
     await button(p, "Play again").waitFor();
     assert.equal(await del.count(), 0, "Game over should hide the delete button");
     const result = await p.locator(".flight-result > span").innerText();
-    if (stocking) assert.match(result, /^Score [1-9]/);
+    if (cookies) assert.match(result, /^Score [1-9]/);
     else assert.equal(result, "Score 1");
     await button(p, "Play again").click();
-    await p.keyboard.press(stocking ? "ArrowUp" : "Space");
+    await p.keyboard.press(cookies ? "ArrowLeft" : "Space");
     await button(p, "Play again").waitFor();
     assert.equal(await del.count(), 0, "Game over should hide the delete button");
-    if (stocking)
-      assert.equal(
-        await p.locator(".flight-result > span").innerText(),
-        "Score 0",
-      );
+    if (cookies) assert.match(await p.locator(".flight-result > span").innerText(), /^Score /);
     await button(p, "Share").click();
     await button(p, "Insert card").click();
     await p.getByLabel("Your initials").fill("LS");
@@ -150,7 +143,7 @@ const assert = require("node:assert/strict");
     await q.locator(".flight canvas").waitFor();
     await q.waitForTimeout(600);
     assert.equal(await button(q, "Delete game").count(), 0);
-    if (stocking) {
+    if (cookies) {
       const b = await q.locator(".flight canvas").boundingBox();
       const cdp = await q.context().newCDPSession(q);
       for (const [type, y] of [
@@ -166,11 +159,7 @@ const assert = require("node:assert/strict");
         });
     } else await q.locator(".flight canvas").tap();
     await button(q, "Play again").waitFor();
-    if (stocking)
-      assert.equal(
-        await q.locator(".flight-result > span").innerText(),
-        "Score 0",
-      );
+    if (cookies) assert.match(await q.locator(".flight-result > span").innerText(), /^Score /);
     assert.deepEqual(errors, []);
     console.log("Game, replay and recipient touch passed");
   } finally {

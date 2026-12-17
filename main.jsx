@@ -174,7 +174,7 @@ if (!recipient && start !== initial) {
 // Preserve placement when opening cards made with the earlier flying game.
 for (const layers of start?.pages || []) {
   for (const layer of layers) {
-    if (layer.kind === "Garland") layer.kind = "Stocking";
+    if (["Garland", "Stocking"].includes(layer.kind)) layer.kind = "Cookie Invasion";
     if (layer.kind === "Winter flight") layer.kind = "Reindeer run";
   }
 }

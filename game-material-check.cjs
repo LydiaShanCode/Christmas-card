@@ -10,7 +10,7 @@ const assert = require("node:assert/strict");
     await page.goto(process.env.SITE || "http://localhost:5187");
     await page.waitForSelector(".card.ready");
     const hashes = new Set();
-    for (const game of ["Snowball Bounce","Stocking","Reindeer run"]) {
+    for (const game of ["Snowball Bounce","Cookie Invasion","Reindeer run"]) {
       await page.getByTitle("Games",{exact:true}).click();
       await page.getByRole("button",{name:game+" · back"}).click();
       const canvas = page.locator(".flight canvas");
