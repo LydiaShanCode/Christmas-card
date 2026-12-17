@@ -4,19 +4,23 @@ import mechanical from "./mechanical.json";
 
 // Selected definitions from https://audio.raphaelsalaja.com/library
 // Keep frequent pen strokes quieter than discrete tool selections.
-const level = (sound, gain) =>
-  sound.layers
-    ? { ...sound, layers: sound.layers.map((layer) => level(layer, gain)) }
-    : { ...sound, gain: sound.gain * gain };
+const volume = {
+  tap: 0.32,
+  expand: 0.45,
+  collapse: 0.45,
+  enabled: 0.46,
+  copy: 0.42,
+  pen: 0.32,
+};
 const patch = definePatch({
   name: "Imprint",
   sounds: {
-    tap: level(soft.sounds.tap, 0.32),
-    expand: level(soft.sounds.expand, 0.45),
-    collapse: level(soft.sounds.collapse, 0.45),
-    enabled: level(soft.sounds["toggle-on"], 0.46),
-    copy: level(soft.sounds.copy, 0.42),
-    pen: level(mechanical.sounds.slide, 0.32),
+    tap: soft.sounds.tap,
+    expand: soft.sounds.expand,
+    collapse: soft.sounds.collapse,
+    enabled: soft.sounds["toggle-on"],
+    copy: soft.sounds.copy,
+    pen: mechanical.sounds.slide,
     paper: mechanical.sounds.swoosh,
     stamp: mechanical.sounds.click,
     select: mechanical.sounds.select,
@@ -28,7 +32,7 @@ const patch = definePatch({
 export function play(name) {
   if (typeof AudioContext === "undefined") return;
   try {
-    patch.play(name);
+    patch.play(name, { volume: volume[name] ?? 1 });
   } catch (error) {
     // Audio may be unavailable in restricted browsers. Keep editing usable.
     if (import.meta.env.DEV) console.warn("Audio unavailable", error);

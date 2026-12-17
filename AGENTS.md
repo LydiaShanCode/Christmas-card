@@ -28,3 +28,7 @@ Deploy to **Vercel** using the Vercel CLI's browser sign-in. Never ask for, crea
 ## Text editing
 
 Use inline WYSIWYG rich text editing for authored content. Edit directly on the rendered surface, keep common formatting in a compact contextual toolbar, and put advanced settings behind a disclosure. Do not use a separate large properties panel for writing. Use the shared RichText component across brands.
+
+## UI audio
+
+Only use published Raphael Salaja presets from https://audio.raphaelsalaja.com/library via @web-kits/audio. Never generate or compose custom UI sounds. Keep the original definitions intact. Playback volume may be lowered. If no preset fits, stay silent.
