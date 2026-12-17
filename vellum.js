@@ -23,7 +23,7 @@ export function inkDensity(w, h) {
 
 let gameMask;
 export function printGame(ctx) {
-  if (!gameMask) {
+  if (gameMask?.width !== ctx.canvas.width || gameMask?.height !== ctx.canvas.height) {
     const { width, height } = ctx.canvas;
     gameMask = document.createElement("canvas");
     gameMask.width = width;

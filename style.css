@@ -883,10 +883,15 @@ nav.editor-tools[data-page] {
 @keyframes dock-out {
   from {opacity:0; translate: -8px 3px;}
 }
-.decor-grid canvas { border-radius: 4px; box-shadow: 0 0 0 1px rgb(0 0 0 / 7%), 0 1px 2px rgb(0 0 0 / 8%); }
+.decor-grid canvas, .game-picker canvas { border-radius: 4px; box-shadow: 0 0 0 1px rgb(0 0 0 / 7%), 0 1px 2px rgb(0 0 0 / 8%); }
 .dock-choices .game-picker .b-button__label {
   white-space: normal;
   line-height: 14px;
   text-align: center;
   text-wrap: balance;
 }
+
+.dock-choices .game-picker .b-button { align-items: flex-start; height: auto; min-height: 66px; padding: 6px 2px; }
+.dock-choices .game-picker .b-button:disabled { opacity: 1; }
+.dock-choices .game-picker .b-button:disabled .b-button__label { color: var(--text-tertiary); }
+.dock-choices .game-picker .b-button:disabled canvas { opacity: .75; }

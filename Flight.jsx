@@ -12,10 +12,10 @@ import {
 import React, { useEffect, useRef, useState } from "react";
 import { Button, IconButton } from "./base";
 import { X } from "lucide-react";
-import { W, H } from "./render";
+import { W, H, surface } from "./render";
 import "./flight.css";
 
-import { width, height, jump, fresh, advance } from "./flight-physics";
+import { width, height, deerX, ground, jump, fresh, advance } from "./flight-physics";
 
 // Press each silhouette once. The transparent face lets the card grain show through.
 function die(path, ink, detail = "", origin = 24) {
@@ -63,6 +63,44 @@ function die(path, ink, detail = "", origin = 24) {
     c.stroke(etch);
   }
   return canvas;
+}
+
+// Frame a pose from each game on the same paper used in the material picker.
+export function GameSample({ kind, material, color }) {
+  const ref = useRef(null);
+  React.useLayoutEffect(() => {
+    const ctx = ref.current.getContext("2d");
+    const ink = material === 4;
+    ctx.clearRect(0, 0, 240, 160);
+    ctx.save();
+    function frame(x, y, scale) {
+      ctx.translate(120, 80);
+      ctx.scale(scale, scale);
+      ctx.translate(-x, -y);
+    }
+    if (kind === "Snowball Bounce") {
+      const state = freshSnowball();
+      frame(state.sled, state.y + 11, 1.8);
+      snowballArt(die, ink)(ctx, state, true);
+    } else if (kind === "Stocking") {
+      const state = freshStocking();
+      state.trail = state.trail.slice(0, 3);
+      const [x, y] = center(state.trail[1]);
+      frame(x, y - 17, 1.95);
+      stockingArt(die, ink)(ctx, state);
+    } else {
+      const state = { ...fresh(), lift: 48, items: [] };
+      frame(deerX, ground - 38 - state.lift - 16, 1.32);
+      runnerArt(die, ink)(ctx, state);
+    }
+    ctx.restore();
+    if (ink) printGame(ctx);
+    ctx.save();
+    ctx.globalCompositeOperation = "destination-over";
+    ctx.drawImage(surface(material, color, 240, 160), 0, 0);
+    ctx.restore();
+  }, [kind, material, color]);
+  return <canvas ref={ref} width="240" height="160" aria-hidden="true" />;
 }
 
 export function CardGame({ layer, ink, enabled, onDelete }) {

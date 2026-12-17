@@ -27,7 +27,13 @@ const assert = require("node:assert/strict");
           await nav.evaluate((n) => n.scrollWidth <= n.clientWidth + 2),
           name + width,
         );
-        if (name === "Games") await p.keyboard.press("Escape");
+        if (name === "Games") {
+          const icons = nav.locator(".game-picker canvas");
+          assert.equal(await icons.count(), 3);
+          const positions = await icons.evaluateAll(nodes => nodes.map(n => n.getBoundingClientRect().top));
+          assert.ok(Math.max(...positions) - Math.min(...positions) < 1);
+          await p.keyboard.press("Escape");
+        }
         else await back.tap();
         await tool.waitFor();
       }
