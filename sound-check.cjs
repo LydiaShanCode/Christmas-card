@@ -42,6 +42,8 @@ const assert = require("node:assert/strict");
       assert.equal(peak > 0, audible);
       assert.ok(peak < 1);
     }
+    await p.getByTitle("Material").click();
+    await check(() => p.getByRole("menuitemradio", {name: "Metal"}).click());
     await check(() => click("Games"));
     await check(() => click("Back to tools"));
     await click("Sound");

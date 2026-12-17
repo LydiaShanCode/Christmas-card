@@ -11,6 +11,8 @@ const volume = {
   enabled: 0.46,
   copy: 0.42,
   pen: 0.16,
+  flip: 0.44,
+  material: 0.17,
 };
 const patch = definePatch({
   name: "Imprint",
@@ -21,6 +23,8 @@ const patch = definePatch({
     enabled: soft.sounds["toggle-on"],
     copy: soft.sounds.copy,
     pen: mechanical.sounds.slide,
+    flip: soft.sounds["page-exit"],
+    material: soft.sounds.pop,
     paper: mechanical.sounds.swoosh,
     stamp: mechanical.sounds.click,
     select: mechanical.sounds.select,

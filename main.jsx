@@ -848,7 +848,7 @@ function App() {
   }
   async function flipCard() {
     if (!ready || stage || turning.current) return;
-    fx("paper");
+    fx("flip");
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
       go(1 - side, !preview);
       return;
@@ -1001,7 +1001,7 @@ function App() {
   );
   function material(index) {
     if (m === index) return;
-    fx("paper");
+    fx("material");
     const color = palette[index];
     const [r, g, b] = color
       .slice(1)
