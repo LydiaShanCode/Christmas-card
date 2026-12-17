@@ -1332,7 +1332,7 @@ function App() {
                       onClick={() => addGame(kind)}
                       disabled={pages[gameSide].some(isGame)}
                     >
-                      {kind === "Stocking" ? (
+                      {kind === "Snowball Bounce" ? <I.Snowflake size={29} /> : kind === "Stocking" ? (
                         <I.Cookie size={29} />
                       ) : (
                         <I.Trees size={29} />

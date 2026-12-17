@@ -28,7 +28,23 @@ const assert = require("node:assert/strict");
     collision.items[0] = { ...obstacle, passed: false, x: deerX };
     assert.equal(advance(collision, 1 / 120), false);
   }
+  const bounce = process.argv.includes("--bounce");
   const stocking = process.argv.includes("--stocking");
+  if (bounce) {
+    const {freshSnowball, advanceSnowball} = await import("./snowball.js");
+    const state = freshSnowball();
+    state.gifts = [{x:300, y:108}];
+    state.x = 300;
+    state.y = 130;
+    for (let i=0;i<3;i++) advanceSnowball(state, 1/120);
+    assert.equal(state.score, 1);
+    assert.equal(state.gifts.length, 27);
+    assert.ok(state.vy < 0);
+    state.y = 270;
+    state.vy = 200;
+    advanceSnowball(state, 1/120);
+    assert.ok(state.vy < 0);
+  }
   if (stocking) {
     const { freshStocking, advanceStocking, steer, directions } =
       await import("./stocking.js");
@@ -71,7 +87,7 @@ const assert = require("node:assert/strict");
     await button(p, "Games").click();
     await button(
       p,
-      stocking ? "Stocking · back" : "Reindeer run · back",
+      bounce ? "Snowball Bounce · back" : stocking ? "Stocking · back" : "Reindeer run · back",
     ).click();
     await p.waitForTimeout(400);
     const game = p.locator(".flight canvas");
@@ -90,12 +106,12 @@ const assert = require("node:assert/strict");
     await button(p, "Games").click();
     await button(
       p,
-      stocking ? "Delete Stocking · back" : "Delete Reindeer run · back",
+      bounce ? "Delete Snowball Bounce · back" : stocking ? "Delete Stocking · back" : "Delete Reindeer run · back",
     ).click();
     await restore();
     await p.setViewportSize({ width: 1280, height: 820 });
     await game.screenshot({
-      path: stocking ? "/tmp/stocking.png" : "/tmp/flight.png",
+      path: bounce ? "/tmp/bounce.png" : stocking ? "/tmp/stocking.png" : "/tmp/flight.png",
     });
     assert.equal(await button(p, "Play again").count(), 0);
     await game.tap();

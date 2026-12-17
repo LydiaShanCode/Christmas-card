@@ -480,7 +480,7 @@ input[type="color"] {
   font-size: 11px;
 }
 .grid.game-picker {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .grid canvas {
   width: 54px;
@@ -757,7 +757,7 @@ nav.editor-tools[data-page] {
   color: var(--text-primary);
 }
 [data-page="Games"] .dock-choices {
-  width: min(276px, 100%);
+  width: min(450px, 100%);
 }
 [data-page="Decorate"] .grid {
   grid-template-columns: repeat(7, minmax(0, 76px));
@@ -847,3 +847,9 @@ nav.editor-tools[data-page] {
   from {opacity:0; translate: -8px 3px;}
 }
 .decor-grid canvas { border-radius: 4px; box-shadow: 0 0 0 1px rgb(0 0 0 / 7%), 0 1px 2px rgb(0 0 0 / 8%); }
+.dock-choices .game-picker .b-button__label {
+  white-space: normal;
+  line-height: 14px;
+  text-align: center;
+  text-wrap: balance;
+}
