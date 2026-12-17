@@ -1,7 +1,7 @@
 const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
 (async () => {
-  const { fresh, advance, jump, deerX } = await import("./flight-physics.js");
+  const { fresh, advance, jump, deerX, paceAt } = await import("./flight-physics.js");
   const run = fresh();
   jump(run);
   advance(run, 1 / 120);
@@ -12,7 +12,7 @@ const assert = require("node:assert/strict");
   for (let i = 0; i < 9000 && run.score < 40; i++) {
     const next = run.items.find((item) => !item.passed);
     if (
-      next.x - deerX < Math.min(405, 285 + run.score * 5) * 0.49 &&
+      next.x - deerX < paceAt(run.score) * 0.49 &&
       next.x > deerX &&
       run.lift === 0
     )
@@ -22,7 +22,9 @@ const assert = require("node:assert/strict");
     if (run.score > before) cleared.set(next.kind, next);
   }
   assert.equal(run.score, 40);
-  assert.equal(cleared.size, 4);
+  assert.equal(cleared.size, 8);
+  assert.ok(paceAt(10) > paceAt(0) * 1.4);
+  assert.ok(paceAt(40) > paceAt(10));
   for (const obstacle of cleared.values()) {
     const collision = fresh();
     collision.items[0] = { ...obstacle, passed: false, x: deerX };

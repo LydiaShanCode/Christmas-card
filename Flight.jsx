@@ -82,6 +82,7 @@ export function CardGame({ layer, material, color, light, rise, enabled, onDelet
   const bounce = layer.kind === "Snowball Bounce";
   const start = bounce ? freshSnowball : stocking ? freshStocking : fresh;
   const stepGame = bounce ? advanceSnowball : stocking ? advanceStocking : advance;
+  const [opening] = useState(start);
   const gesture = useRef(null);
   const lastTick = useRef(null);
   const canvas = useRef(null),
@@ -90,7 +91,7 @@ export function CardGame({ layer, material, color, light, rise, enabled, onDelet
   const [running, setRunning] = useState(false);
   const play = (direction) => {
     if (!enabled) return;
-    if (!run.current) run.current = start();
+    if (!run.current) run.current = score === null ? opening : start();
     if (stocking) steer(run.current, direction);
     else if (bounce) {
       if (typeof direction === "number") run.current.target = direction;
@@ -113,7 +114,7 @@ export function CardGame({ layer, material, color, light, rise, enabled, onDelet
       ctx.clearRect(0, 0, width, height);
       return;
     }
-    paint(run.current || start());
+    paint(run.current || opening);
     if (!enabled || !running) {
       lastTick.current = null;
       return;

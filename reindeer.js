@@ -27,7 +27,23 @@ export function runnerArt(die) {
   );
   const thigh = press("M-6 -4Q0 -8 5 -3L3 15Q0 19 -3 15Z");
   const shin = press("M-2 -2H2L1 13L5 17H-2Z");
-  const items = { gift, tree, cane, gingerbread };
+  const snowman = press(
+    "M-14 0C-32 -9 -28 -36 -13 -43L-31 -56L-28 -60L-14 -50Q-24 -60 -12 -73H-21V-78H-12V-92H12V-78H21V-73H12Q24 -60 14 -50L28 -60L31 -56L13 -43C28 -36 32 -9 14 0Z",
+    "M-12 -78H12M-14 -73H14M-8 -65h3M5 -65h3M-2 -61L10 -58H-2ZM-14 -49Q0 -43 14 -49M-13 -43Q0 -37 13 -43M-9 -42L-14 -25L-8 -23L-3 -40M-2 -32h4M-2 -22h4M-2 -12h4",
+  );
+  const sled = press(
+    "M-35 -21H20Q29 -21 32 -27Q40 -15 21 -12H17V-6H28L36 -13Q38 0 26 0H-33V-6H-25V-12H-35Z",
+    "M-31 -17H21M-25 -12H17M-25 -6H17M-19 -12V-6M11 -12V-6",
+  );
+  const bauble = press(
+    "M-5 -30V-35H-2Q0 -42 2 -35H5V-30A16 16 0 1 1 -5 -30Z",
+    "M-5 -30H5M-15 -20L-8 -14L0 -20L8 -14L15 -20M-14 -13L-8 -8L0 -14L8 -8L14 -13",
+  );
+  const house = press(
+    "M-28 0V-37H-36L0 -73L14 -59V-68H25V-48L36 -37H28V0Z",
+    "M-28 -37L0 -64L28 -37M-30 -37Q-24 -29 -18 -37Q-12 -29 -6 -37Q0 -29 6 -37Q12 -29 18 -37Q24 -29 30 -37M-6 0V-17A6 6 0 0 1 6 -17V0M-22 -26h10v12h-10ZM12 -26h10v12H12ZM-5 -47a5 5 0 1 0 10 0a5 5 0 1 0 -10 0",
+  );
+  const items = { gift, tree, cane, gingerbread, snowman, sled, bauble, house };
   const glint = press("M0 -7Q1 -1 6 0Q1 1 0 7Q-1 1 -6 0Q-1 -1 0 -7Z");
   return (c, run) => {
     const stamp = (image, x = 0, y = 0) =>
@@ -40,7 +56,13 @@ export function runnerArt(die) {
       stamp(glint, x, 35 + ((i * 57) % 106));
     }
     c.globalAlpha = 1;
-    for (const item of run.items) stamp(items[item.kind], item.x, ground);
+    for (const item of run.items) {
+      c.save();
+      c.translate(item.x, ground);
+      c.scale(item.scale, item.scale);
+      stamp(items[item.kind]);
+      c.restore();
+    }
     c.save();
     const phase = run.distance / 17;
     const air = Math.min(1, run.lift / 42);

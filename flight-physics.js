@@ -4,29 +4,48 @@ export const width = 600,
   ground = 265;
 const obstacles = [
   { kind: "gift", half: 22, height: 54 },
-  { kind: "tree", half: 23, height: 78 },
-  { kind: "cane", half: 13, height: 60 },
+  { kind: "tree", half: 23, height: 85 },
+  { kind: "cane", half: 13, height: 64 },
   { kind: "gingerbread", half: 20, height: 54 },
+  { kind: "snowman", half: 22, height: 92 },
+  { kind: "sled", half: 32, height: 27 },
+  { kind: "bauble", half: 15, height: 38 },
+  { kind: "house", half: 28, height: 73 },
 ];
+
+export const paceAt = score => 285 + 255 * score / (score + 11);
+
+// Draw without replacement, preferring a different height after each jump.
+function obstacle(run, x) {
+  if (!run.bag.length) run.bag = [...obstacles];
+  const previous = run.items.at(-1);
+  const choices = run.bag.filter(o => !previous || Math.abs(o.height - previous.height) >= 22);
+  const pool = choices.length ? choices : run.bag;
+  const type = pool[Math.floor(Math.random() * pool.length)];
+  run.bag.splice(run.bag.indexOf(type), 1);
+  const scale = Math.min(98 / type.height, 0.86 + Math.random() * 0.26);
+  return { kind: type.kind, x, scale, height: type.height * scale, half: type.half * scale };
+}
+
 const gravity = 1140;
 export function fresh() {
-  return {
+  const run = {
     lift: 0,
     speed: 0,
     distance: 0,
     score: 0,
-    next: 2,
-    items: [
-      { ...obstacles[0], x: 241 },
-      { ...obstacles[1], x: 590 },
-    ],
+    bag: [],
+    items: [],
   };
+  run.items.push(obstacle(run, 241));
+  run.items.push(obstacle(run, 590));
+  return run;
 }
 export function jump(run) {
   if (run.lift === 0) run.speed = 555;
 }
 export function advance(run, dt) {
-  const pace = Math.min(405, 285 + run.score * 5);
+  const pace = paceAt(run.score);
   run.distance += pace * dt;
   run.lift += run.speed * dt - (gravity * dt * dt) / 2;
   run.speed -= gravity * dt;
@@ -49,11 +68,9 @@ export function advance(run, dt) {
   const last = run.items.at(-1);
   // Always allow time to land before the next takeoff, even at full pace.
   if (last.x < width) {
-    run.items.push({
-      ...obstacles[run.next],
-      x: last.x + (pace + 5) * (1.21 + Math.random() * 0.38),
-    });
-    run.next = (run.next + 1) % obstacles.length;
+    const difficulty = run.score / (run.score + 10);
+    const seconds = 1.23 - 0.15 * difficulty + Math.random() * (0.32 - 0.2 * difficulty);
+    run.items.push(obstacle(run, last.x + paceAt(run.score + 2) * seconds));
   }
   return true;
 }
