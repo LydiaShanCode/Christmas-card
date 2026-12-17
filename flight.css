@@ -78,3 +78,26 @@
 .flight .delete-game:active::before {
   box-shadow: inset 1px 1px 2px #392d2366, 0 1px 1px #fffe;
 }
+
+/* Retain the stock under replay and edit controls, too. */
+.flight[data-stock="7"] .flight-result .b-button,
+.flight[data-stock="7"] .delete-game::before {
+  background: transparent;
+  box-shadow: inset 1px 1px 2px #fffd, inset -1px -1px 2px #463d3226,
+    1px 1px 2px #463d322b, -1px -1px 2px #fffb;
+}
+.flight[data-stock="5"] .flight-result .b-button,
+.flight[data-stock="5"] .delete-game::before {
+  box-shadow: inset 1px 1px 2px #fff, inset -1px -1px 2px #66546c55,
+    1px 2px 3px #64515b44, -1px -1px 3px #fff9ed;
+}
+.flight.printed .flight-result .b-button,
+.flight.printed .delete-game::before {
+  background: transparent;
+  border: 1px solid currentColor;
+  box-shadow: none;
+}
+.flight.printed .delete-game.b-button svg {
+  color: #000;
+  filter: none;
+}

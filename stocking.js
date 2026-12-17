@@ -54,10 +54,9 @@ export function advanceStocking(state, dt) {
 
 export const center = ([x, y]) => [27 + x * 39, 23.5 + y * 39];
 
-export function stockingArt(die, ink) {
+export function stockingArt(die) {
   const cookie = die(
     "M-5 -17Q0 -20 5 -17Q11 -18 13 -12Q19 -9 17 -3Q21 2 16 7Q16 13 10 14Q7 20 1 18Q-5 21 -9 16Q-16 16 -16 9Q-21 5 -18 0Q-20 -6 -15 -9Q-14 -15 -8 -15Z",
-    ink,
     "M-13 0a13 13 0 1 0 26 0a13 13 0 1 0 -26 0 M0 -10L3 -3L10 -3L5 2L6 9L0 5L-6 9L-5 2L-10 -3L-3 -3Z",
   );
   return (ctx, { trail, cookie: target, direction }) => {
@@ -114,47 +113,17 @@ export function stockingArt(die, ink) {
     }
     ctx.save();
     ctx.lineJoin = ctx.lineCap = "round";
-    function stroke(path, size, color, offset = 0) {
-      ctx.save();
-      ctx.translate(offset, offset);
-      ctx.lineWidth = size;
-      ctx.strokeStyle = color;
-      ctx.stroke(path);
-      ctx.restore();
-    }
-    stroke(frame, 1.4, ink ? "#000" : "#57473266");
-    if (!ink) stroke(frame, 1.4, "#fffe", 1);
-    // Cut away the middle of each relief pass so the actual card grain
-    // remains visible between the illuminated and shadowed edges.
-    function press(paint) {
-      if (ink) return paint("#000");
-      for (const [offset, color] of [[2,"#271e1850"], [1,"#241b16ac"], [-1.2,"#ffffff"]]) {
-        ctx.save();
-        ctx.translate(offset * .72, offset);
-        paint(color);
-        ctx.restore();
-      }
-      ctx.globalCompositeOperation = "destination-out";
-      paint("#000");
-      ctx.globalCompositeOperation = "source-over";
-      paint("#4b392918");
-    }
-    press(color => stroke(knit, 21, color));
-    if (!ink) {
-      press(color => stroke(knit, 18, color));
-      stroke(knit, 15, "#ffffff20");
-    }
-    press(color => {
-      ctx.fillStyle = color;
-      ctx.fill(cuff);
-    });
-    if (ink) ctx.globalCompositeOperation = "destination-out";
-    stroke(stitches, 1, ink ? "#fff8" : "#30211570");
-    stroke(seams, 1.2, ink ? "#fffd" : "#30211599");
-    if (!ink) {
-      stroke(stitches, 1, "#fffc", .85);
-      stroke(seams, 1, "#fffe", 1);
-    }
+    ctx.lineWidth = 1.5;
+    ctx.stroke(frame);
+    ctx.lineWidth = 21;
+    ctx.stroke(knit);
+    ctx.fill(cuff);
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.lineWidth = 1.25;
+    ctx.strokeStyle = "#fffb";
+    ctx.stroke(stitches);
+    ctx.strokeStyle = "#fffd";
+    ctx.stroke(seams);
     ctx.restore();
     function stamp(sprite, cell) {
       ctx.save();

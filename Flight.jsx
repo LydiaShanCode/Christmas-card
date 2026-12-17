@@ -1,5 +1,5 @@
 import { freshSnowball, advanceSnowball, snowballArt } from "./snowball";
-import {printGame} from "./vellum";
+import { gameFinish } from "./gameRelief";
 import { runnerArt } from "./reindeer";
 import {
   center,
@@ -18,7 +18,7 @@ import "./flight.css";
 import { width, height, deerX, ground, jump, fresh, advance } from "./flight-physics";
 
 // Press each silhouette once. The transparent face lets the card grain show through.
-function die(path, ink, detail = "", origin = 24) {
+function die(path, detail = "", origin = 24) {
   const canvas = document.createElement("canvas");
   canvas.width = 240;
   canvas.height = 720;
@@ -26,41 +26,12 @@ function die(path, ink, detail = "", origin = 24) {
   c.scale(3, 3);
   c.translate(40, origin);
   const shape = new Path2D(path);
-  if (ink) {
-    c.fillStyle = "#000";
-    c.fill(shape);
-  } else {
-    for (const [offset, color] of [
-      [1.8, "#25170945"],
-      [0.9, "#3423108c"],
-      [-0.9, "#fffffffa"],
-    ]) {
-      c.save();
-      c.translate(offset * 0.7, offset);
-      c.fillStyle = color;
-      c.fill(shape);
-      c.restore();
-    }
-    c.globalCompositeOperation = "destination-out";
-    c.fill(shape);
-    c.globalCompositeOperation = "source-over";
-    const face = c.createLinearGradient(-24, 0, 24, 9);
-    face.addColorStop(0, "#ffffff84");
-    face.addColorStop(0.5, "#88776226");
-    face.addColorStop(1, "#2e211450");
-    c.fillStyle = face;
-    c.fill(shape);
-  }
+  c.fill(shape);
   if (detail) {
-    const etch = new Path2D(detail);
-    c.lineWidth = 1.1;
-    if (ink) c.globalCompositeOperation = "destination-out";
-    c.strokeStyle = ink ? "#fff9" : "#30211580";
-    c.stroke(etch);
-    if (ink) return canvas;
-    c.translate(0, 1);
-    c.strokeStyle = "#fffb";
-    c.stroke(etch);
+    c.lineWidth = 1.3;
+    c.globalCompositeOperation = "destination-out";
+    c.strokeStyle = "#fffc";
+    c.stroke(new Path2D(detail));
   }
   return canvas;
 }
@@ -70,7 +41,7 @@ export function GameSample({ kind, material, color }) {
   const ref = useRef(null);
   React.useLayoutEffect(() => {
     const ctx = ref.current.getContext("2d");
-    const ink = material === 4;
+
     ctx.clearRect(0, 0, 240, 160);
     ctx.save();
     function frame(x, y, scale) {
@@ -81,34 +52,38 @@ export function GameSample({ kind, material, color }) {
     if (kind === "Snowball Bounce") {
       const state = freshSnowball();
       frame(state.sled, state.y + 11, 1.8);
-      snowballArt(die, ink)(ctx, state, true);
+      snowballArt(die)(ctx, state, true);
     } else if (kind === "Stocking") {
       const state = freshStocking();
       state.trail = state.trail.slice(0, 3);
       const [x, y] = center(state.trail[1]);
       frame(x, y - 17, 1.95);
-      stockingArt(die, ink)(ctx, state);
+      stockingArt(die)(ctx, state);
     } else {
       const state = { ...fresh(), lift: 48, items: [] };
       frame(deerX, ground - 38 - state.lift - 16, 1.32);
-      runnerArt(die, ink)(ctx, state);
+      runnerArt(die)(ctx, state);
     }
     ctx.restore();
-    if (ink) printGame(ctx);
+    gameFinish(ctx, material, color)();
     ctx.save();
     ctx.globalCompositeOperation = "destination-over";
-    ctx.drawImage(surface(material, color, 240, 160), 0, 0);
+    if (material === 7)
+      ctx.drawImage(surface(material, color), (W - 240) / 2, (H - 160) / 2, 240, 160, 0, 0, 240, 160);
+    else ctx.drawImage(surface(material, color, 240, 160), 0, 0);
     ctx.restore();
   }, [kind, material, color]);
   return <canvas ref={ref} width="240" height="160" aria-hidden="true" />;
 }
 
-export function CardGame({ layer, ink, enabled, onDelete }) {
+export function CardGame({ layer, material, color, light, rise, enabled, onDelete }) {
+  const ink = material === 4;
   const stocking = layer.kind === "Stocking";
   const bounce = layer.kind === "Snowball Bounce";
   const start = bounce ? freshSnowball : stocking ? freshStocking : fresh;
   const stepGame = bounce ? advanceSnowball : stocking ? advanceStocking : advance;
   const gesture = useRef(null);
+  const lastTick = useRef(null);
   const canvas = useRef(null),
     run = useRef(null);
   const [score, setScore] = useState(null);
@@ -126,24 +101,29 @@ export function CardGame({ layer, ink, enabled, onDelete }) {
   };
   useEffect(() => {
     const ctx = canvas.current.getContext("2d");
-    const draw = bounce ? snowballArt(die, ink) : stocking ? stockingArt(die, ink) : runnerArt(die, ink);
+    const finish = gameFinish(ctx, material, color, light, rise);
+    const draw = bounce ? snowballArt(die) : stocking ? stockingArt(die) : runnerArt(die);
     ctx.setTransform(2, 0, 0, 2, 0, 0);
     function paint(state) {
       ctx.clearRect(0, 0, width, height);
       draw(ctx, state);
-      if (ink) printGame(ctx);
+      finish();
     }
     if (score !== null) {
       ctx.clearRect(0, 0, width, height);
       return;
     }
     paint(run.current || start());
-    if (!enabled || !running) return;
-    let frame, last;
+    if (!enabled || !running) {
+      lastTick.current = null;
+      return;
+    }
+    let frame;
     function tick(now) {
-      let dt = Math.min(0.05, (now - (last ?? now)) / 1000);
-      last = now;
+      let dt = Math.min(0.05, (now - (lastTick.current ?? now)) / 1000);
+      lastTick.current = now;
       if (run.current) {
+        const head = run.current.trail?.[0];
         while (dt > 0) {
           const step = Math.min(dt, 1 / 120);
           if (!stepGame(run.current, step)) {
@@ -154,16 +134,17 @@ export function CardGame({ layer, ink, enabled, onDelete }) {
           }
           dt -= step;
         }
-        paint(run.current);
+        if (!stocking || head !== run.current.trail[0]) paint(run.current);
       }
       frame = requestAnimationFrame(tick);
     }
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [ink, enabled, score, running, stocking, bounce]);
+  }, [material, color, light, rise, enabled, score, running, stocking, bounce]);
   return (
     <div
       className={"flight" + (ink ? " printed" : "")}
+      data-stock={material}
       style={{
         left: (layer.x / W) * 100 + "%",
         top: (layer.y / H) * 100 + "%",

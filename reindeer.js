@@ -1,7 +1,7 @@
 import { deerX, ground, width } from "./flight-physics";
 
-export function runnerArt(die, ink) {
-  const press = (path, detail) => die(path, ink, detail, 105);
+export function runnerArt(die) {
+  const press = (path, detail) => die(path, detail, 105);
   const gift = press(
     "M-23 0V-33H-26V-41H-5C-35 -46 -12 -70 0 -45C14 -70 34 -46 5 -41H26V-33H23V0Z",
     "M-24 -33H24 M-4 -41V0 M4 -41V0 M-18 -42H18 M0 -42Q-13 -58 -14 -49Q-13 -45 0 -42Q13 -58 14 -49Q13 -45 0 -42",
@@ -32,12 +32,8 @@ export function runnerArt(die, ink) {
   return (c, run) => {
     const stamp = (image, x = 0, y = 0) =>
       c.drawImage(image, x - 40, y - 105, 80, 240);
-    c.fillStyle = ink ? "#000" : "#51433988";
-    c.fillRect(0, ground, width, 1.6);
-    if (!ink) {
-      c.fillStyle = "#fffe";
-      c.fillRect(0, ground + 1.6, width, 1.6);
-    }
+    c.fillStyle = "#000";
+    c.fillRect(0, ground, width, 2);
     for (let i = 0; i < 9; i++) {
       const x = ((((i * 137 - run.distance * 0.18) % 650) + 650) % 650) - 25;
       c.globalAlpha = 0.52;

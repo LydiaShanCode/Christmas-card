@@ -55,30 +55,24 @@ export function advanceSnowball(s, dt) {
   return s.y < height + radius;
 }
 
-export function snowballArt(die, ink) {
+export function snowballArt(die) {
   const box = "M-25 -10H25V-3H23V13H-23V-3H-25Z M0 -10C-21 -10 -14 -24 0 -10C14 -24 21 -10 0 -10";
   const ribbon = "M-23 -3H-3M3 -3H23M-3 -10V13M3 -10V13";
   const parcels = [
-    die(box, ink, ribbon + "M-18 2l4 4m-4 0l4 -4M14 2l4 4m-4 0l4 -4"),
-    die(box, ink, ribbon + "M-22 8l9 -9M-16 12l11 -11M5 10l10 -10M13 12l9 -9"),
+    die(box, ribbon + "M-18 2l4 4m-4 0l4 -4M14 2l4 4m-4 0l4 -4"),
+    die(box, ribbon + "M-22 8l9 -9M-16 12l11 -11M5 10l10 -10M13 12l9 -9"),
   ];
-  const ball = die("M-8 0a8 8 0 1 0 16 0a8 8 0 1 0 -16 0", ink,
+  const ball = die("M-8 0a8 8 0 1 0 16 0a8 8 0 1 0 -16 0",
     "M-5 0H5M-2.5 -4L2.5 4M-2.5 4L2.5 -4");
-  const sled = die("M-32 0H32Q35 0 35 3V6H-35V3Q-35 0 -32 0Z M-24 6H-19V13H-24Z M19 6H24V13H19Z M-38 8Q-35 13 -30 13H30Q35 13 38 8Q39 16 30 16H-30Q-39 16 -38 8Z", ink,
+  const sled = die("M-32 0H32Q35 0 35 3V6H-35V3Q-35 0 -32 0Z M-24 6H-19V13H-24Z M19 6H24V13H19Z M-38 8Q-35 13 -30 13H30Q35 13 38 8Q39 16 30 16H-30Q-39 16 -38 8Z",
     "M-30 3H30 M-21 7L-10 13M21 7L10 13");
   return (ctx, s, thumbnail = false) => {
     ctx.save();
     ctx.beginPath();
     ctx.roundRect(4, 4, width - 8, height - 8, 12);
     ctx.lineWidth = 1.5;
-    ctx.strokeStyle = ink ? "#000" : "#493b3066";
+    ctx.strokeStyle = "#000";
     if (!thumbnail) ctx.stroke();
-    if (!ink && !thumbnail) {
-      ctx.shadowColor = "white";
-      ctx.shadowOffsetY = 3;
-      ctx.stroke();
-      ctx.shadowOffsetY = 0;
-    }
     ctx.clip();
     function stamp(sprite, x, y, scale = 1) {
       ctx.drawImage(sprite, 0, 0, 240, 144, x - 40 * scale, y - 24 * scale, 80 * scale, 48 * scale);

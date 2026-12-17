@@ -1170,7 +1170,10 @@ function App() {
                   <CardGame
                     key={layer.kind + side + "-" + i + "-" + preview}
                     layer={layer}
-                    ink={m === 4}
+                    material={m}
+                    color={palette[m]}
+                    light={lightX}
+                    rise={lightY}
                     onDelete={
                       !preview && !layer.lock ? () => remove(i) : undefined
                     }
