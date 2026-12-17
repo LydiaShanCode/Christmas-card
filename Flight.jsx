@@ -219,7 +219,7 @@ export function CardGame({ layer, ink, enabled, onDelete }) {
           </Button>
         </div>
       )}
-      {enabled && onDelete && !running && (
+      {enabled && onDelete && !running && score === null && (
         <IconButton
           className="delete-game"
           label="Delete game"

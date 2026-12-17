@@ -116,12 +116,14 @@ const assert = require("node:assert/strict");
     assert.equal(await button(p, "Play again").count(), 0);
     await game.tap();
     await button(p, "Play again").waitFor();
+    assert.equal(await del.count(), 0, "Game over should hide the delete button");
     const result = await p.locator(".flight-result > span").innerText();
     if (stocking) assert.match(result, /^Score [1-9]/);
     else assert.equal(result, "Score 1");
     await button(p, "Play again").click();
     await p.keyboard.press(stocking ? "ArrowUp" : "Space");
     await button(p, "Play again").waitFor();
+    assert.equal(await del.count(), 0, "Game over should hide the delete button");
     if (stocking)
       assert.equal(
         await p.locator(".flight-result > span").innerText(),
