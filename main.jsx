@@ -368,13 +368,15 @@ function App() {
     select(-1);
     G([]);
   }
-  function go(i) {
+  function go(i, keepPosition = false) {
     turning.current?.cancel();
     turning.current = null;
     page(i);
     reset();
-    Z(1);
-    P([0, 0]);
+    if (!keepPosition) {
+      Z(1);
+      P([0, 0]);
+    }
     T([0, 0]);
   }
   function undo(a, b) {
@@ -848,7 +850,7 @@ function App() {
     if (!ready || stage || turning.current) return;
     fx("paper");
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      go(1 - side);
+      go(1 - side, !preview);
       return;
     }
     const el = cv.current.parentElement;
@@ -864,7 +866,7 @@ function App() {
     try {
       await out.finished;
       if (turning.current !== out) return;
-      go(1 - side);
+      go(1 - side, !preview);
       const incoming = turn(-edge, 0, "ease-out");
       turning.current = incoming;
       await incoming.finished;
@@ -1068,16 +1070,6 @@ function App() {
           className={
             "holder" + (packing ? " packing" : "") + (sealed ? " stamped" : "")
           }
-          style={{
-            transform:
-              "translate(" +
-              pan[0] +
-              "px," +
-              pan[1] +
-              "px) scale(" +
-              zoom +
-              ")",
-          }}
         >
           <div className="serving-paper" aria-hidden="true" />
           {mailing && (
@@ -1125,6 +1117,8 @@ function App() {
             }
             style={{
               "--paper": palette[m],
+              translate: preview ? undefined : `${pan[0]}px ${pan[1]}px`,
+              scale: preview ? undefined : String(zoom),
               transform:
                 "rotateX(" + tilt[1] + "deg) rotateY(" + tilt[0] + "deg)",
             }}

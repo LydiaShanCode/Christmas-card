@@ -9,11 +9,26 @@ const assert = require("node:assert/strict");
     await page.goto(process.env.SITE || "http://localhost:5187");
     await page.waitForSelector(".card.ready");
     assert.equal(await page.locator("footer, .zoom").count(), 0);
-    const scale = () => page.locator(".holder").evaluate(el =>
-      Number(el.style.transform.match(/scale\(([^)]+)\)/)[1]));
+    const card = page.locator(".card.ready");
+    const scale = () => card.evaluate(el => Number(el.style.scale));
+    const background = () => page.locator(".serving-paper, .stationery.pocket").evaluateAll(
+      nodes => nodes.map(n => n.getBoundingClientRect().toJSON()));
+    const fixed = await background();
+    assert.equal(fixed.length, 2);
+    const before = await card.boundingBox();
+    await page.mouse.move(before.x + 24, before.y + 24);
+    await page.mouse.down();
+    await page.mouse.move(before.x + 114, before.y + 64, { steps: 6 });
+    await page.mouse.up();
+    const moved = await card.boundingBox();
+    assert.equal(moved.x - before.x, 90);
+    assert.equal(moved.y - before.y, 40);
+    assert.deepEqual(await background(), fixed);
+    await page.keyboard.press("0");
     const check = async (test) => {
       await page.waitForTimeout(250);
       assert.ok(test(await scale()));
+      assert.deepEqual(await background(), fixed);
     };
     await page.keyboard.press("=");
     await check(x => x > 1);
