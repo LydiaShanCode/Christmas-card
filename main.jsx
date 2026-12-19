@@ -1243,7 +1243,7 @@ function App() {
     <main className="ql-grain">
       {!preview && (
         <header>
-          <span className="watermark ql-deboss">Imprint</span>
+          <span className="watermark ql-deboss">Christmas Card</span>
           <div className="row">
             {btn("Sound", sound ? I.Volume2 : I.VolumeX, () => {
               S(!sound);
