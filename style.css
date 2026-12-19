@@ -1050,6 +1050,7 @@ nav.editor-tools[data-page] {
 @media (max-width: 760px) {
   nav.editor-tools:not([data-page]) {
     --slot: min(54px, calc((100vw - 38px) / 9.15));
+    column-gap: calc(var(--slot) * .11);
     --tray: clamp(52px, calc(var(--slot) * 1.62), 86px);
     bottom: 0;
     padding: 0 8px env(safe-area-inset-bottom);
@@ -1066,7 +1067,6 @@ nav.editor-tools[data-page] {
   }
   .editor-tools > [title="Select"] { --span: .88; --size: 1.26; }
   .editor-tools > [title="Draw"] { --span: .71; --size: 2.15; }
-  .editor-tools > [title="Erase"] { --span: .79; --size: 1.21; }
   .editor-tools > [title="Text"] { --span: 1.26; --size: 1.21; --offset: -.06; }
   .editor-tools > [title="Decorate"] { --span: 1.1; --size: 1.19; --offset: -.075; }
   .editor-tools > [title="Upload photo"] { --span: 1.13; --size: 1.07; --offset: -.21; }

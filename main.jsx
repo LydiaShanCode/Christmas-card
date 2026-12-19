@@ -449,6 +449,9 @@ function App() {
     if (obj && !obj.lock)
       layers(list.map((a, i) => (i === sel ? { ...a, ...p } : a)));
   }
+  useEffect(() => {
+    if (mobile && tool === "Erase") choose("Select");
+  }, [mobile, tool]);
   function reset(t = "Select", p = "") {
     choose(t);
     show(p);
@@ -1525,7 +1528,9 @@ function App() {
             back={() => { fx("collapse"); reset(); }}
             primary={
               <>
-                {["Select", "Draw", "Erase", "Text", "Decorate", "Upload photo", "Games"].map(
+                {["Select", "Draw", "Erase", "Text", "Decorate", "Upload photo", "Games"]
+                  .filter(t => !mobile || t !== "Erase")
+                  .map(
                   (t) =>
                     btn(
                       t,
@@ -1547,6 +1552,10 @@ function App() {
                       t==="Upload photo" && loadingPhoto,
                     ),
                 )}
+                {btn("Gift card", <ToolIcon name="Gift card" />, e => {
+                  if(destination) {fx("expand");reset("Select","Gift card");}
+                  else openGift(e.currentTarget.querySelector("img"), mobile ? 0 : 90);
+                }, !!giftOrigin)}
                 <div className="material-picker">
                   <Pressable
                     className="material-trigger"
@@ -1563,10 +1572,6 @@ function App() {
                     </span>
                   </Pressable>
                 </div>
-                {btn("Gift card", <ToolIcon name="Gift card" />, e => {
-                  if(destination) {fx("expand");reset("Select","Gift card");}
-                  else openGift(e.currentTarget.querySelector("img"), mobile ? 0 : 90);
-                }, !!giftOrigin)}
               </>
             }
           >
