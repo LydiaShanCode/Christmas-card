@@ -85,7 +85,7 @@ const calligraphy = {
   smooth: 75,
   animation: "Draw on",
 };
-const initial = {
+const previousStarter = {
   orientation: "portrait",
   m: 7,
   palette: colors.map((a) => a[0]),
@@ -117,6 +117,24 @@ const initial = {
       },
     ],
     [],
+  ],
+};
+const starterPrompt = "Play to unlock your gift";
+const initial = {
+  ...previousStarter,
+  m: 2,
+  pages: [
+    [
+      { ...previousStarter.pages[0][0], y: 595, s: .80, rot: 11 },
+      { ...previousStarter.pages[0][1], font: "Elegant cursive", size: 122,
+        y: 994, rot: 0, curve: -48 },
+    ],
+    [
+      { ...base, kind: "Sparkle", y: 296, depth: 1, s: .80 },
+      { ...base, kind: "Reindeer run", s: .9, starterGame: true },
+      { ...base, ...type, font: "Minimal", size: 32, y: 1125,
+        text: starterPrompt, starterPrompt: true, depth: 1 },
+    ],
   ],
 };
 function giftURL(value) {
@@ -176,7 +194,8 @@ if (!recipient && start !== initial) {
       [],
     ],
   };
-  if (JSON.stringify(start) === JSON.stringify(legacy)) start = initial;
+  const saved = JSON.stringify(start);
+  if (saved === JSON.stringify(legacy) || saved === JSON.stringify(previousStarter)) start = initial;
 }
 // Retire Cotton in local drafts while preserving previously shared cards.
 if (!recipient && start?.m === 1) {
@@ -216,7 +235,7 @@ const stockOrder = [7, 2, 5, 4];
 const decorKinds = ["Stag", ...engravedKinds, "Border"];
 
 function decoration(kind) {
-  if (kind === "Stag") return { ...initial.pages[0][0], y: H / 2 };
+  if (kind === "Stag") return { ...previousStarter.pages[0][0], y: H / 2 };
   if (kind === "Border") return { ...base, kind };
   return { ...base, kind, depth: 1, s: 1.5 };
 }
@@ -450,9 +469,19 @@ function App() {
     choose("Select");
     show("Edit");
   }
-  const gameSide = side === 0 && list.length && !pages[1].length ? 1 : side;
+  const gameSide = side === 0 && list.length &&
+    (!pages[1].length || pages[1].some(o => o.starterGame)) ? 1 : side;
+  const starterIndex = pages[gameSide].findIndex(o => o.starterGame);
   function addGame(kind) {
     fx("select");
+    if (starterIndex >= 0) {
+      change({ pages: pages.map((items, i) => i !== gameSide ? items :
+        items.map(o => o.starterGame ? { ...o, kind } : o)) });
+      go(gameSide);
+      select(starterIndex);
+      show("Edit");
+      return;
+    }
     const game = { ...base, kind, s: 0.9 };
     change({ pages: pages.map((items, i) => i === gameSide ? [...items, game] : items) });
     go(gameSide);
@@ -955,6 +984,10 @@ function App() {
   function cardLink() {
     const payload = { ...doc, initials: undefined, gift: destination?.href,
       giftWin: destination && hasGame && doc.giftWin !== false ? true : undefined };
+    // Never promise a locked gift when the sender hasn't attached one.
+    if (!payload.giftWin) {
+      payload.pages = pages.map(items => items.filter(o => !o.starterPrompt || o.text !== starterPrompt));
+    }
     return location.href.split("#")[0] + cardHash(payload);
   }
   function emailCard(event) {
@@ -1585,7 +1618,7 @@ function App() {
                     variant="ghost"
                     key={kind}
                     onClick={() => addGame(kind)}
-                    disabled={pages[gameSide].some(isGame)}
+                    disabled={starterIndex < 0 && pages[gameSide].some(isGame)}
                   >
                     <GameSample kind={kind} material={m} color={palette[m]} />
                     {kind}
