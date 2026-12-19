@@ -54,7 +54,7 @@ main,
   transform: translate(-50%, -50%);
   pointer-events: none;
   background: url("./round-lace.png") center / contain no-repeat;
-  filter: saturate(0.12) brightness(1.02);
+  filter: saturate(0.12) brightness(.97) contrast(1.06);
 }
 header,
 .row,
@@ -1190,6 +1190,6 @@ nav.editor-tools[data-page] {
 /* The cut edge is part of the paper texture, including during a turn. */
 .card.cardstock:not(.sheet-turn) {
   background: transparent;
-  --cast: .55px 1px .55px #30261b20, 1.2px 2.4px 2.6px #30261b14;
+  --cast: 1px 1.5px 1px #2222221e, 2px 4px 5px #22222213;
 }
 .card.cardstock::after { content: none; }

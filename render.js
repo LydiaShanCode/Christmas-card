@@ -149,7 +149,7 @@ export function surface(m, color, w = W, h = H) {
       }
       if (pulp) {
         const fibre = pulp[i / 4];
-        let tone = fibre - 12 - 8 * v - 5 * u;
+        let tone = fibre * .78 - 9 - 8 * v - 5 * u;
         let opacity = 255;
         // A clean guillotine cut exposes compressed fibres on the two
         // edges facing away from the upper-left light. Keep the tooth
@@ -159,10 +159,10 @@ export function surface(m, color, w = W, h = H) {
         const distance = Math.min(lit, shaded);
         if (distance < 9) {
           const edge = distance + .075 * fibre;
-          const core = Math.max(0, Math.min(1, 2.8 - edge));
+          const core = Math.max(0, Math.min(1, 3.4 - edge));
           const shoulder = Math.max(0, 1 - edge / 8);
           const contrast = shaded <= lit ? -1 : .32;
-          tone += contrast * (core * 37 + shoulder * 8) + fibre * shoulder;
+          tone += contrast * (core * 44 + shoulder * 10) + fibre * shoulder;
           opacity *= Math.max(.12, Math.min(1, .72 + edge));
         }
         d[i] = rgb[0] + tone;
@@ -375,7 +375,7 @@ export function mask(o, progress = 1, action = null) {
       }
       for (const run of runs) {
         c.font = font(run.mark);
-        c.lineWidth = o.size * (run.mark & 1 ? 0.026 : 0.011);
+        c.lineWidth = o.size * ((run.mark & 1 ? 0.026 : 0.011) + (o.extraStroke ?? 0));
         if (!o.curve) {
           c.fillText(run.text, x, y);
           c.strokeText(run.text, x, y);
@@ -441,6 +441,8 @@ export function mask(o, progress = 1, action = null) {
   }
   return c;
 }
+// Keep the heavier paper impression separate from shared ink and metal masks.
+const paperLetters = new WeakMap();
 let masks = new WeakMap();
 export function clearMasks() {
   clearDies();
@@ -570,10 +572,15 @@ export function render(
             .map((a) => parseInt(a, 16)),
       depth = o.depth || 3;
     const relief = (metal || m === 7 || m === 5) && (dip || f === "Emboss");
+    const paperText = m === 7 && f === "Emboss" && o.text != null;
+    if (paperText) {
+      if (!paperLetters.has(o)) paperLetters.set(o, { ...o, extraStroke: .007 });
+      o = paperLetters.get(o);
+    }
     function collectDie(alpha, indices) {
       dies.push({
         samples: dieHeights(img, o, f, alpha, indices, replay, tonal(o.kind)),
-        strength: opacity * press,
+        strength: opacity * press * (paperText ? 1.85 : 1),
         // A tonal die includes a broad swell underneath its fine hatching.
         // Compare its height in the same units as a solid vector die.
         profile: tonal(o.kind) ? 4.84 / 1.65 : 1,
