@@ -78,7 +78,7 @@ export function GameSample({ kind, material, color }) {
 }
 
 // Stamp the character, starburst and score in one pass on the current stock.
-function resultArt(ctx, draw, bounce, cookies, score, title, won) {
+function resultArt(ctx, draw, bounce, cookies, score, won) {
   ctx.save();
   ctx.translate(width / 2, 72);
   const state = bounce ? freshSnowball() : cookies ? freshCookies() : fresh();
@@ -119,13 +119,8 @@ function resultArt(ctx, draw, bounce, cookies, score, title, won) {
     }
   }
   ctx.textAlign = "center";
-  ctx.save();
-  ctx.font = "bold 21px Inter, sans-serif";
-  ctx.letterSpacing = "1.8px";
-  ctx.fillText(title.toUpperCase() + (won ? " · " + score + " POINTS" : ""), 0, 76, 530);
-  ctx.restore();
-  ctx.font = "bold 58px Georgia, serif";
-  ctx.fillText(won ? "You won!" : "Score " + score, 0, 148, 530);
+  ctx.font = "bold 42px Georgia, serif";
+  ctx.fillText(won ? "You won! · " + score + " points" : "Score " + score, 0, 123, 530);
   ctx.restore();
 }
 
@@ -183,7 +178,7 @@ export function CardGame({ layer, pearl, material, color, light, rise, enabled, 
       ctx.translate(width / 2, 0);
       ctx.scale(.89, .89);
       ctx.translate(-width / 2, 0);
-      resultArt(ctx, draw, bounce, cookies, score, layer.kind, won);
+      resultArt(ctx, draw, bounce, cookies, score, won);
       ctx.restore();
       finish();
       return;

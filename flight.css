@@ -12,7 +12,7 @@
   color: #514a42;
   text-shadow: 0 1px 1px #fffd;
 }
-/* The canvas renders both the game name and the score. */
+/* The canvas renders the score. */
 .flight-result [role="status"] {
   position: absolute;
   clip-path: inset(50%);
