@@ -1,0 +1,98 @@
+import { screenPrint } from "./riso.js";
+
+// Only the resized image travels with a card. Re-encoding drops camera metadata.
+const pictures = new Map();
+function canvas(w, h) {
+  const el = document.createElement("canvas");
+  el.width = w;
+  el.height = h;
+  return el.getContext("2d");
+}
+export async function importPhoto(file) {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, 640 / Math.max(bitmap.width, bitmap.height));
+  const c = canvas(
+    Math.max(1, Math.round(bitmap.width * scale)),
+    Math.max(1, Math.round(bitmap.height * scale)),
+  );
+  c.fillStyle = "#fff";
+  c.fillRect(0, 0, c.canvas.width, c.canvas.height);
+  c.imageSmoothingQuality = "high";
+  c.drawImage(bitmap, 0, 0, c.canvas.width, c.canvas.height);
+  bitmap.close();
+  const src = c.canvas.toDataURL("image/jpeg", 0.78);
+  await preparePhoto(src);
+  return src;
+}
+
+export async function preparePhoto(src) {
+  if (typeof src !== "string" || !src.startsWith("data:image/jpeg;base64,"))
+    throw Error("Invalid photo");
+  if (pictures.has(src)) return;
+  const img = new Image();
+  img.src = src;
+  await img.decode();
+  const scale = 720 / Math.max(img.width, img.height);
+  const w = Math.max(1, Math.round(img.width * scale)),
+    h = Math.max(1, Math.round(img.height * scale));
+  const c = canvas(w, h);
+  c.drawImage(img, 0, 0, w, h);
+  const image = c.getImageData(0, 0, w, h),
+    pixels = image.data;
+  const riso = canvas(w, h),
+    print = riso.createImageData(w, h);
+  screenPrint(pixels, print.data, w, h);
+  for (let i = 0; i < pixels.length; i += 4) {
+    const dark =
+      1 -
+      (0.24 * pixels[i] + 0.65 * pixels[i + 1] + 0.11 * pixels[i + 2]) / 255;
+    pixels[i + 3] = 255 * Math.max(0, (dark - 0.018) / 0.982);
+  }
+  c.putImageData(image, 0, 0);
+  riso.putImageData(print, 0, 0);
+  pictures.set(src, { w, h, die: c.canvas, riso: riso.canvas });
+}
+export function photoMask(c, o) {
+  const p = pictures.get(o.photo);
+  if (p) c.drawImage(p.die, -p.w / 2, -p.h / 2);
+}
+let press, tooth;
+export function printPhotos(card, photos, time, pulp) {
+  const { width: w, height: h } = card.canvas;
+  if (!press || press.canvas.width !== w || press.canvas.height !== h) {
+    press = canvas(w, h);
+    tooth = canvas(w, h);
+    const mask = tooth.createImageData(w, h);
+    // High fibres skip ink. The grain stays fixed when the picture moves.
+    for (let p = 0; p < pulp.length; p++)
+      mask.data[p * 4 + 3] = 255 - Math.max(0, pulp[p] - 2) ** 2 * 4;
+    tooth.putImageData(mask, 0, 0);
+  }
+  press.clearRect(0, 0, w, h);
+  for (const o of photos) placePhoto(press, o, time ? time(o) : 1);
+  press.save();
+  press.globalCompositeOperation = "destination-in";
+  press.drawImage(tooth.canvas, 0, 0);
+  press.restore();
+  card.save();
+  card.globalCompositeOperation = "multiply";
+  card.drawImage(press.canvas, 0, 0);
+  card.restore();
+}
+function placePhoto(ctx, o, opacity) {
+  const p = pictures.get(o.photo);
+  if (!p) return;
+  const { riso } = p;
+  ctx.save();
+  ctx.translate(o.x, o.y);
+  ctx.rotate((o.rot * Math.PI) / 180);
+  ctx.scale(o.s, o.s);
+  ctx.globalAlpha = opacity;
+  ctx.globalCompositeOperation = "multiply";
+  ctx.drawImage(riso, -p.w / 2, -p.h / 2);
+  ctx.restore();
+}
+export function photoBounds(o) {
+  const { w, h } = pictures.get(o.photo) || { w: 720, h: 720 };
+  return { x: 0, y: 0, w, h };
+}

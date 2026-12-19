@@ -1,3 +1,5 @@
+import { shadowWeight } from "./relief";
+
 // Uneven pulp density at three scales. Fixed seeds keep fibres registered
 // through animations, cache eviction and changes in lighting.
 export function paperGrain(w, h) {
@@ -46,7 +48,7 @@ export function shadePaper(data, points, light, rise, opacity, press) {
     const slope = nx * nx + ny * ny;
     const facing = (nx * x + ny * y) * scale;
     const shade =
-      (facing * 46 - 6 * slope - points[j + 3] * 0.53 - points[j + 4] * 6) *
+      (facing * 46 - 6 * slope - points[j + 3] * 0.53 * shadowWeight(points[j]) - points[j + 4] * 6) *
       opacity *
       press;
     for (let k = i; k < i + 3; k++) {

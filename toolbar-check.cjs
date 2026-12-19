@@ -12,7 +12,7 @@ const assert = require("node:assert/strict");
     assert.equal(await p.locator("header input").count(), 0);
     assert.equal(await p.locator("header .watermark").innerText(), "Imprint");
     const photos = p.locator(".editor-tools .tool-photo img");
-    assert.equal(await photos.count(), 6);
+    assert.equal(await photos.count(), 7);
     await photos.evaluateAll((images) =>
       Promise.all(images.map((img) => img.decode())),
     );

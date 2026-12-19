@@ -11,17 +11,14 @@
   height: var(--control-sm);
   padding: 0 10px;
   border: 1px solid transparent;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--text-secondary);
   font: var(--text-mini);
   font-weight: var(--weight-medium);
   white-space: nowrap;
   cursor: pointer;
-  transition:
-    background-color var(--duration-fast) ease,
-    border-color var(--duration-fast) ease,
-    color var(--duration-fast) ease;
+  transition: color var(--duration-fast) ease;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -32,9 +29,16 @@
 }
 
 .b-tabs__tab[data-active] {
-  border-color: var(--border-default);
-  background: var(--bg-selected);
   color: var(--text-primary);
+}
+
+.b-tabs__tab > .b-selection {
+  inset: -1px;
+}
+
+.b-tabs__tab[data-active] > .b-selection {
+  border: 1px solid var(--border-default);
+  background: var(--bg-selected);
 }
 
 .b-tabs__tab:focus-visible {

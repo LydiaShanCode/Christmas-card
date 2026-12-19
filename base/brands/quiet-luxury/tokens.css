@@ -1,8 +1,8 @@
 /* The brand and the host's color scheme are independent. */
 [data-brand='quiet-luxury'],
 [data-brand='quiet-luxury'] [data-theme] {
-  --porcelain: #faf9f7;
-  --chalk: #f2f1ee;
+  --porcelain: #f6f4ee;
+  --chalk: #edeae2;
   --limestone: #e8e7e3;
   --fog: #d1d1ce;
   --pewter: #a6a6a1;
@@ -11,7 +11,7 @@
   --bg-well: light-dark(var(--limestone), #191917);
   --bg-canvas: light-dark(var(--chalk), #20201e);
   --bg-surface: light-dark(var(--porcelain), var(--carbon));
-  --bg-raised: light-dark(#fffefc, #32322f);
+  --bg-raised: light-dark(#faf8f2, #32322f);
   --bg-hover: light-dark(#e9e8e4, #3b3b37);
   --bg-selected: light-dark(#dfded9, #454540);
   --bg-overlay: light-dark(#211e192e, #09080788);
@@ -32,9 +32,6 @@
   --text-on-accent: light-dark(var(--porcelain), #20201e);
   --status-done: var(--accent);
   --focus-ring: light-dark(#59584fcc, #e5e1d5cc);
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
   --duration-fast: 155ms;
   --duration-base: 230ms;
   --duration-slow: 320ms;
@@ -42,10 +39,22 @@
   --ql-rim: light-dark(#fffffce6, #ffffff30);
   --ql-cut: light-dark(#302d265c, #000b);
   --ql-face: light-dark(#cbcbc6, #40403c);
-  --ql-inset: inset 0 1px 2px light-dark(#322d2117, #0006), 0 1px 0 var(--ql-rim);
-  --shadow-low: inset 0 1px 0 var(--ql-rim), 0 1px 2px light-dark(#352b1914, #0005);
-  --shadow-medium:
-    0 0 0 1px light-dark(#332e2410, #ffffff0d), var(--shadow-low), 1px 6px 16px -6px light-dark(#352b1921, #0008);
+  --control-sm: 28px;
+  --control-md: 34px;
+  --control-lg: 40px;
+  /* Pulp and directional relief baked into one transparent tile. */
+  --ql-stock: url('./stock.png');
+  --ql-bevel: linear-gradient(155deg, #ffffff1c, transparent 48%, #39280e0c);
+  /* The inner shadow makes the visible corner look tighter. */
+  --ql-inset-compensation: 2px;
+  --radius-control-recessed: calc(var(--radius-control) + var(--ql-inset-compensation));
+  --radius-surface-recessed: calc(var(--radius-surface) + var(--ql-inset-compensation));
+  --ql-inset: inset 0 1px 4px light-dark(#43351f19, #0005), 0 1px 1px var(--ql-rim);
+  --shadow-low:
+    inset 1px 1px 1px var(--ql-rim), inset -1px -1px 1px light-dark(#483b251a, #0006),
+    -1px -2px 3px light-dark(#fffdf5bd, #ffffff0d),
+    0 1px 1px light-dark(#47361b33, #0008), 1px 3px 5px light-dark(#47361b21, #0006);
+  --shadow-medium: var(--shadow-low), 2px 8px 18px -5px light-dark(#352b192b, #0009);
   --shadow-high: var(--shadow-medium), 2px 18px 38px -14px light-dark(#382f1e36, #000a);
   --font-editorial: 'Iowan Old Style', 'Baskerville', 'Times New Roman', serif;
   --ql-studio: linear-gradient(

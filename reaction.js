@@ -7,7 +7,7 @@ const pulse = (t, attack, end) =>
   smooth(t / attack) * smooth((end - t) / (end - attack));
 
 export function interactive(o) {
-  return !!o.kind && o.kind !== "Border" && !isGame(o);
+  return !!o.kind && o.kind !== "Photo" && o.kind !== "Border" && !isGame(o);
 }
 
 const seconds = (now, start) => (now - start) / 1000;

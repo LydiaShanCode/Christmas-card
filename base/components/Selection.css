@@ -1,0 +1,16 @@
+.b-tabs, .b-menu {
+  isolation: isolate;
+}
+
+.b-tabs__tab, .b-menu__item {
+  position: relative;
+}
+
+.b-selection {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  transform-origin: top left;
+}

@@ -1,7 +1,9 @@
-import {brushPen,paintBrush} from "./brush";
-import { inkDensity } from "./vellum";
+import {photoMask,printPhotos,photoBounds} from "./photo";
+import { variantFamily } from "./variants";
+import { brushPen, paintBrush } from "./brush";
+import { inkDensity, inkGrey, vellumStock } from "./vellum";
 import { isGame } from "./games";
-import { mergeRelief } from "./relief";
+import { mergeRelief, shadowWeight } from "./relief";
 import { pearlSurface, shadePearl } from "./pearl";
 import { paperGrain, shadePaper } from "./cardstock";
 import { textRuns } from "./base/components/RichText";
@@ -18,7 +20,8 @@ import {
 // Resolve the finish at render time so changing stock also updates saved layers.
 export function finishFor(layer, m) {
   if (m === 4) return "Ink";
-  if ([2, 5, 7].includes(m)) return "Emboss";
+  if (m === 5) return "Engrave";
+  if ([2, 7].includes(m)) return "Emboss";
   return layer.finish;
 }
 export const materials = [
@@ -50,16 +53,19 @@ export const fonts = {
   Handwritten: "Caveat",
   Correspondence: "Mrs Saint Delafield",
   Signature: "Ms Madi",
+  "Exposure VAR": "Exposure VAR",
   Typewriter: "Courier New",
 };
-export function fontFamily(key) {
+export function fontFamily(key, variant) {
   const family = key?.startsWith("local:") ? key.slice(6) : fonts[key];
-  return (
-    JSON.stringify(family || fonts.Minimal) + ', "Inter Variable", sans-serif'
+  return variantFamily(
+    key,
+    variant,
+    JSON.stringify(family || fonts.Minimal) + ', "Inter Variable", sans-serif',
   );
 }
-export const W = 1500,
-  H = 960;
+export const W = 1200,
+  H = 1500;
 const { sin, cos, PI, random } = Math;
 function canvas(w, h) {
   let el = document.createElement("canvas");
@@ -68,6 +74,7 @@ function canvas(w, h) {
   return el.getContext("2d", { willReadFrequently: true });
 }
 let cache = new Map();
+let cardstockPulp;
 export function surface(m, color, w = W, h = H) {
   if (m === 5) return pearlSurface(w, h);
   const key = [m, color, w, h].join();
@@ -87,26 +94,17 @@ export function surface(m, color, w = W, h = H) {
       .match(/../g)
       .map((a) => parseInt(a, 16));
   if (m === 4) {
-    // Vary transmission with fibre density. A cut edge scatters more
-    // light than the middle of a single sheet.
-    const grain = paperGrain(w, h);
-    for (let p = 0; p < grain.length; p++) {
-      const x = p % w,
-        y = Math.floor(p / w);
-      const edge = Math.min(x, y, w - 1 - x, h - 1 - y);
-      const density = grain[p];
-      const i = p * 4;
-      d[i] = 247 + density * 0.32;
-      d[i + 1] = 246 + density * 0.32;
-      d[i + 2] = 241 + density * 0.32;
-      d[i + 3] = 174 + density * 1.15 + Math.max(0, 2 - edge) * 26;
-    }
-    c.putImageData(im, 0, 0);
+    vellumStock(c, im);
     if (cache.size > 20) cache.delete(cache.keys().next().value);
     cache.set(key, c.canvas);
     return c.canvas;
   }
-  const pulp = m === 7 && w === W && h === H ? paperGrain(w, h) : null;
+  const pulp = m === 7 && w === W && h === H ? (cardstockPulp ??= paperGrain(w, h)) : null;
+  // Keep a trace of warmth in ivory and legacy cream drafts.
+  if (m === 7 && rgb[0] >= 240 && rgb[1] >= 225 && rgb[2] >= 195 && rgb[0] >= rgb[1] && rgb[1] >= rgb[2]) {
+    rgb[1] += (rgb[0] - rgb[1]) * 0.65;
+    rgb[2] += (rgb[0] - rgb[2]) * 0.75;
+  }
   let row = Array.from({ length: h }, () => random() - 0.5),
     col = Array.from({ length: w }, () => random() - 0.5);
   for (let y = 0, i = 0; y < h; y++)
@@ -151,8 +149,8 @@ export function surface(m, color, w = W, h = H) {
       if (pulp) {
         const tone = pulp[i / 4] - 12 - 8 * v - 5 * u;
         d[i] = rgb[0] + tone;
-        d[i + 1] = rgb[1] + tone - 1;
-        d[i + 2] = rgb[2] + tone - 4;
+        d[i + 1] = rgb[1] + tone;
+        d[i + 2] = rgb[2] + tone - 1;
         d[i + 3] = 255;
         continue;
       }
@@ -202,11 +200,17 @@ export const shapes = {
 };
 // Translate engraving density into a finish mask once. The paper shows through every hatch.
 export const engravedKinds = [
-  "Bow", "Sparkle", "Tree",
-  "Star", "Heart", "Ornament",
-  "Snowflake", "Wreath", "Presents",
+  "Bow",
+  "Sparkle",
+  "Tree",
+  "Star",
+  "Heart",
+  "Ornament",
+  "Snowflake",
+  "Wreath",
+  "Presents",
 ];
-const tonal = kind => kind === "Stag" || engravedKinds.includes(kind);
+const tonal = (kind) => kind === "Photo" || kind === "Stag" || engravedKinds.includes(kind);
 async function loadPlate(url) {
   const engraving = new Image();
   engraving.src = url.href;
@@ -222,40 +226,72 @@ async function loadPlate(url) {
   return c.canvas;
 }
 let stag, plate;
-export const stagReady = loadPlate(new URL("./stag.png", import.meta.url))
-  .then(image => { stag = image; });
-export const plateReady = loadPlate(new URL("./engravings.png", import.meta.url))
-  .then(image => { plate = image; });
+export const stagReady = loadPlate(new URL("./stag.png", import.meta.url)).then(
+  (image) => {
+    stag = image;
+  },
+);
+export const plateReady = loadPlate(
+  new URL("./engravings.png", import.meta.url),
+).then((image) => {
+  plate = image;
+});
 
 function printMotif(c, kind, size) {
   const index = engravedKinds.indexOf(kind);
   const cell = plate.width / 3;
   c.imageSmoothingQuality = "high";
-  c.drawImage(plate, index % 3 * cell + 2, Math.floor(index / 3) * cell + 2,
-    cell - 4, cell - 4, -size / 2, -size / 2, size, size);
+  c.drawImage(
+    plate,
+    (index % 3) * cell + 2,
+    Math.floor(index / 3) * cell + 2,
+    cell - 4,
+    cell - 4,
+    -size / 2,
+    -size / 2,
+    size,
+    size,
+  );
+}
+
+// Use the same engraving plate as the artwork, at wax-stamp scale.
+export function waxImpression(kind) {
+  const c = canvas(256, 256);
+  c.translate(128, 128);
+  c.strokeStyle = "white";
+  if (kind === "Border") frame(c, true);
+  else if (plate) printMotif(c, kind, 240);
+  // Thicken fine engraved lines enough to survive the small impression.
+  c.globalCompositeOperation = "source-over";
+  c.resetTransform();
+  c.drawImage(c.canvas, 0, 0);
+  return c.canvas.toDataURL();
 }
 
 function frame(c, small) {
-  const x = small ? 98 : 709, y = small ? 60 : 439;
+  const x = small ? 98 : W / 2 - 41,
+    y = small ? 60 : H / 2 - 41;
   const inset = small ? 10 : 8;
   c.lineWidth = small ? 4 : 2.6;
   c.strokeRect(-x, -y, x * 2, y * 2);
   c.lineWidth = small ? 2 : 1.3;
-  const w = x - inset, h = y - inset;
+  const w = x - inset,
+    h = y - inset;
   const r = small ? 16 : 29;
-  for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
-    c.save();
-    c.scale(sx, sy);
-    c.beginPath();
-    c.moveTo(0, h);
-    c.lineTo(w - r, h);
-    c.arc(w, h, r, Math.PI, 1.5 * Math.PI);
-    c.lineTo(w, 0);
-    c.stroke();
-    c.translate(w - r, h - r);
-    if (plate) printMotif(c, "Sparkle", r * 1.42);
-    c.restore();
-  }
+  for (const sx of [-1, 1])
+    for (const sy of [-1, 1]) {
+      c.save();
+      c.scale(sx, sy);
+      c.beginPath();
+      c.moveTo(0, h);
+      c.lineTo(w - r, h);
+      c.arc(w, h, r, Math.PI, 1.5 * Math.PI);
+      c.lineTo(w, 0);
+      c.stroke();
+      c.translate(w - r, h - r);
+      if (plate) printMotif(c, "Sparkle", r * 1.42);
+      c.restore();
+    }
 }
 export function mask(o, progress = 1, action = null) {
   // Reuse the live mask for both hit testing and subsequent poses.
@@ -270,12 +306,13 @@ export function mask(o, progress = 1, action = null) {
   if (action) pose(c, o, action);
   c.fillStyle = c.strokeStyle = "white";
   c.lineJoin = c.lineCap = "round";
+  if(o.kind==="Photo"){photoMask(c,o);return c;}
   if (isGame(o)) {
     c.fillRect(-600, -320, 1200, 640);
     return c;
   }
   if (o.pts && brushPen(o.pen)) {
-    paintBrush(c,o,progress);
+    paintBrush(c, o, progress);
   } else if (o.pts) {
     let p = o.pts;
     for (let i = 0; i < p.length * progress; i++) {
@@ -283,9 +320,7 @@ export function mask(o, progress = 1, action = null) {
         a = p[i - 1] || p[i],
         b = p[i + 1] || p[i];
       c.lineWidth =
-        o.width *
-        r *
-        (p.length > 6 ? Math.min(1, (p.length - i + 1) / 5) : 1);
+        o.width * r * (p.length > 6 ? Math.min(1, (p.length - i + 1) / 5) : 1);
       c.beginPath();
       c.moveTo((x + a[0]) / 2, (y + a[1]) / 2);
       c.quadraticCurveTo(x, y, (x + b[0]) / 2 + 0.01, (y + b[1]) / 2);
@@ -295,11 +330,11 @@ export function mask(o, progress = 1, action = null) {
     c.letterSpacing = o.spacing + "px";
     if (o.font === "Correspondence") c.wordSpacing = o.size * 0.17 + "px";
     const font = (mark) =>
-      (mark & 2 ? "italic " : "") +
-      (mark & 1 ? "700 " : "") +
+      (mark & 2 || o.variant?.italic ? "italic " : "") +
+      (mark & 1 ? "700 " : (o.variant?.weight || 400) + " ") +
       o.size +
       "px " +
-      fontFamily(o.font);
+      fontFamily(o.font, o.variant);
     const lines = o.text.split("\n");
     let offset = 0;
     lines.forEach((line, i) => {
@@ -416,7 +451,12 @@ function strokePixels(o) {
   return result;
 }
 const scratch = new Uint8Array(W * H * 4);
-export function hit(o, x, y, action) {
+export function hit(o, x, y, action, material) {
+  if(o.kind==="Photo"){
+    const box=photoBounds(o,material);
+    const a=o.rot*Math.PI/180,dx=x-o.x,dy=y-o.y;
+    return Math.abs(dx*cos(a)+dy*sin(a))<=box.w*o.s/2 && Math.abs(dy*cos(a)-dx*sin(a))<=box.h*o.s/2;
+  }
   if (o.pts)
     return strokePixels(o).indices.some(
       (i) =>
@@ -430,6 +470,7 @@ export function hit(o, x, y, action) {
   }
   return c.getImageData(x - 10, y - 10, 20, 20).data.some((v) => v);
 }
+
 export function render(
   el,
   state,
@@ -438,16 +479,28 @@ export function render(
   progress = 1,
   rise = 0,
   reaction = null,
+  gpu = null,
 ) {
+  const pearl = gpu?.stockId===5 ? gpu:null;
   let { m, palette, pages } = state,
     c = el.getContext("2d"),
     metal = m === 2 ? makeMetal(c, palette[m], light, rise) : null;
+  const photos=pages[side].filter(o=>o.kind==="Photo");
   if (m === 4) c.clearRect(0, 0, W, H);
-  if (m === 5) c.drawImage(pearlSurface(W, H, light, rise), 0, 0, W, H);
-  else if (!metal) c.drawImage(surface(m, palette[m]), 0, 0);
-  if (metal && side === 0 && state.studs && state.format !== "Die-cut")
+  if (!pearl && !metal) {
+    const stock =
+      m === 5 ? pearlSurface(W, H, light, rise) : surface(m, palette[m]);
+    c.drawImage(stock, 0, 0, W, H);
+  }
+  if (metal && state.format && state.format !== "Die-cut")
     cornerStuds(metal);
-  let img = metal ? metal.image : c.getImageData(0, 0, W, H),
+  const time = progress < 1 ? timeline(pages[side], progress) : null;
+  if(m===7 && photos.length) printPhotos(c,photos,time,cardstockPulp);
+  let img = pearl
+      ? { width: W, height: H }
+      : metal
+        ? metal.image
+        : c.getImageData(0, 0, W, H),
     d = img.data;
   // The same view direction drives the foil and textile nap.
   const reflected = light + rise * 0.31;
@@ -466,10 +519,10 @@ export function render(
       d[i + 2] *= gain;
     }
   }
-  const print = m === 4 ? inkDensity(W,H) : null;
+  const print = m === 4 ? inkDensity(W, H) : null;
   const dies = [];
-  const time = progress < 1 ? timeline(pages[side], progress) : null;
   for (let o of pages[side]) {
+    if(o.kind==="Photo" && (m===4||m===7))continue;
     if (isGame(o)) continue;
     const t = time ? time(o) : 1;
     if (t <= 0) continue;
@@ -492,10 +545,12 @@ export function render(
     let f = finishFor(o, m),
       thread = f === "Embroidery",
       dip = ["Deboss", "Engrave"].includes(f),
-      ink = print ? null : o.color
-        .slice(1)
-        .match(/../g)
-        .map((a) => parseInt(a, 16)),
+      ink = print
+        ? null
+        : o.color
+            .slice(1)
+            .match(/../g)
+            .map((a) => parseInt(a, 16)),
       depth = o.depth || 3;
     const relief = (metal || m === 7 || m === 5) && (dip || f === "Emboss");
     function collectDie(alpha, indices) {
@@ -507,7 +562,7 @@ export function render(
         profile: tonal(o.kind) ? 4.84 / 1.65 : 1,
       });
     }
-    if (relief && !replay && hasDie(o)) {
+    if (relief && !replay && hasDie(o, f)) {
       collectDie();
       continue;
     }
@@ -544,12 +599,21 @@ export function render(
         edge = 0;
       if (m === 4) {
         // Soften hard mask edges and let the underlying stock show through.
-        const neighbours = (alpha[i-4] || 0) + (alpha[i+4] || 0)
-          + (alpha[i-W*4] || 0) + (alpha[i+W*4] || 0);
-        const deposit = (a * .78 + opacity * neighbours * .22 / 1020) * print[i >> 2] / 255;
-        const transmitted = (1 - deposit) * d[i] / 255;
-        const coverage = deposit + transmitted;
-        const retained = transmitted / coverage;
+        const neighbours =
+          (alpha[i - 4] || 0) +
+          (alpha[i + 4] || 0) +
+          (alpha[i - W * 4] || 0) +
+          (alpha[i + W * 4] || 0);
+        const deposit =
+          ((a * 0.78 + (opacity * neighbours * 0.22) / 1020) * print[i >> 2]) /
+          255;
+        // Multiply both the sheet and whatever is visible behind it.
+        // For sheet alpha A and transmission T, the backdrop's remaining
+        // contribution is (1-A)*T. Canvas ImageData stores straight RGB.
+        const transmission = 1 - deposit * (1 - inkGrey / 255);
+        const sheetAlpha = d[i] / 255;
+        const coverage = 1 - (1 - sheetAlpha) * transmission;
+        const retained = (sheetAlpha * transmission) / coverage;
         for (let k = i - 3; k < i; k++) d[k] *= retained;
         d[i] = coverage * 255;
         continue;
@@ -592,17 +656,27 @@ export function render(
             (b - 240) * (m === 6 ? 0.12 : m === 1 ? 0.09 : 0) +
             (o.pen === "Pencil" || o.pen === "Chalk" ? grain * 5 : 0);
         if ((thread || f === "Puff" || f === "Emboss") && !alpha[shadow])
-          d[shadow - 3 + j] *= 1 - 0.28 * a;
+          d[shadow - 3 + j] *= 1 - 0.2 * a * shadowWeight(shadow >> 2);
         d[n] = b * (1 - a) + v * a;
       }
     }
     if (indices) for (let i of indices) alpha[i] = 0;
   }
+  if (pearl) {
+    pearl.update(mergeRelief(dies, W, H, false, true), light, rise);
+    return;
+  }
+  if (metal && !dies.length) gpu?.captureMetal([], d);
   if (dies.length) {
-    const points = mergeRelief(dies, W, H);
-    if (metal) stampMetal(metal, points, 1, 1);
+    const points = mergeRelief(dies, W, H, m === 2, m === 5);
+    if (metal) {
+      // Preserve the unlit base for relighting the bevel during rotation.
+      gpu?.captureMetal(points, d);
+      stampMetal(metal, points, 1, 1);
+    }
     else if (m === 5) shadePearl(d, points, light, rise, 1, 1);
     else shadePaper(d, points, light, rise, 1, 1);
   }
   c.putImageData(img, 0, 0);
+  gpu?.update(null,light,rise);
 }

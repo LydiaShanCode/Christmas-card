@@ -1,6 +1,6 @@
 import React, { useLayoutEffect, useRef } from "react";
 import { ChevronLeft } from "lucide-react";
-import { IconButton } from "./base";
+import { Card, IconButton } from "./base";
 import { ToolIcon } from "./ToolIcons";
 
 export function ToolDock({ page, back, primary, children }) {
@@ -8,8 +8,8 @@ export function ToolDock({ page, back, primary, children }) {
   const shell = useRef(null);
   const previous = useRef(null);
   useLayoutEffect(() => {
-    const surface = shell.current;
-    const dock = surface.parentElement;
+    const dock = shell.current;
+    const surface = dock.querySelector(".dock-shell");
     const from = previous.current;
     const measure = () => {
       previous.current = {
@@ -50,7 +50,7 @@ export function ToolDock({ page, back, primary, children }) {
     return () => observer.disconnect();
   }, [page]);
   return (
-    <nav
+    <nav ref={shell}
       className="editor-tools"
       aria-label="Card tools"
       data-page={page || undefined}
@@ -75,7 +75,7 @@ export function ToolDock({ page, back, primary, children }) {
         items[(next + items.length) % items.length].focus();
       }}
     >
-      <span className="dock-shell" ref={shell} aria-hidden="true" />
+      <Card className="dock-shell" elevation="medium" padding="none" aria-hidden="true" />
       {!page ? (
         primary
       ) : (

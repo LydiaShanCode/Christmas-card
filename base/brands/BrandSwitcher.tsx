@@ -3,16 +3,18 @@ import { useLayoutEffect, useState } from 'react'
 import './quiet-luxury/tokens.css'
 import './quiet-luxury/materials.css'
 import './quiet-luxury/components.css'
+import './aero/tokens.css'
+import './aero/components.css'
 import './switcher.css'
 
-export const brands = { base: 'No brand', 'quiet-luxury': 'Quiet Luxury' } as const
+export const brands = { base: 'No brand', 'quiet-luxury': 'Quiet Luxury', aero: 'Aero' } as const
 export type BrandName = keyof typeof brands
 
 export function useBrand(key = 'base-brand', fallback: BrandName = 'base') {
   const [brand, setBrand] = useState<BrandName>(() => {
     try {
       const value = localStorage.getItem(key)
-      if (value === 'base' || value === 'quiet-luxury') return value
+      if (value && Object.prototype.hasOwnProperty.call(brands, value)) return value as BrandName
     } catch {
       /* Storage can be unavailable in private tabs. */
     }

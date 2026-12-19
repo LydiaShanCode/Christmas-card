@@ -35,6 +35,8 @@
   padding: 5px;
   background: var(--bg-raised);
   border-radius: var(--radius-lg);
+  background-image: var(--ql-stock);
+  background-size: 304px;
   box-shadow: var(--shadow-medium);
   z-index: 20;
 }
@@ -123,8 +125,11 @@
 .selection {
   position: absolute;
   pointer-events: none;
-  outline: 1px solid #514f4980;
-  outline-offset: 4px;
+  --frame-gap: 4px;
+  --frame-line: 1px;
+  --corner: calc(var(--frame-gap) + var(--frame-line) / 2);
+  outline: var(--frame-line) solid #514f4980;
+  outline-offset: var(--frame-gap);
 }
 .selection .b-button {
   position: absolute;
@@ -148,12 +153,14 @@
   background: white;
   border: 1px solid #595752;
   border-radius: 50%;
-  box-shadow: 0 1px 3px #0002;
+  box-shadow: 0 1px 3px #0000000f;
 }
 .selection .turn {
   left: 50%;
   top: calc(100% + 29px);
   background: var(--bg-raised);
+  background-image: var(--ql-stock);
+  background-size: 304px;
   box-shadow: var(--shadow-medium);
   cursor: grab;
 }
@@ -197,4 +204,7 @@
 }
 .font-picker .b-menu__text {
   line-height: 30px;
+}
+.letter-tools > .variant-picker {
+  width: 120px;
 }

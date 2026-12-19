@@ -50,12 +50,16 @@ const assert = require("node:assert/strict");
   if (cookies) {
     const {freshCookies, advanceCookies} = await import("./cookies.js");
     const s = freshCookies();
-    s.cookies = [{x:300,y:100}];
-    s.shots = [{x:300,y:110}];
+    assert.deepEqual([...new Set(s.cookies.map(c=>c.y))].map(y=>s.cookies.filter(c=>c.y===y).length), [7,5,3,1]);
+    assert.ok(advanceCookies(s,1/120));
+    assert.equal(s.beam.y,164);
+    assert.equal(s.score,1);
+    Object.assign(s, freshCookies(), {cookies:[{x:300,y:100}], drop:0});
+
     assert.ok(advanceCookies(s,1/120));
     assert.equal(s.score,1);
     assert.equal(s.wave,2);
-    assert.equal(s.cookies.length,24);
+    assert.equal(s.cookies.length,16);
     s.drops.push({x:300,y:280});
     assert.equal(advanceCookies(s,1/120),false);
   }
@@ -103,11 +107,9 @@ const assert = require("node:assert/strict");
     await p.keyboard.press("Backspace");
     await restore();
     await button(p, "Games").click();
-    await button(
-      p,
-      bounce ? "Delete Snowball Bounce · back" : cookies ? "Delete Cookie Invasion · back" : "Delete Reindeer run · back",
-    ).click();
-    await restore();
+    await p.locator(".game-picker").waitFor();
+    assert.equal(await p.getByRole("button", {name: /^Delete .* · (front|back)$/}).count(), 0);
+    await button(p, "Back to tools").click();
     await p.setViewportSize({ width: 1280, height: 820 });
     await game.screenshot({
       path: bounce ? "/tmp/bounce.png" : cookies ? "/tmp/cookies.png" : "/tmp/flight.png",
@@ -127,11 +129,14 @@ const assert = require("node:assert/strict");
     await button(p, "Play again").waitFor();
     assert.equal(await del.count(), 0, "Game over should hide the delete button");
     if (cookies) assert.match(await p.locator(".flight-result > span").innerText(), /^Score /);
+    assert.equal(await p.locator(".selection, .art-tools").count(), 0);
+    await p.locator('canvas[aria-label*="of card"]').click({position: {x: 9, y: 9}});
+    await button(p, "Play game").waitFor({timeout: 3000});
+    assert.equal(await p.locator(".flight-result").count(), 0);
     await button(p, "Share").click();
-    await button(p, "Insert card").click();
-    await p.getByLabel("Your initials").fill("LS");
-    await button(p, "Stamp seal").click();
-    await button(p, "Copy card link").click();
+    await p.locator(".delivery").waitFor();
+    await p.evaluate(()=>Object.defineProperty(navigator,"clipboard",{value:undefined}));
+    await button(p, "Share card").click();
     const url = await p.getByLabel("Card link").inputValue();
     const q = await browser.newPage({
       hasTouch: true,
@@ -140,7 +145,8 @@ const assert = require("node:assert/strict");
     watch(q);
     await q.goto(url);
     await q.waitForSelector(".card.ready");
-    for (let i = 0; i < 3; i++) await q.locator(".envelope button").click();
+    await q.locator(".envelope button").click();
+    await q.locator(".unwrapping").waitFor({state:"detached"});
     await q.waitForTimeout(900);
     await q.locator(".card > canvas").tap({ position: { x: 15, y: 15 } });
     await q.locator(".flight canvas").waitFor();

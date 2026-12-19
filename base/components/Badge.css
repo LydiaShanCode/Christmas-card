@@ -3,7 +3,7 @@
   align-items: center;
   height: 18px;
   padding: 0 6px;
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-detail);
   background: var(--bg-selected);
   color: var(--text-secondary);
   font: var(--text-micro);

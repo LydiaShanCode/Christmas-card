@@ -1,0 +1,51 @@
+[data-brand='aero'],
+[data-brand='aero'] [data-theme] {
+  --bg-well: light-dark(#d6e7f5, #091827);
+  --bg-canvas: light-dark(#eaf5ff, #132a40);
+  --bg-surface: light-dark(#f9fcff, #192f43);
+  --bg-raised: light-dark(#fff, #243f56);
+  --bg-hover: light-dark(#e1f5ff, #254e6d);
+  --bg-selected: light-dark(#bde9ff, #13547e);
+  --bg-overlay: #05203d70;
+  --text-primary: light-dark(#0c2941, #f3faff);
+  --text-secondary: light-dark(#304e69, #c4ddef);
+  --text-tertiary: light-dark(#4b6781, #a5c7de);
+  --icon-default: light-dark(#285a7e, #a9ddff);
+  --icon-faint: var(--text-tertiary);
+  --border-faint: light-dark(#cddfec, #34516a);
+  --border-default: light-dark(#99b4c9, #557792);
+  --border-strong: light-dark(#587e9c, #8dc7e9);
+  --accent: light-dark(#006ba9, #52ccff);
+  --accent-hover: light-dark(#00588e, #88e6ff);
+  --accent-text: light-dark(#00548b, #96e4ff);
+  --accent-soft: light-dark(#008be52b, #40cfff38);
+  --focus-ring: light-dark(#0074b9, #7edfff);
+  --text-on-accent: light-dark(white, #03233d);
+  --button-primary: var(--accent);
+  --button-primary-hover: var(--accent-hover);
+  --status-done: light-dark(#25803d, #88dc67);
+  --radius-detail: 3px;
+  --radius-control: 5px;
+  --radius-surface: 9px;
+  --radius-overlay: 13px;
+  --aero-rim: light-dark(#ffffffed, #c6edff47);
+  --aero-edge: light-dark(#356286aa, #b0e2ff66);
+  --aero-glass: light-dark(#e6f5ffad, #08213da8);
+  --aero-reflection: linear-gradient(119deg, #ffffff25 14%, #ffffff06 14.2% 32%, #ffffff26 32.2%, transparent 50%);
+  --aero-gloss: linear-gradient(to bottom, #ffffff56, #ffffff21 48%, #0a42751c 50%, transparent 95%);
+  --aero-silver: linear-gradient(light-dark(#fff, #496884), light-dark(#eaf2f9, #335570) 47%,
+    light-dark(#cedcea, #1b3b55) 50%, light-dark(#eaf5ff, #284a65));
+  --aero-highlight: linear-gradient(light-dark(#f1fcff, #377498), light-dark(#d7f3ff, #285b82) 48%,
+    light-dark(#afe3ff, #12496f) 51%, light-dark(#d2f4ff, #176595));
+  --aero-glow: inset 0 0 0 1px var(--aero-rim), inset 0 0 6px #35c7ff80, 0 0 0 1px #2791c9;
+  --shadow-low: inset 0 0 0 1px var(--aero-rim), 0 1px 2px #082a482e;
+  --shadow-medium: inset 0 0 0 1px var(--aero-rim), 0 0 0 1px var(--aero-edge), 0 4px 12px #02193247;
+  --shadow-high: var(--shadow-medium), 0 14px 34px #02193242;
+  --aero-inset: inset 0 2px 3px #09294b29, 0 1px 0 var(--aero-rim);
+  --aero-sky:
+    radial-gradient(ellipse 100% 65% at 12% 110%, transparent 72%, #b5feff70 76%, #fff9 76.3%, transparent 76.6%),
+    radial-gradient(ellipse 120% 85% at 98% -10%, transparent 72%, #d5ffff42 75%, #f2ffff88 75.25%, transparent 75.6%),
+    radial-gradient(ellipse at 13% 103%, #abeb5d, #02b98c9e 26%, transparent 53%),
+    radial-gradient(ellipse at 85% 30%, #53e1ff, transparent 55%),
+    linear-gradient(153deg, #134d9c, #009ce5 52%, #06377e);
+}

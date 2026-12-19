@@ -29,7 +29,7 @@ const { tmpdir } = require("node:os");
             requestAnimationFrame(() => requestAnimationFrame(() => done())),
           ),
       );
-      return card.locator("canvas").evaluate((c) => {
+      return card.locator("canvas").first().evaluate((c) => {
         const pixels = c
           .getContext("2d")
           .getImageData(0, 0, c.width, c.height).data;
@@ -66,7 +66,7 @@ const { tmpdir } = require("node:os");
     assert.notEqual(high, base);
     await p.keyboard.press("Escape");
     await p
-      .locator(".card.ready > canvas")
+      .locator(".card.ready > canvas:first-child")
       .click({ position: { x: 65, y: 62 } });
     await p.waitForSelector('.card > canvas[aria-label^="Back"]');
     await p
@@ -74,10 +74,11 @@ const { tmpdir } = require("node:os");
       .evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
     await click("Draw");
     assert.equal(await finish.count(), 0);
-    await p.mouse.move(450, 480);
+    const bounds = await card.boundingBox();
+    await p.mouse.move(bounds.x + bounds.width * .18, bounds.y + bounds.height * .6);
     await p.mouse.down();
-    await p.mouse.move(600, 310, { steps: 8 });
-    await p.mouse.move(750, 480, { steps: 8 });
+    await p.mouse.move(bounds.x + bounds.width * .45, bounds.y + bounds.height * .3, { steps: 8 });
+    await p.mouse.move(bounds.x + bounds.width * .78, bounds.y + bounds.height * .6, { steps: 8 });
     await p.mouse.up();
     const stroke = (await state()).pages[1][0];
     assert.equal(stroke.finish, "Emboss");
@@ -85,7 +86,7 @@ const { tmpdir } = require("node:os");
     await p.reload();
     await p.waitForSelector(".ready");
     await p
-      .locator(".card.ready > canvas")
+      .locator(".card.ready > canvas:first-child")
       .click({ position: { x: 65, y: 62 } });
     await p.waitForSelector('.card > canvas[aria-label^="Back"]');
     await p
@@ -93,7 +94,7 @@ const { tmpdir } = require("node:os");
       .evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
     assert.deepEqual((await state()).pages[1][0], stroke);
     await p
-      .locator(".card.ready > canvas")
+      .locator(".card.ready > canvas:first-child")
       .click({ position: { x: 65, y: 62 } });
     await p.waitForSelector('.card > canvas[aria-label^="Front"]');
     // Isolate the lighting test from the independently animated engraving.
@@ -124,7 +125,7 @@ const { tmpdir } = require("node:os");
     assert.notEqual(angled, initial);
     await p.mouse.move(x - 80, y - 10, { steps: 4 });
     assert.equal(await signature(), angled);
-    await click("Edit card");
+    await click("Back");
     assert.equal(await signature(), initial);
     assert.deepEqual(errors, []);
     console.log("Metal checks passed");

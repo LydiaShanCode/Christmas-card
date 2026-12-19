@@ -22,7 +22,7 @@
   height: 14px;
   padding: 0;
   border: 1px solid var(--border-strong);
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-detail);
   background: var(--bg-raised);
   cursor: inherit;
   transition:

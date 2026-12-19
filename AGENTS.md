@@ -32,3 +32,7 @@ Use inline WYSIWYG rich text editing for authored content. Edit directly on the 
 ## UI audio
 
 Only use published Raphael Salaja presets from https://audio.raphaelsalaja.com/library via @web-kits/audio. Never generate or compose custom UI sounds. Keep the original definitions intact. Playback volume may be lowered. If no preset fits, stay silent.
+
+## Imprint shadow style
+
+Keep every shadow light, translucent and textured, from tool buttons and popovers to stationery folds, wax, artwork and games. Let the receiving material show through. Use the Imprint shadow tokens on Quiet Luxury stock and a grain mask for broad cast shadows. Aim for 4–8% opacity for ambient shadows and 6–12% for small contact shadows. Avoid opaque dark rims and stacked heavy blurs. Use fixed grain in material coordinates so it never flickers. Preserve directional highlights, readable carved details and accessible focus rings. Check both the editor and recipient view when changing shadows.

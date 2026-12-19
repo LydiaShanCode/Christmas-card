@@ -52,7 +52,8 @@ async function flow(p, b) {
   q.setDefaultTimeout(4000);
   await q.goto(url);
   console.log(await q.innerText(".envelope"));
-  for (let i = 0; i < 3; i++) await q.click(".envelope button");
+  await q.locator(".envelope button").click();
+    await q.locator(".unwrapping").waitFor({state:"detached"});
   await q.locator(".card.ready > canvas").click({ position: { x: 65, y: 62 } });
   await q.waitForSelector('.card > canvas[aria-label^="Back"]');
   console.log("opened");

@@ -28,16 +28,17 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
 export interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Exclude<ButtonVariant, 'danger'>
   size?: ButtonSize
+  raised?: boolean
   label: string
   children: ReactNode
 }
 
 export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(function IconButton(
-  { variant = 'ghost', size = 'md', label, className, children, type = 'button', ...rest },
+  { variant = 'ghost', size = "md", raised, label, className, children, type = 'button', ...rest },
   ref,
 ) {
   return (
-    <button ref={ref} type={type} aria-label={label} className={cx('b-button b-button--icon', className)} data-variant={variant} data-size={size} {...rest}>
+    <button ref={ref} type={type} aria-label={label} data-raised={raised || undefined} className={cx('b-button b-button--icon', className)} data-variant={variant} data-size={size} {...rest}>
       {children}
     </button>
   )

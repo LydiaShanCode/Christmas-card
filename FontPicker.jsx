@@ -1,10 +1,12 @@
+import { variants } from "./variants";
 import React, { useState } from "react";
 import { Button, Input, Menu, MenuLabel, MenuItem, Pressable } from "./base";
 import { ChevronDown, Search } from "lucide-react";
 import { fonts, fontFamily } from "./render";
 
 // Only keep the permitted list in memory. Cards store one family name per layer.
-let deviceFonts = [];
+let deviceFonts = [],
+  deviceFaces = [];
 function Choices({ value, onChange }) {
   const [families, setFamilies] = useState(deviceFonts);
   const [query, setQuery] = useState("");
@@ -14,6 +16,7 @@ function Choices({ value, onChange }) {
     setBusy(true);
     try {
       const faces = await window.queryLocalFonts();
+      deviceFaces = faces;
       deviceFonts = [
         ...new Set(faces.map((f) => f.family).filter(Boolean)),
       ].sort((a, b) => a.localeCompare(b));
@@ -117,6 +120,54 @@ export function FontPicker({ value, onChange }) {
       }
     >
       <Choices value={value} onChange={onChange} />
+    </Menu>
+  );
+}
+
+export function VariantPicker({ font, value, onChange }) {
+  const options = variants(font, deviceFaces);
+  if (options.length < 2 && !value?.face) return null;
+  const label =
+    value?.label ??
+    (font === "Exposure VAR"
+      ? "0"
+      : options.find((v) => v.label === "Regular")?.label || "Default");
+  return (
+    <Menu
+      className="b-dropdown variant-picker"
+      width="min(216px, calc(100vw - 40px))"
+      label="Font variant"
+      trigger={
+        <Pressable
+          className="b-input b-dropdown__trigger"
+          aria-label={"Font variant: " + label}
+        >
+          <span>{label}</span>
+          <ChevronDown />
+        </Pressable>
+      }
+    >
+      {options.map((v) => (
+        <MenuItem
+          key={v.face || v.label}
+          tabIndex={-1}
+          role="menuitemradio"
+          checked={label === v.label}
+          aria-checked={label === v.label}
+          onSelect={() => onChange(v)}
+        >
+          <span
+            style={{
+              fontFamily: fontFamily(font, v),
+              fontWeight: v.weight || 400,
+              fontStyle: v.italic ? "italic" : "normal",
+              fontSize: 16,
+            }}
+          >
+            {v.label}
+          </span>
+        </MenuItem>
+      ))}
     </Menu>
   );
 }

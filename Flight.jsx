@@ -1,5 +1,5 @@
 import { freshSnowball, advanceSnowball, snowballArt } from "./snowball";
-import { gameFinish } from "./gameRelief";
+import { gameFinish, pressSprite } from "./gameRelief";
 import { runnerArt } from "./reindeer";
 import { freshCookies, advanceCookies, cookieArt } from "./cookies";
 import React, { useEffect, useRef, useState } from "react";
@@ -9,8 +9,17 @@ import "./flight.css";
 
 import { width, height, deerX, ground, jump, fresh, advance } from "./flight-physics";
 
-// Press each silhouette once. The transparent face lets the card grain show through.
-function die(path, detail = "", origin = 24) {
+// Keep the original ink drawing and the pressed die separate.
+const sprites = new Map();
+function engravedDie(path, detail, origin) {
+  return die(path, detail, origin, "Engrave");
+}
+function embossedDie(path, detail, origin) {
+  return die(path, detail, origin, "Emboss");
+}
+function die(path, detail = "", origin = 24, pressed = false) {
+  const key = [path, detail, origin, pressed].join("|");
+  if (sprites.has(key)) return sprites.get(key);
   const canvas = document.createElement("canvas");
   canvas.width = 240;
   canvas.height = 720;
@@ -20,11 +29,13 @@ function die(path, detail = "", origin = 24) {
   const shape = new Path2D(path);
   c.fill(shape);
   if (detail) {
-    c.lineWidth = 1.3;
-    c.globalCompositeOperation = "destination-out";
-    c.strokeStyle = "#fffc";
+    c.lineWidth = pressed ? 1.6 : 1.3;
+    c.globalCompositeOperation = pressed ? "source-atop" : "destination-out";
+    c.strokeStyle = pressed ? "#00ff00" : "#fffc";
     c.stroke(new Path2D(detail));
   }
+  if (pressed) pressSprite(c, pressed);
+  sprites.set(key, canvas);
   return canvas;
 }
 
@@ -36,6 +47,7 @@ export function GameSample({ kind, material, color }) {
 
     ctx.clearRect(0, 0, 240, 160);
     ctx.save();
+    const stamp = material === 4 ? die : material === 5 ? engravedDie : embossedDie;
     function frame(x, y, scale) {
       ctx.translate(120, 80);
       ctx.scale(scale, scale);
@@ -44,14 +56,14 @@ export function GameSample({ kind, material, color }) {
     if (kind === "Snowball Bounce") {
       const state = freshSnowball();
       frame(state.sled, state.y + 11, 1.8);
-      snowballArt(die)(ctx, state, true);
+      snowballArt(stamp)(ctx, state);
     } else if (kind === "Cookie Invasion") {
       frame(0, 0, 3.6);
-      cookieArt(die)(ctx, null, true);
+      cookieArt(stamp)(ctx, null);
     } else {
       const state = { ...fresh(), lift: 48, items: [] };
       frame(deerX, ground - 38 - state.lift - 16, 1.32);
-      runnerArt(die)(ctx, state);
+      runnerArt(stamp)(ctx, state);
     }
     ctx.restore();
     gameFinish(ctx, material, color)();
@@ -65,8 +77,61 @@ export function GameSample({ kind, material, color }) {
   return <canvas ref={ref} width="240" height="160" aria-hidden="true" />;
 }
 
-export function CardGame({ layer, material, color, light, rise, enabled, testing }) {
+// Stamp the character, starburst and score in one pass on the current stock.
+function resultArt(ctx, draw, bounce, cookies, score, title) {
+  ctx.save();
+  ctx.translate(width / 2, 72);
+  const state = bounce ? freshSnowball() : cookies ? freshCookies() : fresh();
+  if (bounce) {
+    state.gifts = [];
+    state.y -= 12;
+    ctx.translate(-state.sled, -state.y - 14);
+  } else if (cookies) {
+    state.cookies = [];
+    ctx.scale(1.35, 1.35);
+    ctx.translate(-state.santa, -277);
+  } else {
+    state.items = [];
+    state.lift = 48;
+    ctx.beginPath();
+    ctx.rect(-60, -65, 120, 125);
+    ctx.clip();
+    ctx.translate(-deerX, -(ground - 38 - state.lift - 16));
+  }
+  draw(ctx, state);
+  ctx.restore();
+
+  ctx.save();
+  ctx.translate(width / 2, 72);
+  for (const sign of [-1, 1]) {
+    for (const [x, y, r] of [[88,-13,17],[129,12,10],[146,-29,6],[73,30,6],[195,5,5]]) {
+      ctx.save();
+      ctx.translate(sign * x, y);
+      ctx.scale(r, r);
+      ctx.beginPath();
+      ctx.moveTo(0, -1);
+      for (let i = 0; i < 4; i++) {
+        ctx.quadraticCurveTo(.13, -.13, 1, 0);
+        ctx.rotate(Math.PI / 2);
+      }
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+  ctx.textAlign = "center";
+  ctx.save();
+  ctx.font = "bold 21px Inter, sans-serif";
+  ctx.letterSpacing = "1.8px";
+  ctx.fillText(title.toUpperCase(), 0, 76, 530);
+  ctx.restore();
+  ctx.font = "bold 58px Georgia, serif";
+  ctx.fillText("Score " + score, 0, 148, 530);
+  ctx.restore();
+}
+
+export function CardGame({ layer, pearl, material, color, light, rise, enabled, testing }) {
   const ink = material === 4;
+  useEffect(() => () => pearl?.game(null), [pearl]);
   const cookies = layer.kind === "Cookie Invasion";
   const bounce = layer.kind === "Snowball Bounce";
   const start = bounce ? freshSnowball : cookies ? freshCookies : fresh;
@@ -93,16 +158,25 @@ export function CardGame({ layer, material, color, light, rise, enabled, testing
   }, [testing]);
   useEffect(() => {
     const ctx = canvas.current.getContext("2d");
-    const finish = gameFinish(ctx, material, color, light, rise);
-    const draw = bounce ? snowballArt(die) : cookies ? cookieArt(die) : runnerArt(die);
+    const stamp = ink ? die : material === 5 ? engravedDie : embossedDie;
+    const finish = gameFinish(ctx, material, color, light, rise, {...layer, W, H, pearl});
+    const draw = bounce ? snowballArt(stamp) : cookies ? cookieArt(stamp) : runnerArt(stamp);
     ctx.setTransform(2, 0, 0, 2, 0, 0);
     function paint(state) {
       ctx.clearRect(0, 0, width, height);
-      draw(ctx, state, !enabled);
+      draw(ctx, state);
       finish();
     }
     if (score !== null) {
       ctx.clearRect(0, 0, width, height);
+      // Reserve the lower quarter for replay, including the score’s descenders.
+      ctx.save();
+      ctx.translate(width / 2, 0);
+      ctx.scale(.89, .89);
+      ctx.translate(-width / 2, 0);
+      resultArt(ctx, draw, bounce, cookies, score, layer.kind);
+      ctx.restore();
+      finish();
       return;
     }
     paint(run.current || opening);
@@ -131,7 +205,7 @@ export function CardGame({ layer, material, color, light, rise, enabled, testing
     }
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [material, color, light, rise, enabled, score, running, cookies, bounce]);
+  }, [pearl, material, color, light, rise, enabled, score, running, cookies, bounce, layer.x, layer.y, layer.s, layer.rot]);
   return (
     <div
       className={"flight" + (ink ? " printed" : "")}
@@ -152,7 +226,7 @@ export function CardGame({ layer, material, color, light, rise, enabled, testing
         role={enabled ? "button" : "img"}
         aria-label={
           !enabled ? layer.kind : bounce ? "Snowball Bounce. Tap to launch, then drag or use left and right arrows to steer the sled" : cookies
-            ? "Cookie Invasion. Drag or use arrow keys to steer. Snowballs fire automatically. Dodge peppermints."
+            ? "Cookie Invasion. Drag or use arrow keys to steer Santa. His beam fires automatically. Dodge barbed icicles."
             : "Reindeer run. Tap or press Space to jump"
         }
         tabIndex={enabled && score === null ? 0 : -1}
@@ -186,7 +260,7 @@ export function CardGame({ layer, material, color, light, rise, enabled, testing
       />
       {score !== null && (
         <div className="flight-result">
-          <span role="status">Score {score}</span>
+          <span role="status" aria-label={layer.kind}>Score {score}</span>
           <Button autoFocus onClick={() => play()}>
             Play again
           </Button>

@@ -76,15 +76,15 @@ const assert = require("node:assert/strict");
     const click = (name) =>
       p.getByRole("button", { name, exact: true }).click();
     await click("Share");
-    await click("Insert card");
-    await p.getByLabel("Your initials").fill("LS");
-    await click("Stamp seal");
-    await click("Copy card link");
+    await p.locator(".delivery").waitFor();
+    await p.evaluate(()=>Object.defineProperty(navigator,"clipboard",{value:undefined}));
+    await click("Share card");
     const url = await p.getByLabel("Card link").inputValue();
     await p.goto("about:blank");
     await p.goto(url);
     await card.waitFor();
-    for (let i = 0; i < 3; i++) await p.locator(".envelope button").click();
+    await p.locator(".envelope button").click();
+    await p.locator(".unwrapping").waitFor({state:"detached"});
     await p.waitForTimeout(850);
     await card.click({ position: { x: 30, y: 30 } });
     await p.waitForSelector('[aria-label^="Back of card"]', {

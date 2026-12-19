@@ -1,3 +1,8 @@
+import {importPhoto, preparePhoto} from "./photo";
+import { Stamp } from "./Stamp";
+import { pearlTurn, metalTurnMs } from "./pearlTurn";
+import { flushSync } from "react-dom";
+import { pearlOutline } from "./pearl";
 import { play } from "./audio";
 
 import { games, isGame } from "./games";
@@ -9,7 +14,6 @@ import { Selection, transformLayer } from "./Selection";
 import { Lettering } from "./Lettering";
 import { contact, interactive, nextUpdate, touchesHead } from "./reaction";
 import { animated, durations } from "./motion";
-import { satin } from "./liner";
 import React, { useState as use, useEffect, useRef } from "react";
 import { useDeviceTilt, lighting } from "./orientation";
 import { createRoot } from "react-dom/client";
@@ -34,10 +38,10 @@ import {
   stagReady,
   plateReady,
   engravedKinds,
+  waxImpression,
   materials,
   colors,
   fonts,
-  shapes,
   render,
   surface,
   hit,
@@ -46,14 +50,14 @@ import {
 } from "./render";
 import "@fontsource/mrs-saint-delafield/latin.css";
 import "@fontsource/ms-madi/latin.css";
-import stampUrl from "./stag.png";
 import "./style.css";
 import "./stationery.css";
+import "./shadows.css";
 const red = "#921518",
   base = {
     s: 1,
-    x: 750,
-    y: 480,
+    x: W / 2,
+    y: H / 2,
     rot: 0,
     color: red,
     finish: "Emboss",
@@ -78,6 +82,7 @@ const calligraphy = {
   animation: "Draw on",
 };
 const initial = {
+  orientation: "portrait",
   m: 7,
   palette: colors.map((a) => a[0]),
   format: "Flat",
@@ -93,8 +98,7 @@ const initial = {
         ...base,
         kind: "Stag",
         autoInk: true,
-        y: 379,
-        x: 742,
+        y: 620,
         depth: 1,
       },
       {
@@ -102,7 +106,7 @@ const initial = {
         ...type,
         text: "Merry Christmas",
         autoInk: true,
-        y: 748,
+        y: 995,
         rot: -3,
         depth: 1,
         stitch: 4,
@@ -111,6 +115,16 @@ const initial = {
     [],
   ],
 };
+function giftURL(value) {
+  if (typeof value !== "string") return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && !url.username && !url.password ? url : null;
+  } catch {
+    return null;
+  }
+}
+
 let recipient = location.hash.startsWith("#card="),
   start = initial;
 try {
@@ -201,12 +215,12 @@ if (start?.pages?.length === 3) {
     layers.map((o) => ({
       ...o,
       x: offset + o.x / 2,
-      y: H / 4 + o.y / 2,
+      y: 960 / 4 + o.y / 2,
       s: o.s / 2,
     }));
   const reverse =
     inside.length && back.length
-      ? [...half(inside, 0), ...half(back, W / 2)]
+      ? [...half(inside, 0), ...half(back, 1500 / 2)]
       : inside.length
         ? inside
         : back;
@@ -217,10 +231,20 @@ if (start?.pages?.length === 3) {
     pages: [front, reverse],
   };
 }
-const sealLetters = (value) =>
-  Array.from(value.toUpperCase().replace(/[^\p{L}\p{N}]/gu, ""))
-    .slice(0, 3)
-    .join("");
+// Fit old landscape compositions once, keeping each layer upright.
+if (start.orientation !== "portrait") {
+  const fit = W / 1500;
+  start = {
+    ...start,
+    orientation: "portrait",
+    pages: start.pages.map(page => page.map(o => ({
+      ...o,
+      x: o.x * fit,
+      y: H / 2 + (o.y - 480) * fit,
+      s: o.kind === "Border" ? o.s : o.s * fit,
+    }))),
+  };
+}
 function Icon({ title, icon: C, active, onClick, disabled }) {
   return (
     <IconButton
@@ -238,7 +262,7 @@ const stockOrder = [7, 2, 5, 4];
 const decorKinds = ["Stag", ...engravedKinds, "Border"];
 
 function decoration(kind) {
-  if (kind === "Stag") return { ...initial.pages[0][0], y: 480 };
+  if (kind === "Stag") return { ...initial.pages[0][0], y: H / 2 };
   if (kind === "Border") return { ...base, kind };
   return { ...base, kind, depth: 1, s: 1.5 };
 }
@@ -256,8 +280,8 @@ function DecorGrid({ m, palette, ready, children }) {
       sheet.height = H;
       const layers = decorKinds.map((kind, i) => ({
         ...decoration(kind),
-        x: (i % 5 + 0.5) * 300,
-        y: Math.floor(i / 5) * 200 + 100,
+        x: (i % 4 + 0.5) * 300,
+        y: Math.floor(i / 4) * 200 + 100,
         s: kind === "Stag" ? 0.27 : kind === "Bow" ? 0.67 : kind === "Border" ? 1 : 0.68,
         thumbnail: true,
       }));
@@ -267,7 +291,7 @@ function DecorGrid({ m, palette, ready, children }) {
     grid.current.querySelectorAll("canvas").forEach((tile, i) => {
       const ctx = tile.getContext("2d");
       ctx.clearRect(0, 0, 240, 160);
-      ctx.drawImage(lastPreview.sheet, (i % 5) * 300 + 30, Math.floor(i / 5) * 200 + 20,
+      ctx.drawImage(lastPreview.sheet, (i % 4) * 300 + 30, Math.floor(i / 4) * 200 + 20,
         240, 160, 0, 0, 240, 160);
     });
   }, [m, palette, ready]);
@@ -311,6 +335,7 @@ function App() {
 
   let [doc, set] = use(start),
     [side, page] = use(0),
+    [gpu, setGPU] = use(null),
     [sel, select] = use(-1),
     [tool, choose] = use("Select"),
     [panel, show] = use(""),
@@ -320,12 +345,45 @@ function App() {
     [sound, S] = use(true),
     [preview, V] = use(recipient),
     [stage, E] = use(recipient ? 1 : 0),
+    [gift, setGift] = use(""),
+    [addingGift, setAddingGift] = use(false),
+    [previousGift, setPreviousGift] = use(""),
     [link, U] = use(""),
     [msg, M] = use(""),
     [saved, A] = use(true),
     [ready, R] = use(false),
-    [guide, G] = use([]),
-    [initials, setInitials] = use("");
+    [guide, G] = use([]);
+  const photoInput = useRef(null);
+  const [loadingPhoto, setLoadingPhoto] = use(false);
+  const [photoError, setPhotoError] = use("");
+  const currentPhotoTarget = useRef();
+  currentPhotoTarget.current = {add,side,preview,putPrint};
+  function putPrint(photo) {
+    if (printIndex < 0) layers([...list, {...base,kind:"Photo",photo,depth:2}]);
+    else layers(list.map((item,i)=>i===printIndex ? {...item,photo} : item));
+    reset();
+  }
+  async function upload(event) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    setLoadingPhoto(true);
+    setPhotoError("");
+    try {
+      const photo = await importPhoto(file);
+      const target = currentPhotoTarget.current;
+      if (target.side === side && !target.preview) {
+        if (target.material === 4) target.putPrint(photo);
+        else target.add({...base,kind:"Photo",photo,depth:2});
+      }
+      else setPhotoError("The card changed. Please choose the photo again.");
+    } catch {
+      setPhotoError("Couldn’t read that photo. Try a JPEG, PNG or WebP.");
+    } finally {
+      setLoadingPhoto(false);
+    }
+  }
+  const shellCanvas = useRef(null);
   let cv = useRef(),
     history = useRef([]).current,
     future = useRef([]).current,
@@ -336,9 +394,27 @@ function App() {
     replayStart = useRef(null);
   let { m, palette, pages } = doc,
     list = pages[side],
-    obj = list[sel],
+    obj = m===4 && list[sel]?.kind==="Photo" ? null : list[sel],
     target = obj || base;
+  const printIndex = m===4 ? list.findLastIndex(o=>o.kind==="Photo") : -1;
+  currentPhotoTarget.current.material = m;
   const metal = m === 2;
+  const pearl = gpu?.stockId === m ? gpu : null;
+  useEffect(() => {
+    if (![2,4,5,7].includes(m)) return;
+    let dead = false, renderer;
+    const fallback = () => { if (!dead) setGPU(null); };
+    import("./pearlGL").then(({createCard}) => {
+      if (dead) return;
+      renderer = createCard(shellCanvas.current, fallback,m,cv.current);
+      setGPU(renderer);
+    }).catch(fallback);
+    return () => {
+      dead = true;
+      renderer?.dispose();
+      setGPU(null);
+    };
+  }, [m]);
   const finish = finishFor(target, m);
   const sensor = useDeviceTilt(stage > 0 || (!preview && tool !== "Select"));
   const [lightX, lightY] = lighting(0, tilt, sensor.offset);
@@ -411,7 +487,7 @@ function App() {
   const gameSide = side === 0 && list.length && !pages[1].length ? 1 : side;
   function addGame(kind) {
     fx("select");
-    const game = { ...base, kind };
+    const game = { ...base, kind, s: 0.9 };
     change({ pages: pages.map((items, i) => i === gameSide ? [...items, game] : items) });
     go(gameSide);
     select(pages[gameSide].length);
@@ -472,8 +548,10 @@ function App() {
   }
   useEffect(() => {
     Promise.allSettled([
+      ...pages.flat().filter(o=>o.kind==="Photo").map(o=>preparePhoto(o.photo)),
       stagReady,
       plateReady,
+      document.fonts.load('italic 100px "Exposure VAR"'),
       ...Object.values(fonts).map((f) =>
         document.fonts.load('100px "' + f + '"'),
       ),
@@ -518,7 +596,7 @@ function App() {
             );
       const live =
         !stage && !reduced.matches && progress === 1 ? reaction.current : null;
-      render(cv.current, doc, side, lightX, progress, lightY, live);
+      render(cv.current, doc, side, lightX, progress, lightY, live, pearl);
       let wait = Infinity;
       if (live) {
         const now = performance.now();
@@ -546,18 +624,26 @@ function App() {
       if (reduced.matches) reaction.current = new WeakMap();
       paintCard();
     }
+    function fontsReady() {
+      clearMasks();
+      motionChange();
+    }
+    document.fonts.addEventListener("loadingdone", fontsReady);
     reduced.addEventListener("change", motionChange);
     paintCard();
     return () => {
       cancel();
+      document.fonts.removeEventListener("loadingdone", fontsReady);
       reduced.removeEventListener("change", motionChange);
     };
-  }, [doc, side, ready, lightX, lightY, replayID, preview, stage]);
+  }, [doc, side, ready, lightX, lightY, replayID, preview, stage, pearl]);
   function exit() {
+    setGift("");
+    setAddingGift(false);
+    U("");
+    M("");
     E(0);
     V(false);
-    cv.current.parentElement.classList.remove("dragging");
-    cv.current.parentElement.style.removeProperty("--travel");
     drag.current = null;
     touch.clear();
     go(0);
@@ -624,7 +710,7 @@ function App() {
   }
   function pick(x, y) {
     return list.findLastIndex(
-      (o) => !o.lock && hit(o, x, y, reaction.current.get(o)),
+      (o) => !(m===4 && o.kind==="Photo") && !o.lock && hit(o, x, y, reaction.current.get(o),m),
     );
   }
   function down(e, handle = false) {
@@ -746,16 +832,7 @@ function App() {
       dy = e.clientY - d.cy;
     if (Math.hypot(dx, dy) > 5) d.flip = false;
     if (preview) {
-      if (Math.hypot(dx, dy) < 5 && !d.gesture) return;
-      d.gesture ??= mailing && dy > Math.abs(dx) * 0.65 ? "insert" : "tilt";
-      if (d.gesture === "insert") {
-        const el = cv.current.parentElement;
-        el.classList.add("dragging");
-        const h = el.offsetHeight;
-        d.travel = Math.min(1, Math.max(0, dy / (h * 1.13)));
-        el.style.setProperty("--travel", d.travel);
-        return;
-      }
+      if (Math.hypot(dx, dy) < 5) return;
       T([
         Math.max(-85, Math.min(85, d.tilt[0] + dx / 5)),
         Math.max(-65, Math.min(65, d.tilt[1] - dy / 5)),
@@ -814,12 +891,12 @@ function App() {
         X = a.x + x - d.x,
         Y = a.y + y - d.y,
         g = [];
-      if (Math.abs(X - 750) < 10) {
-        X = 750;
+      if (Math.abs(X - W / 2) < 10) {
+        X = W / 2;
         g.push("x");
       }
-      if (Math.abs(Y - 480) < 10) {
-        Y = 480;
+      if (Math.abs(Y - H / 2) < 10) {
+        Y = H / 2;
         g.push("y");
       }
       G(g);
@@ -837,13 +914,6 @@ function App() {
     const d = drag.current;
     touch.delete(e.pointerId);
     if (!touch.size) drag.current = null;
-    if (d?.gesture === "insert") {
-      const el = cv.current.parentElement;
-      el.classList.remove("dragging");
-      el.style.removeProperty("--travel");
-      if (e.type === "pointerup" && d.travel > 0.34) sealCard();
-      return;
-    }
     G([]);
     if (
       e.type === "pointerup" &&
@@ -860,12 +930,24 @@ function App() {
       return;
     }
     const el = cv.current.parentElement;
+    if (pearl || m === 5) {
+      const turn = pearlTurn(el, side ? -1 : 1, () => {
+        // Commit the opposite canvas while only the rim is visible.
+        flushSync(() => {
+          page(1-side);
+          reset();
+          T([0,0]);
+        });
+      }, () => { turning.current = null; }, pearl);
+      turning.current = turn;
+      return;
+    }
     // Keep a nonzero projected width so the compositor keeps scheduling frames.
     const edge = side ? 89.8 : -89.8;
     const turn = (from, to, easing) =>
       el.animate(
         [{ rotate: "y " + from + "deg" }, { rotate: "y " + to + "deg" }],
-        { duration: 220, easing, fill: "forwards" },
+        { duration: metal ? metalTurnMs / 2 : 220, easing, fill: "forwards" },
       );
     const out = turn(0, edge, "ease-in");
     turning.current = out;
@@ -882,36 +964,140 @@ function App() {
       if (error.name !== "AbortError") throw error;
     }
   }
-  function cardLink() {
-    let data = zlibSync(strToU8(JSON.stringify(doc))),
+  const destination = giftURL(recipient ? doc.gift : gift);
+  function cardLink(value = gift) {
+    const payload = { ...doc, initials: undefined, gift: giftURL(value)?.href };
+    let data = zlibSync(strToU8(JSON.stringify(payload))),
       s = "";
     for (let b of data) s += String.fromCharCode(b);
     return location.href.split("#")[0] + "#card=" + btoa(s);
   }
-  function share() {
-    const url = cardLink();
-    M("Select the link to copy");
-    U(url);
-    navigator.clipboard
-      ?.writeText(url)
-      .then(() => { M("Copied"); fx("copy"); })
-      .catch(() => M("Select the link to copy"));
+  async function copyCard(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      M("Copied");
+      fx("copy");
+    } catch {
+      M("Select and copy");
+    }
   }
   const mailing = preview && !recipient;
+  const shareOrigin = useRef(null);
+  // Mobile keyboards can shrink the visual viewport without changing dvh.
+  useEffect(() => {
+    const view = window.visualViewport;
+    if (!mailing || !view) return;
+    const scene = cv.current.closest("section");
+    function fit() {
+      if (view.scale !== 1) return;
+      scene.style.setProperty("--view-height", view.height + "px");
+      scene.style.setProperty("--view-top", view.offsetTop + "px");
+    }
+    fit();
+    view.addEventListener("resize", fit);
+    view.addEventListener("scroll", fit);
+    return () => {
+      view.removeEventListener("resize", fit);
+      view.removeEventListener("scroll", fit);
+      scene.style.removeProperty("--view-height");
+      scene.style.removeProperty("--view-top");
+    };
+  }, [mailing]);
+  // Commit the open pose before enabling transitions for drag and sealing.
+  React.useLayoutEffect(() => {
+    if (!mailing) return;
+    const holder = cv.current.closest(".holder");
+    holder.classList.add("share-entry");
+    holder.getBoundingClientRect();
+    holder.classList.remove("share-entry");
+    const from = shareOrigin.current;
+    shareOrigin.current = null;
+    if (!from || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const card = cv.current.parentElement;
+    const to = card.getBoundingClientRect();
+    const dx = from.card.x + from.card.width/2 - to.x - to.width/2;
+    const dy = from.card.y + from.card.height/2 - to.y - to.height/2;
+    const timing = {duration: 570, easing: "cubic-bezier(.32,0,.18,1)"};
+    // Keep the card in front until the envelope has cleared its lower edge.
+    const moves = [card.animate([
+      { transform: `translate(${dx}px,${dy}px) scale(${from.card.width/to.width})`, zIndex: 3 },
+      { transform: "translate(0,0) scale(1)", zIndex: 3 },
+    ], timing)];
+    const center = holder.getBoundingClientRect();
+    const offsetX = from.x - center.x - center.width/2;
+    const offsetY = from.y - center.y - center.height/2;
+    for (const sheet of holder.querySelectorAll(".stationery")) {
+      moves.push(sheet.animate([
+        {transform: `translate(${offsetX}px,${offsetY}px) rotate(${from.angle}rad) scale(${from.width/sheet.offsetWidth})`},
+        {transform: "translate(0,60.465%) rotate(0rad) scale(1)"},
+      ], timing));
+    }
+    moves.push(holder.querySelector(".lining .pocket-flap").animate([
+      {transform: "rotateX(0deg)"}, {transform: "rotateX(180deg)"},
+    ], {...timing, delay: 65, fill: "backwards"}));
+    const finish = () => moves.forEach(move => move.cancel());
+    holder.addEventListener("pointerdown", finish, {once:true,capture:true});
+    return () => {
+      holder.removeEventListener("pointerdown", finish, true);
+      finish();
+    };
+  }, [mailing]);
   const packing = stage >= 4;
-  // 0 interactive, 1–3 recipient opening, 4 closing, 6 signing, 7 stamping, 5 delivery.
+  // 0 interactive, 1 sealed, 2 presenting, 3 opening, 4 closing, 7 stamping, 5 delivery.
   const sealed = stage === 7 || stage === 5;
-  const names = doc.from.trim().split(/\s+/).map(sealLetters).filter(Boolean);
-  const monogram =
-    sealLetters(doc.initials || "") ||
-    (names.length > 1
-      ? Array.from(names[0])[0] + Array.from(names.at(-1))[0]
-      : Array.from(names[0] || "")[0] || "");
+  // Later layers sit above earlier layers. Prefer the front of the card.
+  const motif = pages.find(page => page.some(o => decorKinds.includes(o.kind)))
+    ?.findLast(o => decorKinds.includes(o.kind))?.kind ?? "Stag";
+  const impression = React.useMemo(
+    () => ready && motif !== "Stag" && (stage === 1 || sealed)
+      ? waxImpression(motif) : null,
+    [motif, ready, stage === 1 || sealed],
+  );
+  const revealRect = useRef(null);
+  function openLetter() {
+    E(matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 3);
+    fx("stamp");
+  }
+  // Continue from the last held pose into the full-size recipient view.
+  React.useLayoutEffect(() => {
+    if (!revealRect.current || stage) return;
+    const from = revealRect.current;
+    revealRect.current = null;
+    const card = cv.current.parentElement;
+    const to = card.getBoundingClientRect();
+    const dy = from.top + from.height / 2 - to.top - to.height / 2;
+    const scale = from.width / to.width;
+    const beats = [0, .12, .38, .69, .89, 1];
+    const pocket = card.parentElement.querySelector(".pocket");
+    const pocketY = dy + from.height * .96;
+    pocket.animate(beats.map(t => ({
+      transform: `translateY(${pocketY * (1-t)}px) rotate(${2.5*t}deg) scale(${scale + (1-scale)*t})`,
+      easing: "step-end",
+    })), 480);
+    pocket.querySelector(".pocket-flap").animate(
+      [{transform: "rotateX(180deg)"}, {transform: "rotateX(0deg)"}],
+      {duration: 390, easing: "steps(4)"}
+    );
+    card.animate(beats.map(t => ({
+      transform: `translateY(${dy * (1-t)}px) scale(${scale + (1-scale)*t})`,
+      easing: "step-end",
+    })), 480);
+  }, [stage]);
   function beginShare() {
+    const card = cv.current.parentElement;
+    const envelope = card.parentElement.querySelector(".pocket");
+    const box = envelope.getBoundingClientRect();
+    const matrix = new DOMMatrix(getComputedStyle(envelope).transform);
+    shareOrigin.current = {
+      card: card.getBoundingClientRect(),
+      x: box.x + box.width/2, y: box.y + box.height/2,
+      angle: Math.atan2(matrix.b, matrix.a),
+      width: envelope.offsetWidth * Math.hypot(matrix.a,matrix.b),
+    };
     go(0);
     M("");
     U("");
-    setInitials("");
+    E(matchMedia("(prefers-reduced-motion: reduce)").matches ? 5 : 2);
     V(true);
     fx("paper");
   }
@@ -919,21 +1105,15 @@ function App() {
     () => "url(" + envelopeStock(doc.env).toDataURL() + ")",
     [doc.env],
   );
-  const subject = doc.from ? "A card from " + doc.from : "A card for you";
-  async function sendCard() {
-    try {
-      await navigator.share({ title: subject, text: subject, url: link });
-    } catch (error) {
-      if (error.name !== "AbortError")
-        M("Sharing unavailable. Copy the link instead.");
-    }
-  }
-  function sealCard() {
-    if (!mailing || stage || turning.current) return;
-    T([0, 0]);
-    E(4);
-    fx("paper");
-  }
+  useEffect(() => {
+    if (stage !== 2) return;
+    // Finish the 635ms opening motion and hold the card above the pocket.
+    const insert = setTimeout(() => {
+      E(4);
+      fx("paper");
+    }, 880);
+    return () => clearTimeout(insert);
+  }, [stage]);
   useEffect(() => {
     if (stage !== 4 && stage !== 7) return;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -944,10 +1124,7 @@ function App() {
     );
     const done = setTimeout(
       () => {
-        if (stamp) {
-          U(cardLink());
-          E(5);
-        } else E(monogram ? 7 : 6);
+        E(stamp ? 5 : 7);
       },
       reduced ? 0 : stamp ? 1360 : 1240,
     );
@@ -955,39 +1132,20 @@ function App() {
       clearTimeout(done);
       clearTimeout(sound);
     };
-  }, [stage, monogram]);
-  const linkField = link && (
-    <>
-      <Input
-        readOnly
-        aria-label="Card link"
-        value={link}
-        onFocus={(e) => e.target.select()}
-      />
-      <small role="status">{msg}</small>
-    </>
-  );
-  const postage =
-    doc.stamp === "None" ? null : doc.stamp === "Stag" ? (
-      <img className="stamp" src={stampUrl} alt="Stag stamp" />
-    ) : (
-      <svg viewBox="-120 -120 240 240" aria-hidden="true">
-        <path d={shapes[doc.stamp]} />
-      </svg>
-    );
+  }, [stage]);
   const wax = (
     <span
       className="seal"
       role="img"
-      aria-label={monogram ? monogram + " wax seal" : "Stag wax seal"}
+      aria-label={motif + " wax seal"}
     >
       <span
         className="wax-face"
         style={{ "--wax": doc.wax === red ? "transparent" : doc.wax }}
       >
-        {monogram && (
-          <span className="monogram" style={{ "--seal-color": doc.wax }}>
-            {monogram}
+        {impression && (
+          <span className="wax-die" style={{ "--seal-color": doc.wax }}>
+            <span style={{ "--impression": "url(" + impression + ")" }} />
           </span>
         )}
       </span>
@@ -1015,9 +1173,6 @@ function App() {
       .map((x) => parseInt(x, 16));
     const ink = r * 0.2126 + g * 0.7152 + b * 0.0722 < 128 ? "#faedcd" : red;
     change({
-      ...(index === 2 && doc.studs == null
-        ? { studs: pages[0].some((o) => o.kind === "Stag" && o.autoInk) }
-        : {}),
       m: index,
 
       pages: pages.map((page) =>
@@ -1045,7 +1200,7 @@ function App() {
     );
   }
   return (
-    <main className="ql-grain" style={{ "--satin": satin }}>
+    <main className="ql-grain">
       {!preview && (
         <header>
           <span className="watermark ql-deboss">Imprint</span>
@@ -1054,20 +1209,17 @@ function App() {
               S(!sound);
               if (!sound) play("enabled");
             })}
-            <Button
-              aria-label="Share"
-              variant="primary"
-              trailing={<I.ArrowUpRight />}
-              disabled={!ready}
-              onClick={beginShare}
-            >
-              Share
-            </Button>
           </div>
         </header>
       )}
       <section
-        className={mailing ? "preview mailing" : preview ? "preview" : ""}
+        onAnimationEnd={event => {
+          if (stage !== 3 || event.animationName !== "lift-letter") return;
+          if (recipient) revealRect.current = event.target.getBoundingClientRect();
+          E(0);
+          fx("paper");
+        }}
+        className={stage === 3 ? "preview mailing unwrapping" : mailing ? "preview mailing" : preview ? "preview" : ""}
         onPointerDown={(e) => {
           if (e.target === e.currentTarget) reset();
         }}
@@ -1077,8 +1229,64 @@ function App() {
             "holder" + (packing ? " packing" : "") + (sealed ? " stamped" : "")
           }
         >
+          {mailing && stage === 5 && (
+            <div className="delivery">
+              <div className="gift-slot">
+                {addingGift ? (
+                  <Input autoFocus type="url" aria-label="Gift card URL"
+                    placeholder="https://www.link.com"
+                    autoComplete="off" value={gift}
+                    invalid={!!gift.trim() && !destination}
+                    onChange={e => { setGift(e.target.value); M(""); }}
+                    onBlur={e => {
+                      if (e.currentTarget.parentElement.contains(e.relatedTarget)) return;
+                      if (!gift.trim() || destination) setAddingGift(false);
+                    }}
+                    onKeyDown={e => {
+                      if (e.key === "Enter") e.currentTarget.blur();
+                      if (e.key === "Escape") {
+                        e.stopPropagation();
+                        setGift(previousGift);
+                        setAddingGift(false);
+                      }
+                    }}
+                    trailing={<IconButton size="sm" label="Remove gift"
+                      onMouseDown={e => e.preventDefault()}
+                      onClick={() => { setGift(""); setAddingGift(false); }}>
+                      <I.X />
+                    </IconButton>}
+                  />
+                ) : (
+                  <Button variant="ghost" size="sm"
+                    aria-label={destination ? "Edit gift card link" : "Add gift card link"}
+                    title={destination?.href}
+                    onClick={() => {
+                      M("");
+                      setPreviousGift(gift);
+                      setAddingGift(true);
+                    }}>
+                    {destination ? gift.trim() : "Add a gift card link"}
+                  </Button>
+                )}
+              </div>
+              <Button variant="primary" disabled={!!gift.trim() && !destination}
+                title="Copy card link"
+                onClick={() => {
+                  const url = cardLink();
+                  U(url);
+                  copyCard(url);
+                }}>{msg === "Copied" ? "Copied" : "Share card"}</Button>
+              {msg === "Select and copy" && (
+                <Input readOnly autoFocus aria-label="Card link"
+                  value={link} onFocus={e => e.target.select()} />
+              )}
+              {gift.trim() && !destination && (
+                <small role="alert">Enter a valid https:// link.</small>
+              )}
+            </div>
+          )}
           <div className="serving-paper" aria-hidden="true" />
-          {mailing && (
+          {(mailing || stage === 3) && (
             <div
               className="stationery lining"
               aria-hidden="true"
@@ -1098,13 +1306,8 @@ function App() {
             <div className="pocket-flap" />
             {packing && (
               <>
-                {sealed && (
-                  <>
-                    {wax}
-                    <div className="seal-press" />
-                  </>
-                )}
-                {postage && <div className="postage">{postage}</div>}
+                {sealed && wax}
+                {stage !== 5 && <Stamp pressing={stage === 7} />}
                 <div className="mail-name">
                   {doc.to}
                   <br />
@@ -1116,13 +1319,16 @@ function App() {
           </div>
           <div
             className={
-              "card " +
+              "card " + (pearl ? "pearl-gl " : "") +
               doc.format +
-              (metal ? " metal" : m === 4 ? " vellum" : "") +
+              (metal ? " metal" : m === 5 ? " pearl" : m === 4 ? " vellum" : "") +
               (ready ? " ready" : "")
             }
             style={{
               "--paper": palette[m],
+              "--edge-x": (0.12 - .48 * lightX) + "%",
+              "--edge-y": (1.05 + .32 * lightY) + "%",
+              "--pearl-outline": m === 5 ? pearlOutline : undefined,
               translate: preview ? undefined : `${pan[0]}px ${pan[1]}px`,
               scale: preview ? undefined : String(zoom),
               transform:
@@ -1162,7 +1368,7 @@ function App() {
               }}
               title={
                 mailing
-                  ? "Click to flip · Drag down to seal"
+                  ? undefined
                   : preview
                     ? "Click to flip · Drag to tilt"
                     : undefined
@@ -1170,10 +1376,34 @@ function App() {
               onPointerUp={up}
               onPointerCancel={up}
             />
+            {printIndex >= 0 && (
+              <Pressable
+                className="instant-print"
+                aria-label={preview ? "Polaroid photo" : "Replace photo"}
+                disabled={preview || loadingPhoto}
+                onClick={() => photoInput.current?.click()}
+                onKeyDown={e => {
+                  if (e.key==="Delete" || e.key==="Backspace") {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    remove(printIndex);
+                  }
+                }}
+              >
+                <span><img draggable={false} alt="" src={list[printIndex].photo} /></span>
+              </Pressable>
+            )}
+            <canvas key={m} ref={shellCanvas} width={900} height={1125}
+                  className="pearl-surface" aria-hidden="true" />
+                {m===5 && <>
+                <span aria-hidden="true" className="shell-shadow" />
+                <span aria-hidden="true" className="shell-edge" />
+              </>}
             {list.map(
               (layer, i) =>
                 isGame(layer) && (
                   <CardGame
+                    pearl={pearl}
                     key={layer.kind + side + "-" + i + "-" + preview + "-" + (panel === "Play")}
                     layer={layer}
                     material={m}
@@ -1226,7 +1456,7 @@ function App() {
               />
             )}
             {!preview && panel === "Edit" && obj && !obj.lock && (
-              <Selection
+              <Selection material={m}
                 o={obj}
                 {...{ down, move, up, ready }}
                 close={() => reset()}
@@ -1235,7 +1465,7 @@ function App() {
               >
                 {isGame(obj) ? (
                   <IconButton label="Play game" onClick={() => show("Play")}><I.Play /></IconButton>
-                ) : !obj.pts && finishDetails}
+                ) : !obj.pts && !(obj.kind==="Photo" && m===7) && finishDetails}
               </Selection>
             )}
             {guide.map((g) => (
@@ -1246,17 +1476,25 @@ function App() {
       </section>
       {!preview && (
         <>
+          <input hidden type="file" ref={photoInput} accept="image/*" onChange={upload} aria-label="Choose photo" />
+          {photoError && <div role="alert" className="photo-error">{photoError}
+            <IconButton label="Dismiss" onClick={()=>setPhotoError("")}><I.X /></IconButton>
+          </div>}
           <ToolDock
             page={panel && panel !== "Edit" && panel !== "Play" ? panel : ""}
             back={() => { fx("collapse"); reset(); }}
             primary={
               <>
-                {["Select", "Draw", "Erase", "Text", "Decorate", "Games"].map(
+                {["Select", "Draw", "Erase", "Text", "Decorate", "Upload photo", "Games"].map(
                   (t) =>
                     btn(
                       t,
                       <ToolIcon name={t} />,
                       () => {
+                        if(t==="Upload photo"){
+                          photoInput.current.click();
+                          return;
+                        }
                         const opens = ["Decorate", "Games"].includes(t);
                         fx(opens ? "expand" : "tap");
                         reset(
@@ -1264,8 +1502,9 @@ function App() {
                           opens ? t : "",
                         );
                       },
-                      panel === t ||
-                        (tool === t && (!panel || panel === "Edit")),
+                      (t==="Upload photo" && (loadingPhoto || obj?.kind==="Photo")) || panel === t ||
+                        (tool === t && obj?.kind!=="Photo" && (!panel || panel === "Edit")),
+                      t==="Upload photo" && loadingPhoto,
                     ),
                 )}
                 <div className="material-picker">
@@ -1283,6 +1522,12 @@ function App() {
                       ))}
                     </span>
                   </Pressable>
+                </div>
+                <div className="dock-share">
+                  <IconButton raised variant="secondary" label="Share" title="Share card"
+                    disabled={!ready} onClick={beginShare}>
+                    <I.Send aria-hidden="true" />
+                  </IconButton>
                 </div>
               </>
             }
@@ -1321,38 +1566,20 @@ function App() {
               </MenuList>
             )}
             {panel === "Games" && (
-              <>
-                <div className="grid game-picker">
-                  {games.map((kind) => (
-                    <Button
-                      variant="ghost"
-                      key={kind}
-                      onClick={() => addGame(kind)}
-                      disabled={pages[gameSide].some(isGame)}
-                    >
-                      <GameSample kind={kind} material={m} color={palette[m]} />
-                      {kind}
-                      {gameSide !== side ? " · back" : ""}
-                    </Button>
-                  ))}
-                </div>
-                {pages.map((items, face) =>
-                  items.map(
-                    (item, index) =>
-                      isGame(item) && (
-                        <Button
-                          key={face + "-" + index}
-                          icon={<I.Trash2 />}
-                          disabled={item.lock}
-                          onClick={() => remove(index, face)}
-                        >
-                          {item.lock ? "Locked" : "Delete"} {item.kind} ·{" "}
-                          {face ? "back" : "front"}
-                        </Button>
-                      ),
-                  ),
-                )}
-              </>
+              <div className="grid game-picker">
+                {games.map((kind) => (
+                  <Button
+                    variant="ghost"
+                    key={kind}
+                    onClick={() => addGame(kind)}
+                    disabled={pages[gameSide].some(isGame)}
+                  >
+                    <GameSample kind={kind} material={m} color={palette[m]} />
+                    {kind}
+                    {gameSide !== side ? " · back" : ""}
+                  </Button>
+                ))}
+              </div>
             )}
             {panel === "Decorate" && (
               <DecorGrid m={m} palette={palette} ready={ready}>
@@ -1379,102 +1606,22 @@ function App() {
       {mailing && (
         <>
           <div className="exitMail">
-            <IconButton label="Edit card" title="Edit card" onClick={exit}>
-              <I.X />
-            </IconButton>
+            <Button variant="ghost" onClick={exit}>Back</Button>
           </div>
-          {!stage && (
-            <button
-              className="drop-hint"
-              onClick={sealCard}
-              aria-label="Insert card"
-            >
-              <I.ArrowDown size={15} />
-              Drag the card into the envelope
-            </button>
-          )}
-          {stage === 6 && (
-            <form
-              className="delivery sign-seal"
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (!initials) return;
-                change({ initials });
-                E(7);
-              }}
-            >
-              <label htmlFor="initials">Your initials for the wax seal</label>
-              <div className="row">
-                <Input
-                  id="initials"
-                  aria-label="Your initials"
-                  autoComplete="off"
-                  value={initials}
-                  placeholder="AB"
-                  onChange={(e) => setInitials(sealLetters(e.target.value))}
-                />
-                <Button type="submit" variant="primary" disabled={!initials}>
-                  Stamp seal
-                </Button>
-              </div>
-            </form>
-          )}
-          {stage === 5 && (
-            <div className="delivery">
-              <div className="row">
-                {navigator.share && (
-                  <Button
-                    variant="primary"
-                    icon={<I.Share />}
-                    onClick={sendCard}
-                  >
-                    Share
-                  </Button>
-                )}
-                <Button
-                  variant={navigator.share ? "secondary" : "primary"}
-                  icon={<I.Mail />}
-                  onClick={() => {
-                    location.href =
-                      "mailto:?subject=" +
-                      encodeURIComponent(subject) +
-                      "&body=" +
-                      encodeURIComponent(
-                        (doc.to ? "Dear " + doc.to + ",\n\n" : "") +
-                          "Open your card:\n" +
-                          link,
-                      );
-                    M("If no email app opened, copy the link instead.");
-                  }}
-                >
-                  Email
-                </Button>
-                <Button icon={<I.Link />} onClick={share}>
-                  Copy card link
-                </Button>
-              </div>
-              {msg ? (
-                linkField
-              ) : (
-                <small>
-                  Anyone with the link can open the card and read the envelope.
-                </small>
-              )}
-              {pages.some((page) =>
-                page.some((o) => o.font?.startsWith("local:")),
-              ) && (
-                <small>
-                  Device fonts aren’t included in the link. Recipients without
-                  them will see Inter.
-                </small>
-              )}
-            </div>
-          )}
         </>
       )}
-      {stage > 0 && !packing && (
+      {recipient && !stage && destination && (
+        <div className="gift-open">
+          <Button icon={<I.Gift />} trailing={<I.ArrowUpRight />}
+            onClick={() => window.open(destination.href, "_blank", "noopener,noreferrer")}>
+            Open gift card
+          </Button>
+          <small>{destination.hostname}</small>
+        </div>
+      )}
+      {stage === 1 && (
         <>
-          <div className={stage === 3 ? "envelope opened" : "envelope"}>
+          <div className="envelope ql-grain">
             <button
               style={{
                 "--address-ink":
@@ -1488,36 +1635,13 @@ function App() {
                 backgroundImage: envelopePaper,
                 "--stock": envelopePaper,
               }}
-              onClick={() => {
-                fx(stage === 1 ? "stamp" : "paper");
-                if (stage < 3) E(stage + 1);
-                else {
-                  E(0);
-                  cv.current.animate(
-                    [
-                      { transform: "translateY(45%)", opacity: 0 },
-                      { transform: "none", opacity: 1 },
-                    ],
-                    650,
-                  );
-                }
-              }}
+              disabled={!ready}
+              aria-label="Open card"
+              onClick={openLetter}
             >
-              {stage === 3 && (
-                <canvas
-                  aria-hidden="true"
-                  className={m === 4 ? "enclosed vellum" : "enclosed"}
-                  width={W}
-                  height={H}
-                  ref={(el) => {
-                    if (el) render(el, doc, 0, lightX, 1, lightY);
-                  }}
-                />
-              )}
               <div className="pocket-front" />
-              <div className={"pocket-flap f" + stage} />
-              {postage}
-              {stage === 1 && wax}
+              <div className="pocket-flap" />
+              {wax}
               <div className="address">
                 {doc.to}
                 <br />
@@ -1525,7 +1649,7 @@ function App() {
               </div>
               <small>{doc.from && "From " + doc.from}</small>
             </button>
-            {["", "Break the seal", "Open envelope", "Pull out card"][stage]}
+            Break the seal
           </div>
         </>
       )}

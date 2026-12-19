@@ -1,8 +1,6 @@
-/* Cards are 12px. Anything nested inside drops to 8px (inset of 12px or
-   more) or 4px (inset under 12px). */
 .b-card {
   border: 1px solid var(--border-default);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-surface);
   background: var(--bg-surface);
   color: var(--text-primary);
 }

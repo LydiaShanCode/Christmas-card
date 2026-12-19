@@ -1,5 +1,5 @@
-import { FontPicker } from "./FontPicker";
-import { fontFamily } from "./render";
+import { FontPicker, VariantPicker } from "./FontPicker";
+import { fontFamily, W, H } from "./render";
 import React, { useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { RichText, IconButton, Input } from "./base";
@@ -49,8 +49,8 @@ export function Lettering({
             <div
               className="letter-anchor"
               style={{
-                left: o.x / 15 + "%",
-                top: o.y / 9.6 + "%",
+                left: (100 * o.x) / W + "%",
+                top: (100 * o.y) / H + "%",
                 transform: "rotate(" + o.rot + "deg) scale(" + o.s + ")",
               }}
             >
@@ -59,10 +59,12 @@ export function Lettering({
                 ref={field}
                 style={{
                   transform: "translate(-" + shift + "%,-50%)",
-                  fontFamily: fontFamily(o.font),
-                  fontSize: o.size / 15 + "cqw",
+                  fontFamily: fontFamily(o.font, o.variant),
+                  fontWeight: o.variant?.weight || 400,
+                  fontStyle: o.variant?.italic ? "italic" : "normal",
+                  fontSize: (100 * o.size) / W + "cqw",
                   lineHeight: o.line,
-                  letterSpacing: o.spacing / 15 + "cqw",
+                  letterSpacing: (100 * o.spacing) / W + "cqw",
                   wordSpacing:
                     o.font === "Correspondence" ? "0.17em" : "normal",
                   textAlign: o.align,
@@ -89,7 +91,20 @@ export function Lettering({
               >
                 <Move />
               </IconButton>
-              <FontPicker value={o.font} onChange={(font) => edit({ font })} />
+              <FontPicker
+                value={o.font}
+                onChange={(font) =>
+                  edit({
+                    font,
+                    variant: font === o.font ? o.variant : undefined,
+                  })
+                }
+              />
+              <VariantPicker
+                font={o.font}
+                value={o.variant}
+                onChange={(variant) => edit({ variant })}
+              />
               <Input
                 aria-label="Size"
                 type="number"
@@ -194,13 +209,20 @@ export function useInlineBar(field, bar) {
           (r.left + r.right - b.offsetWidth) / 2,
         ),
       );
-      const card = field.current.closest(".card").getBoundingClientRect();
-      const above = card.top - b.offsetHeight - 18;
-      const top =
-        innerWidth <= 600 && above > y + 86
-          ? above
-          : r.top - b.offsetHeight - 18;
-      const dest = top > y + 54 ? top : r.bottom + 52;
+      const card = field.current.closest(".card");
+      // The selection includes curved glyphs that can extend beyond the editable line.
+      const box =
+        card.querySelector(".selection")?.getBoundingClientRect() ?? r;
+      const above = Math.min(r.top, box.top) - b.offsetHeight - 18;
+      const below = Math.max(r.bottom, box.bottom) + 52;
+      const dock = card.getBoundingClientRect().top - b.offsetHeight - 18;
+      const dest =
+        innerWidth <= 600 && dock > y + 86 && dock <= above
+          ? dock
+          : above >= y + 54 ||
+              (below + b.offsetHeight > y + h - 8 && above >= y + 6)
+            ? above
+            : below;
       b.style.left = x + "px";
       b.style.top =
         Math.max(y + 6, Math.min(y + h - b.offsetHeight - 8, dest)) + "px";

@@ -7,54 +7,68 @@
 .flight-result {
   position: absolute;
   inset: 0;
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 2cqw;
-  color: #584f44;
-  font:
-    500 max(12px, 3cqw) Georgia,
-    serif;
-  text-shadow: 0 1px 1px white;
+  cursor: default;
+  text-align: center;
+  color: #514a42;
+  text-shadow: 0 1px 1px #fffd;
 }
-.flight .flight-result .b-button {
+/* The canvas renders both the game name and the score. */
+.flight-result [role="status"] {
+  position: absolute;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.flight .flight-result .b-button[data-variant] {
+  position: absolute;
+  top: 83%;
+  left: 50%;
+  translate: -50% -50%;
+  min-height: min(36px, 14cqw);
   height: auto;
-  padding: 1.7cqw 4cqw;
+  padding: 1.5cqw 4.5cqw;
   font:
     600 max(14px, 3.6cqw) Georgia,
     serif;
-  color: inherit;
-  text-shadow: inherit;
+  --edge-shadow: #392f2828;
+  color: #463d35a8;
+  text-shadow: 0 -0.8px 0.65px #332a223c, 0 1px 0.5px #fffffff2;
   border-radius: 99px;
-  background: #fff1;
+  background: #ffffff0a;
   border: none;
   box-shadow:
-    inset 1px 1px 1px #fffe,
-    inset -1px -1px 2px #45392866,
-    1px 2px 3px #352e2238,
-    -1px -1px 3px #fffb;
+    inset 0.7px 1px 1px #fffffff2,
+    inset -0.6px -1px 1.5px var(--edge-shadow),
+    0.5px 1px 2px var(--edge-shadow),
+    -0.5px -1px 2px #ffffffad;
 }
-.flight .flight-result .b-button:active {
-  box-shadow:
-    inset 1px 2px 3px #352e2244,
-    0 1px 1px white;
+.flight[data-stock="7"] .flight-result .b-button[data-variant] {
+  --edge-shadow: #463d321a;
+}
+.flight[data-stock="5"] .flight-result .b-button[data-variant] {
+  --edge-shadow: #60495825;
+  color: #62594ac9;
+  background: transparent;
+  box-shadow: inset 0.7px 1px 1.4px var(--edge-shadow), 0.5px 1px 1px #fffefa;
+}
+.flight .flight-result .b-button[data-variant]:active {
+  box-shadow: inset 0 0.5px 1px #fffc, 0 0.5px 1px var(--edge-shadow);
 }
 .printed .flight-result {
-  color: #000;
+  color: #585858;
+}
+.flight.printed .flight-result .b-button[data-variant] {
+  color: inherit;
   text-shadow: none;
-}
-/* Retain the stock under replay controls, too. */
-.flight[data-stock="7"] .flight-result .b-button {
-  background: transparent;
-  box-shadow: inset 1px 1px 2px #fffd, inset -1px -1px 2px #463d3226,
-    1px 1px 2px #463d322b, -1px -1px 2px #fffb;
-}
-.flight[data-stock="5"] .flight-result .b-button {
-  box-shadow: inset 1px 1px 2px #fff, inset -1px -1px 2px #66546c55,
-    1px 2px 3px #64515b44, -1px -1px 3px #fff9ed;
-}
-.flight.printed .flight-result .b-button {
   background: transparent;
   border: 1px solid currentColor;
   box-shadow: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .flight:has(.flight-result) canvas {
+    animation: score-reveal .36s ease-out;
+  }
+  @keyframes score-reveal {
+    from { opacity: 0; scale: .94; }
+    70% { scale: 1.015; }
+  }
 }

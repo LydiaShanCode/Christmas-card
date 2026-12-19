@@ -6,7 +6,7 @@
   height: var(--control-md);
   padding: 0 10px;
   border: 1px solid var(--border-default);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-control);
   background: var(--bg-raised);
   color: var(--text-primary);
   transition:

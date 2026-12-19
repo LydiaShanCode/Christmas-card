@@ -23,7 +23,7 @@ const patch = definePatch({
     enabled: soft.sounds["toggle-on"],
     copy: soft.sounds.copy,
     pen: mechanical.sounds.slide,
-    flip: soft.sounds["page-exit"],
+    flip: mechanical.sounds.swoosh,
     material: soft.sounds.pop,
     paper: mechanical.sounds.swoosh,
     stamp: mechanical.sounds.click,

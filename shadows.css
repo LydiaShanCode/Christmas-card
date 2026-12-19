@@ -1,0 +1,34 @@
+/* Imprint's lighter lighting sits above the shared Quiet Luxury theme.
+   Translucent UI shadows let the textured stock underneath stay visible. */
+html[data-brand="quiet-luxury"],
+html[data-brand="quiet-luxury"] [data-theme] {
+  --ql-cut: #302d262b;
+  --ql-inset: inset 0 1px 3px #43351f10, 0 1px 1px #fff9;
+  --shadow-low: inset 1px 1px 1px #fff9, inset -1px -1px 1px #483b250c,
+    0 1px 1px #47361b18, 1px 3px 5px #47361b0e;
+  --shadow-medium: var(--shadow-low), 2px 8px 18px -5px #352b1911;
+  --shadow-high: var(--shadow-medium), 2px 18px 38px -14px #382f1e13;
+}
+html[data-brand="quiet-luxury"] .b-button:is([data-variant="primary"], [data-variant="danger"]):not(:focus-visible, :active) {
+  box-shadow: inset 1px 1px 1px #fff2, inset -1px -1px 1px #25180b17,
+    0 1px 1px #25180b1e, 1px 3px 5px #47361b12;
+}
+
+/* Mask only the shadow, never the card face, contents or click target. */
+@supports (mask-clip: no-clip) {
+  html .card:not(.Layered), html .stationery, html .b-card.dock-shell {
+    box-shadow: none;
+  }
+  .card.Layered::before { transform: translate(9px, 11px); z-index: -1; }
+  .card:not(.pearl)::before, .stationery::before, .b-card.dock-shell::before {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: var(--cast, var(--shadow-medium));
+    mask-image: url("./shadow-grain.svg");
+    mask-size: 128px 128px;
+    mask-clip: no-clip;
+  }
+}

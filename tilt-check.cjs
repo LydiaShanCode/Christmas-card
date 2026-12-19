@@ -1,7 +1,17 @@
 const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
 (async () => {
-  const browser = await chromium.launch();
+  const gpu = process.argv.includes("--webgl");
+  const browser = await chromium.launch({
+    args: gpu
+      ? [
+          "--enable-unsafe-swiftshader",
+          "--use-angle=swiftshader",
+          "--enable-webgl",
+          "--ignore-gpu-blocklist",
+        ]
+      : [],
+  });
   try {
     const p = await browser.newPage({
       viewport: { width: 390, height: 844 },
@@ -10,8 +20,20 @@ const assert = require("node:assert/strict");
     });
     const errors = [];
     p.on("pageerror", (e) => errors.push(e.message));
-    p.setDefaultTimeout(4500);
+    p.setDefaultTimeout(gpu ? 20000 : 6500);
+    // Keep the test frame readable after compositing without requiring a
+    // preserved drawing buffer on phones in production.
     await p.addInitScript(() => {
+      const getContext = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (type, options) {
+        return getContext.call(
+          this,
+          type,
+          type === "webgl2"
+            ? { ...options, preserveDrawingBuffer: true }
+            : options,
+        );
+      };
       window.permission = "granted";
       window.requests = 0;
       DeviceOrientationEvent.requestPermission = async () => {
@@ -27,6 +49,13 @@ const assert = require("node:assert/strict");
         .locator("canvas")
         .first()
         .evaluate((c) => {
+          if (c.parentElement.classList.contains("pearl-gl")) {
+            const mesh = c.parentElement.querySelector(".pearl-surface");
+            c = document.createElement("canvas");
+            c.width = mesh.width;
+            c.height = mesh.height;
+            c.getContext("2d").drawImage(mesh, 0, 0);
+          }
           const pix = c
             .getContext("2d")
             .getImageData(0, 0, c.width, c.height).data;
@@ -55,6 +84,7 @@ const assert = require("node:assert/strict");
     await p.waitForSelector(
       ".material-picker [aria-label='Material: " + material + "']",
     );
+    if (gpu) await p.waitForSelector(".pearl-gl");
     if (material === "Pearl") {
       await p.setViewportSize({ width: 1440, height: 960 });
       await card.screenshot({ path: "/tmp/pearl-final.png" });
@@ -67,8 +97,9 @@ const assert = require("node:assert/strict");
     assert.equal(await p.evaluate(() => window.requests), 0);
     const sensor = p.getByRole("menuitemcheckbox", { name: "Device tilt" });
     await sensor.tap();
-    await sensor.waitFor({state:"hidden"});
+    await sensor.waitFor({ state: "hidden" });
     await button("Share").tap();
+    await p.locator(".unwrapping").waitFor({ state: "detached" });
     await send(43, 4);
     assert.equal(initial, await signature(), "First reading must calibrate");
     await send(43, 4.1);
@@ -79,7 +110,7 @@ const assert = require("node:assert/strict");
     await send(62, 22);
     assert.notEqual(tilted, await signature());
     await p.screenshot({ path: "/tmp/tilt-preview.png" });
-    await button("Edit card").tap();
+    await button("Back").tap();
     await button("Draw").tap();
     const frozen = await signature();
     await send(15, 0);

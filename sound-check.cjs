@@ -56,11 +56,9 @@ const assert = require("node:assert/strict");
     await click("Select");
     await check(() => card.click({ position: { x: 120, y: 60 } }));
     await click("Share");
-    await click("Insert card");
-    await p.getByLabel("Your initials").fill("LS");
     await check(async () => {
-      await click("Stamp seal");
-      await p.waitForTimeout(760);
+    await p.locator(".delivery").waitFor();
+      await p.waitForTimeout(2050);
     });
     assert.deepEqual(errors, []);
     console.log("Audio checks passed");

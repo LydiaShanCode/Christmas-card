@@ -4,7 +4,7 @@
   flex-direction: column;
   gap: 1px;
   padding: 4px;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-surface);
   background: var(--bg-raised);
   box-shadow: var(--shadow-medium);
   color: var(--text-primary);
@@ -18,7 +18,7 @@
   height: 32px;
   padding: 0 8px;
   border: 0;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--text-primary);
   font: var(--text-small);
@@ -32,13 +32,13 @@
   opacity: 0.45;
 }
 
-.b-menu__item[data-active],
+.b-menu__item[data-active] > .b-selection,
 .b-menu__item:focus-visible {
   background: var(--bg-selected);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .b-menu__item:hover:not(:disabled) {
+  .b-menu__item:hover:not(:disabled, [data-active]) {
     background: var(--bg-selected);
   }
 }

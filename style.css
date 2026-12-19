@@ -1,3 +1,15 @@
+@font-face {
+  font-family: "Exposure VAR";
+  src: url("./fonts/ExposureTrialVAR.ttf") format("truetype");
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Exposure VAR";
+  src: url("./fonts/ExposureTrialVAR-Italic.ttf") format("truetype");
+  font-style: italic;
+  font-display: swap;
+}
 :root {
   --bar: 80px;
   --foot: 108px;
@@ -28,40 +40,16 @@ main {
     background-color var(--duration-base),
     color var(--duration-base);
 }
-main.ql-grain,
-[data-brand="quiet-luxury"] main.ql-grain,
+main,
 .envelope {
   isolation: isolate;
-  background: light-dark(#faf9f6, #141414);
-}
-
-/* Separate broad, softly lit folds from the tightly woven surface. */
-:is(main.ql-grain, .envelope)::before,
-:is(main.ql-grain, .envelope)::after {
-  content: "";
-  position: absolute;
-  inset: -18px;
-  pointer-events: none;
-  z-index: -1;
-}
-:is(main.ql-grain, .envelope)::before {
-  background: url("./linen.jpg") center / cover;
-  filter: grayscale(0.95) blur(clamp(3px, 0.32vw, 7px));
-  opacity: 0.54;
-}
-[data-theme="dark"] :is(main.ql-grain, .envelope)::before {
-  opacity: 0.12;
-}
-:is(main.ql-grain, .envelope)::after {
-  background: var(--satin) 0 0 / 210px 210px;
-  mix-blend-mode: hard-light;
-  opacity: 0.56;
+  background-color: var(--bg-canvas);
 }
 .serving-paper {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 94%;
+  width: 139%;
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
   pointer-events: none;
@@ -108,11 +96,6 @@ header .b-button:not(.b-button--icon) {
   margin-left: 6px;
   letter-spacing: -0.015em;
 }
-header [aria-label="Share"] svg {
-  width: 16px;
-  height: 16px;
-  stroke-width: 2;
-}
 .b-button:disabled {
   opacity: 0.33;
 }
@@ -131,13 +114,13 @@ section {
 }
 .holder {
   position: relative;
-  max-width: min(88vw, calc((100dvh - var(--bar) - var(--foot)) * 1.02));
+  max-width: min(69vw, calc((100dvh - var(--bar) - var(--foot)) * 1.02));
   width: min(
     59vw,
-    calc((100dvh - var(--bar) - var(--foot) - 90px) * 1.5625),
+    calc((100dvh - var(--bar) - var(--foot) - 90px) * 0.8),
     1080px
   );
-  aspect-ratio: 1500/960;
+  aspect-ratio: 4 / 5;
   perspective: 2000px;
 }
 .card {
@@ -146,14 +129,11 @@ section {
   position: relative;
   transform-style: preserve-3d;
   background: var(--paper);
-  box-shadow:
-    inset 1px 1px #fff5,
-    0 1px 0 #dad7ce,
-    0.5px 2px 0 #b9b7af,
-    0.5px 3px 1px #3c342434,
-    1px 5px 6px -2px #3f362d42,
-    6px 17px 21px -10px #3e372e38,
-    14px 32px 47px -19px #3f382a30;
+  /* Match Vellum on every stock. Blur radii are in CSS pixels. */
+  --cast: 0.3px 0.8px 0.55px #37291a1c, 0.6px 1.6px 2px #37291a10;
+  --contour-shadow: drop-shadow(.3px .8px .275px #37291a1c)
+    drop-shadow(.6px 1.6px 1px #37291a10);
+  box-shadow: var(--cast);
 }
 .card canvas {
   display: block;
@@ -181,8 +161,7 @@ section {
 .Layered {
   box-shadow:
     4px 5px #ddd4bd,
-    9px 11px #fff9ea,
-    8px 19px 26px #41291842;
+    9px 11px #fff9ea;
 }
 .Die-cut,
 .Die-cut canvas {
@@ -231,7 +210,7 @@ nav.editor-tools .b-button .tool-object {
   overflow: visible;
   pointer-events: none;
   transform-origin: 50% 90%;
-  filter: drop-shadow(0 1px 1px #321e1038);
+  filter: drop-shadow(0 1px 1px #321e1018);
   transition: transform 240ms cubic-bezier(.2,.8,.25,1.12), filter 180ms ease;
 }
 .tool-photo {
@@ -263,7 +242,7 @@ nav.editor-tools .b-button .tool-object {
   height: 6%;
   border-radius: 10% 10% 45% 45%;
   background: linear-gradient(90deg, #32271d, #ae9063 25%, #fff7d3 42%, #ac905d 65%, #443323);
-  box-shadow: 0 1px 1px #20191099;
+  box-shadow: 0 1px 1px #20191020;
 }
 [aria-label="Erase"] .tool-photo img {
   transform: rotate(90deg) scale(1.08);
@@ -284,7 +263,7 @@ nav.editor-tools > .b-button.active {
 }
 nav.editor-tools > .b-button.active .tool-object {
   transform: translateY(-6%) scale(1.62);
-  filter: drop-shadow(0 3px 2px #321e1038);
+  filter: drop-shadow(0 3px 2px #321e1018);
 }
 @media (hover:hover) {
   nav.editor-tools > .b-button:not(.active):hover .tool-object {
@@ -307,8 +286,8 @@ nav.editor-tools > .b-button.active .tool-object {
   position: absolute;
   inset: 0;
   box-shadow:
-    inset 0 0 0 1px #1111,
-    0 1px 2px #17130a17;
+    inset 0 0 0 1px #11111107,
+    0 1px 2px #17130a0a;
   border-radius: 50%;
 }
 header [aria-label="Sound"] svg {
@@ -354,11 +333,11 @@ input[type="color"] {
   perspective: 1300px;
 }
 .envelope button {
-  aspect-ratio: 1.6;
+  aspect-ratio: 134 / 107.5;
   position: relative;
   box-shadow:
-    0 1px 2px #40280418,
-    1px 5px 12px #40280410;
+    0 1px 2px #4028040a,
+    1px 5px 12px #40280407;
   font: min(6vw, 48px) "Mrs Saint Delafield";
   padding: 0;
   background-size: cover;
@@ -367,23 +346,9 @@ input[type="color"] {
 .envelope small {
   font: 14px Georgia;
 }
-.f3 {
-  transform: rotateX(175deg);
-  filter: brightness(0.88);
-}
-.envelope svg {
-  position: absolute;
-  right: 4%;
-  top: 6%;
-  width: 10%;
-  height: 20%;
-  background: #fff8ea;
-  fill: #713524;
-  border: 3px dashed #ccbda5;
-}
 @media (min-width: 761px) and (max-width: 1200px) {
   .holder {
-    width: min(68vw, calc((100dvh - var(--bar) - var(--foot) - 75px) * 1.5625));
+    width: min(68vw, calc((100dvh - var(--bar) - var(--foot) - 75px) * 0.8));
   }
 }
 @media (min-width: 761px) and (max-width: 960px) {
@@ -403,7 +368,7 @@ input[type="color"] {
     --foot: 108px;
   }
   .holder {
-    width: min(66vw, calc((100dvh - var(--bar) - var(--foot) - 44px) * 1.5625));
+    width: min(66vw, calc((100dvh - var(--bar) - var(--foot) - 44px) * 0.8));
   }
 }
 @media (max-width: 760px) {
@@ -427,11 +392,8 @@ input[type="color"] {
   header .b-button__trailing {
     display: none;
   }
-  header .b-button[aria-label="Share"] .b-button__label {
-    display: block;
-  }
   .holder {
-    width: min(91vw, calc((100dvh - var(--bar) - var(--foot) - 26px) * 1.5625));
+    width: min(91vw, calc((100dvh - var(--bar) - var(--foot) - 26px) * 0.8));
   }
 }
 @media (max-height: 520px) {
@@ -457,18 +419,6 @@ input[type="color"] {
   bottom: 5%;
   left: 4%;
   font: 500 11px var(--font-sans);
-}
-.envelope .stamp {
-  width: 12%;
-  height: 22%;
-  position: absolute;
-  top: 6%;
-  right: 4%;
-  background: #faf7ef;
-  border: 2px dashed #d4cdbd;
-  box-shadow: 0 1px 3px #1111;
-  object-fit: contain;
-  mix-blend-mode: multiply;
 }
 .grid .b-button {
   height: 72px;
@@ -509,34 +459,62 @@ input[type="color"] {
 .exitMail button {
   gap: 6px;
 }
-.envelope .stamp {
-  mix-blend-mode: normal;
-  border: 3px solid #fff;
-  box-shadow:
-    0 0 0 1px #d5c8b7,
-    0 2px 4px #0001;
-  transform: rotate(4deg);
-  height: 18%;
-  filter: sepia(0.21);
-}
 .envelope .address {
   top: 76%;
   font-size: min(4vw, 31px);
   max-height: 21%;
 }
-.card.metal:not(.Layered) {
-  box-shadow:
-    0 1px 0 #8b8984,
-    0 2px 0 #4f504e,
-    0 3px 2px #12120d59,
-    2px 7px 10px -2px #24241e50,
-    9px 23px 35px -14px #29282348;
+.card.metal {
+  border-radius: 5% / 4%;
+}
+.card.pearl {
+  background: transparent;
+  border-radius: 15% / 12%;
+  box-shadow: none;
+}
+.card.pearl > canvas, .shell-edge {
+  clip-path: var(--pearl-outline);
+}
+.shell-shadow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transform: translate3d(var(--edge-x), var(--edge-y), -2px);
+  filter: var(--contour-shadow);
+  mask: url("./shadow-grain.svg") 0 0 / 128px 128px repeat;
+  mask-clip: no-clip;
+}
+.shell-shadow::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #37291a;
+  clip-path: var(--turn-outline, var(--pearl-outline));
+}
+.pearl-turn .shell-shadow {
+  transform: translateZ(-2px);
+}
+.shell-edge {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transform: translate3d(var(--edge-x), var(--edge-y), -1px);
+  background:
+    var(--ql-stock) 0 0 / 304px,
+    linear-gradient(105deg, #c7c0b4, #f2e8ce 28%, #c6bda8 76%, #ede6d1);
+}
+.card.pearl::after {
+  content: none;
+}
+.card.metal > canvas {
+  border-radius: inherit;
 }
 .card.metal::after {
+  border-radius: inherit;
   background: none;
   box-shadow:
     inset 0 1px 1px #fff7,
-    inset -1px -1px 1px #1112;
+    inset -1px -1px 1px #1111110f;
 }
 .preview .card canvas:active {
   cursor: grabbing !important;
@@ -578,7 +556,7 @@ nav.editor-tools {
   width: max-content;
   align-items: center;
   padding: 5px 10px;
-  border-radius: 16px;
+  border-radius: var(--radius-surface);
 }
 nav > .b-button {
   width: var(--slot);
@@ -622,7 +600,7 @@ nav > .b-button {
   height: 100%;
   border-radius: 1.5px;
   background: white;
-  box-shadow: 0 0 0 .5px #594d3926, -1px 1px 3px #38281838;
+  box-shadow: 0 0 0 .5px #594d3910, -1px 1px 3px #38281818;
 }
 @media (prefers-reduced-motion: reduce) {
   nav.editor-tools .b-button .tool-object, .stock-fan span {
@@ -631,7 +609,7 @@ nav > .b-button {
 }
 @media (max-width: 760px) {
   nav.editor-tools {
-    --slot: min(calc((100vw - 32px) / 7.22), 46px);
+    --slot: min(calc((100vw - 90px) / 8.22), 46px);
     bottom: calc(14px + env(safe-area-inset-bottom));
     padding: 4px 6px;
     border-radius: 12px;
@@ -646,26 +624,23 @@ nav > .b-button {
 }
 @media (max-height: 520px) {
   nav.editor-tools {
-    --slot: min(38px, calc((100vw - 32px) / 7.22));
+    --slot: min(38px, calc((100vw - 90px) / 8.22));
     bottom: 8px;
   }
 }
 
 .card.vellum {
   background: transparent;
-  box-shadow:
-    0 1px 1px #37291a33,
-    1px 4px 6px #37291a1c,
-    4px 12px 20px -6px #37291a29;
 }
-.vellum canvas,
-.enclosed.vellum {
-  -webkit-backdrop-filter: blur(1.5px) saturate(0.34);
-  backdrop-filter: blur(1.5px) saturate(0.34);
+.card.vellum > canvas {
+  -webkit-backdrop-filter: blur(.7px) saturate(.30);
+  backdrop-filter: blur(.7px) saturate(.30);
+}
+.card.vellum .flight {
+  mix-blend-mode: multiply;
 }
 .card.vellum::after {
-  background: linear-gradient(127deg, #fff2, transparent 48%, #fff1);
-  box-shadow: inset 0 0 0 0.6px #fff8;
+  content: none;
 }
 .holder:has(.card.vellum) {
   --envelope-rest: rotate(-9deg);
@@ -693,15 +668,14 @@ nav.editor-tools {
   box-shadow: none;
   isolation: isolate;
 }
-.dock-shell {
+.b-card.dock-shell {
   position: absolute;
   inset: 0;
   z-index: -1;
   pointer-events: none;
   border-radius: inherit;
   transform-origin: center bottom;
-  background: #fff;
-  box-shadow: var(--shadow-medium);
+
 }
 nav.editor-tools[data-page] {
   padding: 8px 12px;
@@ -883,7 +857,7 @@ nav.editor-tools[data-page] {
 @keyframes dock-out {
   from {opacity:0; translate: -8px 3px;}
 }
-.decor-grid canvas, .game-picker canvas { border-radius: 4px; box-shadow: 0 0 0 1px rgb(0 0 0 / 7%), 0 1px 2px rgb(0 0 0 / 8%); }
+.decor-grid canvas, .game-picker canvas { border-radius: 4px; box-shadow: 0 0 0 1px rgb(0 0 0 / 3%), 0 1px 2px rgb(0 0 0 / 4%); }
 .dock-choices .game-picker .b-button__label {
   white-space: normal;
   line-height: 14px;
@@ -895,3 +869,196 @@ nav.editor-tools[data-page] {
 .dock-choices .game-picker .b-button:disabled { opacity: 1; }
 .dock-choices .game-picker .b-button:disabled .b-button__label { color: var(--text-tertiary); }
 .dock-choices .game-picker .b-button:disabled canvas { opacity: .75; }
+
+.card.pearl-turn > :not(.turning-pearl, .shell-shadow), .card.pearl-turn::before {
+  visibility: hidden;
+}
+.card.pearl-turn > canvas.turning-pearl {
+  position: absolute;
+  inset: 0;
+  clip-path: none;
+  pointer-events: none;
+
+}
+
+.card > canvas.pearl-surface {
+  display: none;
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  clip-path: none;
+}
+.card.pearl-gl > canvas.pearl-surface {
+  display: block;
+  visibility: visible;
+}
+.card.pearl-gl > canvas:first-child, .pearl-gl .flight canvas {
+  opacity: 0;
+}
+.pearl-gl .shell-edge { display: none; }
+.card.pearl-gl .shell-shadow {
+  transform: translateZ(-1px);
+}
+.pearl-gl .shell-shadow::before {
+  background: #b9b1a151;
+}
+
+.card.sheet-turn {
+  background: transparent;
+  box-shadow: none;
+}
+.card.sheet-turn::before {
+  transform: translate(2px, 3px) scaleX(var(--projection, 1));
+}
+.card.sheet-turn::after { content: none; }
+.card.sheet-turn > :not(.pearl-surface) { visibility: hidden; }
+.card.sheet-turn > canvas.pearl-surface {
+  border-radius: 0;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.card.pearl-gl > canvas:first-child { transition: none; }
+
+/* The cut metal silhouette and highlights come from the mesh. */
+.card.metal.pearl-gl {
+  background: transparent;
+  border-radius: .6% / .48%;
+}
+.card.metal.pearl-gl::before { inset: .15%; }
+.card.metal.pearl-gl::after { content: none; }
+
+.card.paper-turn > canvas.pearl-surface {
+  inset: -25%;
+  width: 150%;
+  height: 150%;
+  clip-path: var(--leaf);
+}
+.card.paper-turn.vellum > canvas.pearl-surface {
+  -webkit-backdrop-filter: blur(.7px) saturate(.30);
+  backdrop-filter: blur(.7px) saturate(.30);
+}
+.card.paper-turn::before { content: none; }
+.card.paper-turn > .paper-shade {
+  visibility: visible;
+  filter: blur(calc(.4px + 6px * var(--altitude)));
+  mask: url("./shadow-grain.svg") repeat 0 0 / 128px;
+  mask-clip: no-clip;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.paper-shade::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  box-shadow: none;
+  background: #382719;
+  opacity: calc(.085 - .04 * var(--altitude));
+  clip-path: var(--cast-shape);
+  transform: translate(1px, 1px);
+  pointer-events: none;
+}
+
+.photo-error {
+ position:absolute;
+ bottom:104px;
+ left:50%;
+ transform:translateX(-50%);
+ width:max-content;
+ max-width:90vw;
+ display:flex;
+ align-items:center;
+ padding:6px 10px;
+ background:var(--bg-raised);
+ border-radius:var(--radius-lg);
+ box-shadow:var(--shadow-low);
+ z-index:20;
+}
+
+.card.metal-turn > canvas.pearl-surface {
+  inset: -30%;
+  width: 160%;
+  height: 160%;
+}
+.card.metal-turn::before { content: none; }
+.card.metal-turn > .paper-shade {
+  visibility: visible;
+  inset: -50%;
+}
+.card.metal-turn > .paper-shade::before {
+  opacity: calc(.16 - .045 * var(--altitude));
+}
+
+/* Keep the resting hit area in place as the print slides out. */
+.card.vellum > .instant-print {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  transform: translate(10%, -5%) rotate(5deg);
+  opacity: 1;
+  transition: transform .3s ease;
+}
+.instant-print > span {
+  display: block;
+  position: absolute;
+  inset: 0;
+  padding: 4.5% 4.5% 0;
+  background: #fffdf6;
+  box-shadow: inset 0 0 0 1px #6d543512;
+  transition: transform .36s cubic-bezier(.2,.75,.2,1);
+}
+.instant-print img {
+  display: block;
+  width: 100%;
+  height: 79%;
+  object-fit: cover;
+}
+.instant-print > span::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("./shadow-grain.svg") repeat 0 0 / 128px;
+  opacity: .06;
+  box-shadow: var(--cast);
+}
+.instant-print > span::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  mask: url("./shadow-grain.svg") repeat 0 0 / 128px;
+  mask-clip: no-clip;
+  box-shadow: var(--cast);
+}
+@media (hover:hover) {
+  .instant-print:enabled:hover > span { transform: translate(14%, -3%) rotate(3deg); }
+}
+.instant-print:focus-visible > span { transform: translate(14%, -3%) rotate(3deg); }
+.card.vellum.paper-turn > .instant-print { visibility: visible; }
+.packing .card.vellum > .instant-print, .unwrapping .card.vellum > .instant-print {
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .instant-print > span, .card.vellum > .instant-print { transition: none; }
+}
+
+.dock-share {
+  display: flex;
+  align-items: center;
+  margin-left: 10px;
+  padding-left: 14px;
+  border-left: 1px solid var(--border-default);
+}
+@media (max-width: 760px) {
+  .dock-share { margin-left: 5px; padding-left: 8px; }
+
+}
+
+.dock-share .b-button.b-button--icon {
+  width: 42px;
+  height: 40px;
+  padding: 0;
+  border-radius: 11px;
+}
+.dock-share .b-button svg { width: 19px; height: 19px; }

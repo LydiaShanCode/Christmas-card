@@ -7,12 +7,14 @@
 }
 .stationery {
   position: absolute;
-  inset: -5% -3%;
-  transform: var(--envelope-rest, translateY(4%) rotate(2.5deg));
+  /* A quarter turn gives the 4:5 card a footprint of 125% by 80%. */
+  inset: 7% -17%;
+  transform: var(--envelope-rest, translateY(1%) rotate(2.5deg));
   background: var(--stock) center / cover;
-  box-shadow:
-    0 1px 1px #47311b1c,
-    1px 3px 7px #41332610;
+  --cast:
+    0 1px 1px #47311b0c,
+    1px 3px 7px #41332607;
+  box-shadow: var(--cast);
   pointer-events: none;
   container-type: inline-size;
   color: #382b1f;
@@ -26,7 +28,7 @@
 }
 .pocket-back {
   background:
-    linear-gradient(#26170826, #3c251442),
+    linear-gradient(#26170812, #3c25141d),
     var(--stock) center / cover;
 }
 .pocket-front {
@@ -34,7 +36,7 @@
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M0 0 Q1 2 5 3 Q8 4 11 8 L39 46 H61 L89 8 Q92 4 95 3 Q99 2 100 0 V100 H0Z'/%3E%3C/svg%3E")
     center / 100% 100% no-repeat;
   background:
-    linear-gradient(112deg, #38080426, #4c090318 48%, #38040021),
+    linear-gradient(112deg, #38080412, #4c09030b 48%, #38040010),
     var(--stock) center / cover;
 }
 /* Keep the contact shade and rolled lip on the same curve as the pocket. */
@@ -59,8 +61,8 @@
     var(--stock) center / cover;
 }
 .pocket-flap {
-  --flap-shadow: drop-shadow(0 1px 1.2px #35050338)
-    drop-shadow(0 3px 4px #35050324);
+  --flap-shadow: drop-shadow(0 1px 1.2px #35050318)
+    drop-shadow(0 3px 4px #3505030f);
   position: absolute;
   inset: 0;
   transform-origin: top;
@@ -94,8 +96,10 @@ section.preview {
 section.mailing {
   inset: 30px 0 60px;
 }
+/* Allow the full diagonal to clear the screen during the quarter turn. */
+main { --letter-width: min(60vw, 31dvh, 740px); }
 .mailing .holder {
-  width: min(82vw, 61dvh, 740px);
+  width: var(--letter-width);
   max-width: none;
   --time: 1.36s;
 }
@@ -104,25 +108,22 @@ section.mailing {
 }
 .mailing .card {
   z-index: 1;
-  translate: 0 calc(-53% + var(--travel, 0) * 113%);
-  transition: translate 0.35s ease-out;
-  box-shadow:
-    0 2px 3px #40251b28,
-    0 10px 24px #40251b24;
-}
-.mailing .card.dragging {
-  transition: none;
-  transform: none !important;
+  translate: 0 -44%;
+  rotate: 0deg;
+  transition: translate 0.35s ease-out, rotate 0.35s ease-out;
+  --cast: 0.5px 1px 1px #40251b19, 1px 3px 4px #40251b10;
+  --contour-shadow: drop-shadow(.5px 1px .5px #40251b19) drop-shadow(1px 3px 2px #40251b10);
 }
 .mailing .stationery {
-  transform: translateY(54.55%);
+  transform: translateY(60.465%);
   transition: transform 0.68s ease-in-out;
   color: #fff1df;
 }
 .mailing .pocket {
   z-index: 2;
   background: none;
-  box-shadow: none;
+  --cast: none;
+  box-shadow: var(--cast);
 }
 .mailing .pocket-back {
   border-radius: inherit;
@@ -132,65 +133,98 @@ section.mailing {
 }
 .mailing .lining .pocket-flap {
   transform: rotateX(180deg);
-  animation: open-mail 0.7s ease-in-out;
-}
-@keyframes open-mail {
-  from {
-    transform: rotateX(0);
-  }
 }
 .mailing .pocket .pocket-flap {
+  visibility: hidden;
   transform: rotateX(180deg);
-  animation: open-front 0.7s ease-in-out both;
 }
-@keyframes open-front {
-  from {
-    transform: rotateX(0);
-  }
-  49% {
-    visibility: visible;
-  }
-  50%,
-  100% {
-    visibility: hidden;
-  }
-  to {
-    transform: rotateX(180deg);
-  }
+/* The front and lining share every held pose. Switch flap faces edge-on. */
+.unwrapping .holder { --reveal: 1.92s steps(1, end) both; }
+.unwrapping .stationery { animation: lower-pocket var(--reveal); transition: none; }
+.unwrapping .card {
+  animation: lift-letter var(--reveal);
+  transition: none;
+  pointer-events: none;
+}
+.unwrapping .pocket-flap {
+  animation: turn-flap var(--reveal);
+  transition: none;
+  backface-visibility: hidden;
+}
+.unwrapping .lining .pocket-flap { backface-visibility: visible; }
+@keyframes turn-flap {
+  0% { transform: rotateX(0); visibility: visible; }
+  7% { transform: rotateX(23deg); }
+  12% { transform: rotateX(57deg); }
+  17% { transform: rotateX(88deg); }
+  22% { transform: rotateX(122deg); }
+  27% { transform: rotateX(156deg); }
+  33%, 100% { transform: rotateX(180deg); visibility: visible; }
+}
+@keyframes lower-pocket {
+  0% { transform: translateY(0); }
+  12% { transform: translateY(4%); }
+  22% { transform: translateY(10%); }
+  33% { transform: translateY(18%); }
+  43% { transform: translateY(23%); }
+  49% { transform: translateY(30%); }
+  55% { transform: translateY(39%); }
+  61% { transform: translateY(50%); }
+  67% { transform: translateY(57%); }
+  73%, 100% { transform: translateY(60.465%); }
+}
+@keyframes lift-letter {
+  0% { translate: 0 0; rotate: 90deg; }
+  12% { translate: 0 3.44%; rotate: 90deg; }
+  22% { translate: 0 8.6%; rotate: 90deg; }
+  33% { translate: 0 7%; rotate: 89deg; }
+  43% { translate: -0.6% 2%; rotate: 88deg; }
+  49% { translate: 0 -7%; rotate: 91deg; }
+  55% { translate: 1% -18%; rotate: 90deg; }
+  61% { translate: 0 -29%; rotate: 89deg; }
+  67% { translate: -1% -39%; rotate: 87deg; }
+  73% { translate: -2% -46%; rotate: 76deg; }
+  78% { translate: -1% -49%; rotate: 55deg; }
+  83% { translate: 1% -49%; rotate: 31deg; }
+  88% { translate: 1% -47%; rotate: 12deg; }
+  93% { translate: 0 -45%; rotate: -2deg; }
+  97%, 100% { translate: 0 -44%; rotate: 0deg; }
 }
 .mailing .pocket-front {
-  filter: drop-shadow(0 -1px 2px #40090932);
+  filter: drop-shadow(0 -1px 2px #40090916);
 }
 .mailing .packing {
   pointer-events: none;
 }
 .mailing .packing .card {
   translate: 0 0;
-  box-shadow: none;
+  rotate: 90deg;
+  --cast: none;
+  --contour-shadow: none;
+  box-shadow: var(--cast);
 }
 .mailing .packing .stationery {
   transform: none;
 }
+/* Both faces switch on the same frame, with the card inside the pocket. */
+.mailing .packing {
+  --flap-handoff: .6s;
+}
 .mailing .packing .lining .pocket-flap {
   visibility: hidden;
-  transition: visibility 0s 0.64s;
-  animation: none;
+  transition: visibility 0s var(--flap-handoff);
 }
 .mailing .packing .pocket .pocket-flap {
   visibility: visible;
-  animation: fold-mail 1.24s both;
+  transition: visibility 0s var(--flap-handoff);
+  animation: fold-mail .64s ease var(--flap-handoff) both;
 }
 @keyframes fold-mail {
-  0%,
-  48% {
-    visibility: hidden;
+  from {
     transform: rotateX(180deg);
     filter: brightness(0.93);
   }
-  49% {
-    visibility: visible;
-  }
-  100% {
+  to {
     transform: rotateX(0);
     filter: var(--flap-shadow);
   }
@@ -199,38 +233,13 @@ section.mailing {
   visibility: hidden;
   transition:
     translate 0.68s ease-in-out,
+    rotate 0.32s ease-in-out,
     visibility 0s 1s;
-}
-.drop-hint {
-  position: absolute;
-  left: 50%;
-  bottom: calc(18px + env(safe-area-inset-bottom));
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  white-space: nowrap;
-  font-size: 13px;
-  color: var(--text-secondary);
-  padding: 10px;
-}
-.sign-seal .row .b-input {
-  width: 90px;
-}
-.sign-seal input {
-  text-align: center;
-  letter-spacing: 0.1em;
-}
-.sign-seal label {
-  font: var(--text-small);
-}
-.seal {
-  container-type: inline-size;
 }
 .wax-face {
   position: relative;
 }
-.monogram {
+.wax-die {
   position: absolute;
   inset: 14%;
   border-radius: 50%;
@@ -243,18 +252,23 @@ section.mailing {
     color-mix(in srgb, var(--seal-color), black 42%)
   );
   box-shadow:
-    inset 1px 2px 4px #2b0000b0,
+    inset 1px 2px 4px #2b00004c,
     0 1px 1px #ffb7a999;
-  color: color-mix(in srgb, var(--seal-color), white 11%);
-  text-shadow:
-    0 -1px 1px #ffd1c597,
-    0 2px 2px #3e0202,
-    1px 3px 4px #31000099;
-  font:
-    italic 25cqw Georgia,
-    serif;
-  letter-spacing: -0.08em;
-  padding-right: 0.08em;
+}
+.wax-die > span {
+  position: absolute;
+  inset: 4%;
+  filter: drop-shadow(0.4px 1px 0.6px #340000b0);
+}
+.wax-die {
+  filter: drop-shadow(0 1px 1px #37020030);
+}
+.wax-die > span::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  mask: var(--impression) center / contain no-repeat;
+  background: linear-gradient(145deg, #ffbead, #da5249 48%, #a72927);
 }
 .stationery .seal {
   animation: pool-wax var(--time) both;
@@ -266,8 +280,8 @@ section.mailing {
   aspect-ratio: 1;
   left: 40%;
   top: 44%;
-  filter: drop-shadow(0 1px 1px #32160931)
-    drop-shadow(0.5px 2px 2.5px #32160927);
+  filter: drop-shadow(0 1px 1px #32160915)
+    drop-shadow(0.5px 2px 2.5px #32160911);
 }
 .wax-face {
   display: block;
@@ -294,7 +308,7 @@ section.mailing {
     #efca7c 70%,
     #694015
   );
-  box-shadow: 0 3px 5px #43270866;
+  box-shadow: 0 3px 5px #43270819;
   animation: press-wax var(--time) both;
 }
 .seal-press::after {
@@ -308,7 +322,7 @@ section.mailing {
     #422215 45%,
     #23120d 76%
   );
-  box-shadow: 1px 4px 5px #0007;
+  box-shadow: 1px 4px 5px #34271c1c;
 }
 @keyframes pool-wax {
   0% {
@@ -345,7 +359,6 @@ section.mailing {
     transform: translate(6%, -65%) scale(1.6);
   }
 }
-.stationery .postage,
 .stationery .mail-name,
 .stationery small {
   position: absolute;
@@ -360,23 +373,6 @@ section.mailing {
     opacity: 1;
   }
 }
-.postage {
-  right: 5%;
-  top: 6%;
-  width: 12%;
-  height: 18%;
-  background: #fffaf0;
-  padding: 0.4cqw;
-  transform: rotate(4deg);
-  box-shadow: 0 1px 3px #40230738;
-}
-.postage :is(img, svg) {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  fill: #713524;
-  filter: sepia(0.3);
-}
 .mail-name {
   inset: 76% 8% auto;
   text-align: center;
@@ -390,26 +386,10 @@ section.mailing {
   bottom: 4%;
   font-size: clamp(9px, 1.7cqw, 13px);
 }
-.delivery {
-  position: absolute;
-  left: 50%;
-  bottom: 5%;
-  transform: translateX(-50%);
-  width: min(96%, 460px);
-  display: grid;
-  justify-items: center;
-  gap: 10px;
-}
-.delivery .b-input {
-  width: 90%;
-}
-.delivery .row {
-  justify-content: center;
-  flex-wrap: wrap;
-}
 @media (prefers-reduced-motion: reduce) {
   .mailing .holder {
     --time: 0s;
+    --flap-handoff: 0s;
   }
   .mailing .holder * {
     animation-duration: 0s !important;
@@ -417,46 +397,9 @@ section.mailing {
   }
 }
 .envelope button {
-  width: min(80vw, 680px, calc((100dvh - 100px) * 0.94));
+  width: calc(1.34 * var(--letter-width));
 }
-.envelope.opened {
-  padding-top: min(31vw, 264px, calc((100dvh - 100px) * 0.36));
-}
-.envelope {
-  transition: padding-top 0.55s ease;
-}
-.envelope .enclosed {
-  position: absolute;
-  left: 6%;
-  width: 88%;
-  top: -18%;
-  box-shadow: 0 2px 5px #35080730;
-  animation: peek 0.4s 0.32s both;
-}
-.envelope.opened .pocket-flap {
-  z-index: -1;
-}
-.envelope.opened .pocket-front {
-  filter: drop-shadow(0 -1px 1px #30060120);
-}
-@keyframes peek {
-  from {
-    clip-path: inset(25% 0 0);
-    transform: translateY(25%);
-  }
-  to {
-    clip-path: inset(0);
-    transform: none;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .envelope {
-    transition: none;
-  }
-  .envelope .enclosed {
-    animation: none;
-  }
-}
+
 
 /* Folding turns the grain with each piece of the sheet. */
 .pocket-flap::before {
@@ -471,26 +414,160 @@ section.mailing {
     112% 112%;
 }
 
-/* The die leaves its impression only at contact. */
-.stamped .monogram {
+/* The press covers the die as the impression appears. */
+.stamped .wax-die > span {
   animation: impress var(--time) both;
 }
 @keyframes impress {
-  0%,
-  44% {
-    color: transparent;
-    text-shadow: none;
-  }
+  0%, 44% { opacity: 0; }
+  52%, 100% { opacity: 1; }
 }
 @media (max-height: 540px) {
-  .mailing .holder {
-    width: min(79vw, 52dvh);
+  main { --letter-width: min(60vw, 28dvh); }
+
+
+}
+
+/* A single paper hinge behind the card spans both halves of the fold. */
+.mailing .lining .pocket-flap::before {
+  border-radius: 0;
+}
+.mailing .lining::after {
+  content: "";
+  position: absolute;
+  inset: -0.15% 0 auto;
+  height: 3%;
+  background: linear-gradient(#46090018, transparent), var(--stock) top / 100% 3333%;
+}
+.mailing .packing .lining::after {
+  visibility: hidden;
+  transition: visibility 0s var(--flap-handoff);
+}
+.gift-open {
+  position: absolute;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  left: 50%;
+  translate: -50% 0;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  z-index: 5;
+}
+.gift-open small {
+  overflow-wrap: anywhere;
+  max-width: min(68vw, 340px);
+}
+main:has(.gift-open) section.preview { bottom: 74px; }
+.mailing .share-entry :is(.stationery, .card, .pocket-flap) {
+  transition: none;
+}
+
+.stamp-tool {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  --stamp-alpha: 0;
+  --stamp-height: 1;
+}
+.stamp-tool canvas {
+  position: absolute;
+  width: 63%;
+  height: auto;
+  left: 50%;
+  top: calc(44% + 10cqw);
+  transform: translate(-50%, -50%);
+  opacity: var(--stamp-alpha);
+}
+.stamp-ready .seal-press { display: none; }
+.stamp-shade {
+  position: absolute;
+  width: 26%;
+  aspect-ratio: 1;
+  top: calc(44% + 10cqw);
+  left: 50%;
+  transform: translate(-48%, -47%) translate(calc(42% * var(--stamp-height)),calc(12% * var(--stamp-height))) scale(calc(1 + .32 * var(--stamp-height)));
+  background: radial-gradient(ellipse, #31080429 0 32%, transparent 64%);
+  mask: url("./shadow-grain.svg") repeat 0 0 / 128px;
+  opacity: calc(var(--stamp-alpha) * (1 - .55 * var(--stamp-height)));
+}
+/* The closed envelope ends at 93% of the holder. */
+.delivery {
+  position: absolute;
+  top: calc(93% + var(--gift-gap));
+  pointer-events: auto;
+  left: 50%;
+  translate: -50% 0;
+  width: min(390px, 94vw);
+  display: grid;
+  justify-items: center;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+  z-index: 6;
+}
+.gift-slot {
+  width: min(100%, 300px);
+  height: max(34px, var(--control-md));
+  display: grid;
+  place-items: center;
+}
+.gift-slot .b-button { max-width: 100%; min-width: 0; }
+.gift-slot .b-button__label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.gift-slot .b-input__field { text-align: center; padding-left: 30px; }
+.gift-slot .b-input { padding-right: 3px; }
+.delivery small { color: var(--danger); }
+/* The open card and pocket span 1.89 holder heights (2.3625 widths).
+   Keep the same stage throughout the motion. Controls use the space freed by the card. */
+section.mailing:not(.unwrapping) {
+  --gift-gap: clamp(10px, 1.7dvh, 20px);
+  --top-space: max(56px, calc(env(safe-area-inset-top) + 48px));
+  --bottom-space: calc(76px + env(safe-area-inset-bottom));
+  top: calc(var(--view-top, 0px) + var(--top-space));
+  bottom: auto;
+  height: max(1px, calc(var(--view-height, 100dvh) - var(--top-space) - var(--bottom-space)));
+  container-type: size;
+}
+.mailing:not(.unwrapping) .holder {
+  width: min(63vw, 42cqh, 740px);
+}
+.delivery { gap: 6px; }
+.gift-slot .b-input__field { font-size: 16px; }
+@media (pointer: coarse), (max-width: 760px) {
+  .delivery .b-button, .exitMail .b-button { min-height: 44px; }
+  .gift-slot, .gift-slot .b-input { height: 44px; }
+  .delivery > .b-button { min-width: 132px; }
+  .exitMail { top: max(6px, env(safe-area-inset-top)); }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  section.mailing:not(.unwrapping) {
+    --top-space: 14px;
+    --bottom-space: calc(85px + env(safe-area-inset-bottom));
+    --gift-gap: 6px;
   }
   .delivery {
-    bottom: 8px;
-    gap: 4px;
+    width: min(94vw, 448px);
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
   }
-  .drop-hint {
-    bottom: 4px;
+  .delivery small { grid-column: 1 / -1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .delivery { animation: delivery-in .28s ease-out both; }
+  @keyframes delivery-in {
+    from { opacity: 0; transform: translateY(5px); }
+    to { opacity: 1; transform: none; }
+  }
+}
+
+/* Balance the sealed envelope and its actions as one group. */
+.mailing:not(.unwrapping) .holder.stamped {
+  translate: 0 clamp(-44px, -5dvh, -12px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mailing:not(.unwrapping) .holder.stamped {
+    transition: translate .48s ease-out;
   }
 }

@@ -1,10 +1,12 @@
 import { cloneElement, useEffect, useLayoutEffect, useRef, useState, type HTMLAttributes, type ReactElement, type ReactNode } from 'react'
+import { useSelectionTravel } from './useSelectionTravel'
 import { cx } from '../cx'
 import { Shortcut } from './Kbd'
 import './Menu.css'
 
 export function MenuList({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
-  return <div role="menu" className={cx('b-menu', className)} {...rest} />
+  const selection = useSelectionTravel<HTMLDivElement>()
+  return <div ref={selection} role="menu" className={cx('b-menu', className)} {...rest} />
 }
 
 export interface MenuItemProps extends Omit<HTMLAttributes<HTMLButtonElement>, 'onSelect'> {
@@ -29,6 +31,7 @@ export function MenuItem({ icon, shortcut, checked, active, danger, disabled, on
       onClick={onSelect}
       {...rest}
     >
+      <span aria-hidden="true" className="b-selection" />
       {icon && <span className="b-menu__icon">{icon}</span>}
       <span className="b-menu__text">{children}</span>
       {checked && (

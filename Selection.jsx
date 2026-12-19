@@ -1,3 +1,4 @@
+import {photoBounds} from "./photo";
 import React, { useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
 import { RotateCw, Move, Copy, Trash2, Check } from "lucide-react";
@@ -64,6 +65,7 @@ export function transformLayer(o, d, x, y) {
 }
 export function Selection({
   o,
+  material,
   down,
   move,
   up,
@@ -74,9 +76,9 @@ export function Selection({
   ready,
 }) {
   const box = useMemo(
-    () => bounds(o),
+    () => o.kind==="Photo"?photoBounds(o,material):bounds(o),
     [
-      ready,
+      material, o.photo, ready,
       o.kind,
       o.pts,
       o.width,
@@ -131,8 +133,8 @@ export function Selection({
               (a < 0 ? "left" : "right")
             }
             style={{
-              left: a < 0 ? 0 : "100%",
-              top: b < 0 ? 0 : "100%",
+              left: a < 0 ? "calc(-1 * var(--corner))" : "calc(100% + var(--corner))",
+              top: b < 0 ? "calc(-1 * var(--corner))" : "calc(100% + var(--corner))",
               cursor: a === b ? "nwse-resize" : "nesw-resize",
             }}
             {...events({ box, corner: [a, b] })}

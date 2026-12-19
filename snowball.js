@@ -66,13 +66,10 @@ export function snowballArt(die) {
     "M-5 0H5M-2.5 -4L2.5 4M-2.5 4L2.5 -4");
   const sled = die("M-32 0H32Q35 0 35 3V6H-35V3Q-35 0 -32 0Z M-24 6H-19V13H-24Z M19 6H24V13H19Z M-38 8Q-35 13 -30 13H30Q35 13 38 8Q39 16 30 16H-30Q-39 16 -38 8Z",
     "M-30 3H30 M-21 7L-10 13M21 7L10 13");
-  return (ctx, s, thumbnail = false) => {
+  return (ctx, s) => {
     ctx.save();
     ctx.beginPath();
     ctx.roundRect(4, 4, width - 8, height - 8, 12);
-    ctx.lineWidth = 1.5;
-    ctx.strokeStyle = "#000";
-    if (!thumbnail) ctx.stroke();
     ctx.clip();
     function stamp(sprite, x, y, scale = 1) {
       ctx.drawImage(sprite, 0, 0, 240, 144, x - 40 * scale, y - 24 * scale, 80 * scale, 48 * scale);

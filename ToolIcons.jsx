@@ -1,3 +1,4 @@
+import camera from "./tools/camera.svg";
 import cursor from "./tools/cursor.png";
 import typewriter from "./tools/typewriter.png";
 import pen from "./tools/pen.png";
@@ -13,6 +14,7 @@ const photos = {
   Text: typewriter,
   Decorate: stamp,
   Games: handheld,
+  "Upload photo": camera,
 };
 export function ToolIcon({ name }) {
   return (

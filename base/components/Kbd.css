@@ -6,7 +6,7 @@
   height: 20px;
   padding: 0 5px;
   border: 1px solid var(--border-default);
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-detail);
   background: var(--bg-raised);
   color: var(--text-secondary);
   font: var(--text-micro);

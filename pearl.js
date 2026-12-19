@@ -1,3 +1,5 @@
+import { shadowWeight } from "./relief";
+
 // A fixed field of growth bands, local shell slopes and optical thickness.
 // Only the incident light changes as the card tilts.
 const lattice = new Float32Array(65536);
@@ -6,7 +8,7 @@ for (let i = 0; i < lattice.length; i++) {
   seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
   lattice[i] = seed / 2147483648 - 1;
 }
-function noise(x, y) {
+export function noise(x, y) {
   const a = Math.floor(x),
     b = Math.floor(y),
     p = a + 256 * b;
@@ -19,46 +21,51 @@ function noise(x, y) {
     v * ((1 - u) * lattice[(p + 256) & 65535] + u * lattice[(p + 257) & 65535])
   );
 }
+// Signed distance in card widths. Both the silhouette and rolled normals
+// follow this same outline, including the slight bow of each side.
+export function rim(x, y) {
+  const u = x-.5, v = y-.5;
+  const r = .145 + .023*u - .065*u*v;
+  const a = Math.abs(u) - .498 + r + .061*v*v + .002*Math.sin(13*y+u*4);
+  const b = Math.abs(v)*1.25 - .622 + r + .054*u*u + .002*Math.sin(10*x+v*3);
+  return r - Math.min(0, Math.max(a,b)) - Math.hypot(Math.max(a,0),Math.max(b,0));
+}
+
+export const pearlOutline = "polygon(" + Array.from({length: 320}, (_,i) => {
+  const angle = i*Math.PI/160, x = Math.cos(angle), y = Math.sin(angle);
+  let lo = 0, hi = .75;
+  for (let n=0; n<17; n++) {
+    const mid = (lo+hi)*.5;
+    if (rim(.5+x*mid,.5+y*mid)>0) lo=mid;
+    else hi=mid;
+  }
+  return (50+100*x*lo).toFixed(3)+"% "+(50+100*y*lo).toFixed(3)+"%";
+}).join(",") + ")";
+
 function shell(w, h) {
-  const map = new Float32Array(w * h * 4);
-  for (let j = 0, p = 0; j < h; j++)
-    for (let i = 0; i < w; i++) {
-      const x = (i / w) * 1.56,
-        y = j / h;
-      const cloud = noise(x * 3 + 7, y * 3 + 4);
-      const fold =
-        noise(7 * x, 7 * y) +
-        0.39 * noise(x * 16, y * 16) +
-        0.12 * noise(38 * x, 38 * y);
-      const ripple = noise(x * 64, y * 64) + 0.48 * noise(x * 155, y * 155);
-      const radial = Math.hypot(x - 0.34, y + 0.55);
-      const band = radial * 54 + cloud * 5 + fold * 1.85 + ripple * 0.24;
-      const ridge =
-        Math.sin(band) +
-        0.36 * Math.sin(band * 2.15 + fold) +
-        0.12 * Math.sin(5 * band + ripple);
-      const fan = Math.atan2(x - 0.34, y + 0.55);
-      const stria = noise(fan * 105 + fold, radial * 12);
-      const variation = 0.35 + 0.3 * noise(x * 4 + 9, y * 4);
-      map[p++] =
-        0.65 * cloud +
-        0.48 * fold +
-        variation * ridge +
-        0.17 * stria +
-        0.07 * ripple;
-      map[p++] =
-        noise(3.4 * x + 15, 4 * y) +
-        0.35 * noise(13 * x, 13 * y) +
-        0.28 * ridge;
-      map[p++] = cloud * 2.7 + fold * 2 + ridge * 0.55 + stria * 0.45;
-      map[p++] =
-        cloud * 7 +
-        fold * 5 +
-        ridge * variation * 8 +
-        ripple * 2 +
-        stria * 4 +
-        noise(i, j) * 3;
+  const map = new Float32Array(w*h*6);
+  for (let j=0,p=0; j<h; j++) {
+    for (let i=0; i<w; i++) {
+      const x = (i+.5)/w, y = (j+.5)/h;
+      const distance = rim(x,y);
+      const roll = Math.exp(-Math.max(0,distance)*26);
+      const nx = (rim(x-.002,y)-rim(x+.002,y))*250;
+      const ny = (rim(x,y-.002)-rim(x,y+.002))*200;
+      const body = noise(3*x+18,3.6*y+9);
+      const drift = noise(4*x+3,4*y+body*.4);
+      const u = x+.025*drift, v = y+.028*body;
+      const pits = noise(11*u,12*v);
+      const silk = noise(34*u+v*14,42*v) + .48*noise(98*u,90*v);
+      const grain = noise(i,j);
+      const uneven = .06 + .15*roll + .09*Math.max(0,drift);
+      map[p++] = (x-.5)*.5 + nx*roll*1.27 + .095*body + uneven*(pits+.35*silk);
+      map[p++] = (y-.5)*.44 + ny*roll*1.27 + .105*drift + uneven*(noise(12*u+7,13*v)+.4*silk);
+      map[p++] = 2*body + 1.2*drift + .56*pits + .19*silk;
+      map[p++] = 8*body + 5*drift + 3*pits + 2.6*grain + silk*(2.7+roll*6);
+      map[p++] = roll;
+      map[p++] = Math.max(0, noise(5*u+12,5*v+3)+.25*pits+.12*silk);
     }
+  }
   return map;
 }
 const sheets = new Map();
@@ -80,18 +87,27 @@ export function pearlSurface(width, height, light = 0, rise = 0) {
     d = image.data;
   const dx = Math.sin(light * 0.85),
     dy = Math.sin(rise * 0.61);
-  for (let p = 0; p < map.length; p += 4) {
-    const x = map[p] - dx,
-      y = map[p + 1] - dy;
-    const glint = 1 / (1 + 6 * x * x + 2 * y * y);
-    const glow = 1 / (1 + 1.9 * (x + 0.73) ** 2 + 3 * (y - 0.4) ** 2);
-    const phase = map[p + 2] + dx * 2 - dy;
-    const tint = Math.sin(phase) * (4 + glint * 5);
-    const tone = map[p + 3] + glint * 29 + glow * 17;
-    d[p] = 208 + tone + tint;
-    d[p + 1] = 202 + tone + glint * 5 + Math.sin(phase + 2) * 3;
-    d[p + 2] = 195 + tone + glint * 15 + glow * 7 - tint;
-    d[p + 3] = 255;
+  const tilt = Math.min(1, Math.hypot(dx,dy)*2.7);
+  for (let p=0,i=0; p<map.length; p+=6,i+=4) {
+    const x = map[p] - .58*dx, y = map[p+1] - .58*dy;
+    const roll = map[p+4];
+    // Broad studio reflection and narrow glints where the sides curl.
+    const sky = 1/(1+3*(x+.23)**2+4*(y+.36)**2);
+    const window = 1/(1+8*(x+.16)**2+105*(y+.54)**2);
+    const glint = 1/(1+130*(x+.74)**2+6*y*y)
+      + 1/(1+8*x*x+155*(y-.72)**2);
+    const flash = 1/(1+15*(x+.08)**2+26*(y-.18)**2);
+    const phase = map[p+2]+dx*6.2-dy*5.4;
+    const patch = map[p+5];
+    const colour = patch*(8+tilt*16)*(.26+flash+roll);
+    const blue = (1+Math.sin(phase-1.2))*(1.6+tilt*3)*(flash+patch);
+    const polish = .52 + .26*Math.sin(map[p+2]*2.1) + .34*patch;
+    const warmth = roll*roll;
+    const tone = 202+map[p+3]+sky*28+(window*53+glint*63)*polish-roll*16;
+    d[i] = tone-blue+warmth*18+colour*Math.cos(phase);
+    d[i+1] = tone+2+warmth*8+colour*Math.cos(phase-2.1);
+    d[i+2] = tone+blue+6-warmth*14+flash*4+colour*Math.cos(phase+2.1);
+    d[i+3] = 255;
   }
   ctx.putImageData(image, 0, 0);
   sheet.light = light;
@@ -99,34 +115,23 @@ export function pearlSurface(width, height, light = 0, rise = 0) {
   return sheet.canvas;
 }
 
-// Polished relief catches a narrower reflection than the surrounding nacre.
+// Signed normals point into the cut. Light scatters at the floor and
+// catches the opposite bevel in a thin ivory line, without an exterior shadow.
 export function shadePearl(data, points, light, rise, opacity, press) {
-  const lx = 0.62 - 0.87 * light,
-    ly = 0.78 - 0.65 * rise;
-  const scale = 1 / Math.hypot(lx, ly, 0.65);
+  const lx = 0.62 - 0.87 * light, ly = 0.78 - 0.65 * rise;
+  const scale = 1 / Math.hypot(lx, ly, .65);
   for (let j = 0; j < points.length; j += 5) {
-    const i = points[j] * 4,
-      x = points[j + 1],
-      y = points[j + 2];
-    const slope = x * x + y * y,
-      facing = (x * lx + y * ly) * scale;
-    const gleam =
-      1 /
-      (1 +
-        19 * (facing - 0.68) ** 2 +
-        3 * Math.max(0, slope - facing * facing));
-    const shade =
-      62 * facing +
-      gleam * Math.min(1, slope * 6) * 43 -
-      12 * slope -
-      points[j + 3] * 1.04;
+    const i = points[j] * 4, x = points[j+1], y = points[j+2];
+    const depth = points[j+4];
+    const facing = (x * lx + y * ly) * scale;
+    const slope = x*x + y*y;
+    const facet = Math.min(1, slope * 7) /
+      (1 + 16 * (facing - .56) ** 2 + 2 * Math.max(0, slope - facing*facing));
+    const cavity = depth * (11 + Math.min(12, points[j+3] * .46)) * shadowWeight(points[j]);
+    const shade = (72 * facing + 50 * facet - cavity) * opacity * press;
     for (let k = 0; k < 3; k++) {
-      const base = data[i + k];
-      data[i + k] +=
-        opacity *
-        press *
-        shade *
-        (shade > 0 ? 1 - base / 505 : 0.78 + 0.12 * k);
+      const base = data[i+k];
+      data[i+k] = base + shade * (shade > 0 ? (1 - base / 510) * (1 - .09*k) : .79 + .08*k);
     }
   }
 }

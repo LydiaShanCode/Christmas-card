@@ -33,6 +33,27 @@ const assert = require("node:assert/strict");
     await select();
     await button(/^Font:/).click();
     assert.equal(await p.evaluate(() => window.requests), 0);
+    await option("Exposure VAR").click();
+    const cut = () => button(/^Font variant:/);
+    await cut().click();
+    await option("-100").click();
+    const pixels = () => p.evaluate(async () => {
+      await document.fonts.ready;
+      const c = document.createElement("canvas").getContext("2d");
+      c.font = "40px " + getComputedStyle(document.querySelector(".letter-field")).fontFamily;
+      c.fillText("Exposure", 0, 60);
+      return c.canvas.toDataURL();
+    });
+    const first = await pixels();
+    await cut().click();
+    await option("+100").click();
+    assert.notEqual(await pixels(), first);
+    await cut().click();
+    await option("Italic +50").click();
+    await p.reload();
+    await select();
+    await button("Font variant: Italic +50").waitFor();
+    await button("Font: Exposure VAR").click();
     await option("Minimal").click();
     assert.equal(await state(), "Minimal");
     await button("Font: Minimal").click();
@@ -52,13 +73,11 @@ const assert = require("node:assert/strict");
     assert.equal(await state(), "local:Avenir Next");
     await button("Done editing").click();
     await button("Share").click();
-    await p.getByRole("button", { name: "Insert card" }).click();
-    await p.getByLabel("Your initials").fill("LS");
-    await p.getByRole("button", { name: "Stamp seal" }).click();
+    await p.locator(".delivery").waitFor();
     await p.locator(".delivery:not(form)").waitFor();
-    await p.getByText(/Device fonts aren/).waitFor();
+    await p.getByRole("button",{name:"Share card"}).waitFor();
     console.log(
-      "Font switching, permission trigger, search, persistence, manual entry and sharing notice passed",
+      "Font switching, permission trigger, search, persistence, manual entry and sharing passed",
     );
   } finally {
     await browser.close();

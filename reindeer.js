@@ -1,15 +1,14 @@
-import { deerX, ground, width } from "./flight-physics";
+import { fir, landscape } from "./winter";
+import { deerX, ground } from "./flight-physics";
 
 export function runnerArt(die) {
   const press = (path, detail) => die(path, detail, 105);
   const gift = press(
     "M-23 0V-33H-26V-41H-5C-35 -46 -12 -70 0 -45C14 -70 34 -46 5 -41H26V-33H23V0Z",
-    "M-24 -33H24 M-4 -41V0 M4 -41V0 M-18 -42H18 M0 -42Q-13 -58 -14 -49Q-13 -45 0 -42Q13 -58 14 -49Q13 -45 0 -42",
+    "M-20 -5V-29H-8V-5ZM8 -5V-29H20V-5ZM-24 -33H24 M-4 -41V0 M4 -41V0 M-18 -42H18 M0 -42Q-13 -58 -14 -49Q-13 -45 0 -42Q13 -58 14 -49Q13 -45 0 -42",
   );
-  const tree = press(
-    "M-5 0V-10H-30L-15 -31H-24L-10 -51H-17L-3 -73L-7 -78L-2 -79L0 -85L3 -79L8 -78L3 -73L17 -51H10L24 -31H15L30 -10H5V0Z",
-    "M-16 -51Q0 -47 16 -51M-21 -31Q0 -25 21 -31 M-9 -61Q1 -52 10 -62 M-16 -42Q-3 -32 14 -45 M-22 -21Q-5 -11 21 -23 M0 -71V-77",
-  );
+  const tree = fir(press);
+  const winter = landscape(press, tree);
   const cane = press(
     "M-17 -42C-17 -70 18 -71 18 -44V0H6V-44C6 -55 -6 -54 -6 -42Z",
     "M6 -6L18 -13M6 -18L18 -25M6 -30L18 -37M6 -42L17 -49M4 -49L9 -60M-3 -49L-9 -60M-6 -44L-16 -49",
@@ -19,14 +18,14 @@ export function runnerArt(die) {
     "M-6 -46h3M3 -46h3M-6 -42Q0 -36 6 -42M-2 -29h4M-2 -22h4 M-18 -37l2 10M18 -37l-2 10M-17 -13l9 7M17 -13l-9 7",
   );
   const body = press(
-    "M-27 -5Q-35 -6 -37 -16Q-30 -15 -26 -11C-19 -17 -5 -9 9 -14Q14 -17 17 -29L10 -35Q16 -36 21 -33Q27 -37 30 -31L37 -29Q39 -23 29 -23L25 -22C23 0 16 9 4 6Q-8 3 -19 7Q-32 7 -27 -5Z",
-    "M25 -30h2M34 -27h3M14 -22L24 -18M13 -19L23 -15M-22 -10Q-15 -13 -6 -10M-16 -8h2M-9 -6h2M-4 -9h2",
+    "M-28 -10Q-36 -11 -38 -19Q-31 -18 -27 -14C-16 -21 -6 -11 5 -17Q13 -22 16 -33L9 -40Q16 -40 20 -36Q26 -40 30 -34L39 -32Q39 -27 34 -27L26 -26Q25 -18 28 -13L24 -15L25 -8L22 -10Q22 1 15 5Q9 9 -4 5Q-13 2 -20 7C-30 11 -34 -1 -28 -10Z",
+    "M24 -33l3 -1M36 -31h3M27 -28l5 -1M11 -24Q17 -19 25 -20M10 -21Q17 -16 25 -17M-25 -11Q-15 -16 -8 -12M-23 -7Q-14 -8 -14 1M6 1Q5 -10 12 -12M17 -15L21 -10M-5 1L1 2",
   );
   const antlers = press(
-    "M22 -32Q14 -41 7 -42Q-3 -43 -5 -54Q0 -46 6 -46L4 -56Q8 -48 11 -45L17 -42Q12 -50 15 -57Q15 -45 23 -38Q27 -45 22 -54Q29 -49 27 -44Q32 -48 31 -55Q36 -44 25 -39L24 -33Z",
+    "M21 -34Q15 -44 1 -45Q-15 -46 -17 -57Q-13 -50 -5 -49Q-11 -56 -8 -62Q-7 -51 2 -49L9 -47Q1 -55 4 -66Q6 -52 15 -46Q11 -56 16 -61Q14 -49 23 -38Q28 -49 20 -59Q27 -56 28 -49Q34 -54 32 -63Q37 -57 32 -50Q38 -51 39 -55Q39 -48 29 -45L25 -35Z",
   );
-  const thigh = press("M-6 -4Q0 -8 5 -3L3 15Q0 19 -3 15Z");
-  const shin = press("M-2 -2H2L1 13L5 17H-2Z");
+  const thigh = press("M-5 -4Q-1 -7 5 -4Q6 3 2 10L2 16Q0 18 -2 16Q-2 9 -5 6Z");
+  const shin = press("M-2 -2H2L1 10Q0 14 6 16L6 18H-1L-2 14Z");
   const snowman = press(
     "M-14 0C-32 -9 -28 -36 -13 -43L-31 -56L-28 -60L-14 -50Q-24 -60 -12 -73H-21V-78H-12V-92H12V-78H21V-73H12Q24 -60 14 -50L28 -60L31 -56L13 -43C28 -36 32 -9 14 0Z",
     "M-12 -78H12M-14 -73H14M-8 -65h3M5 -65h3M-2 -61L10 -58H-2ZM-14 -49Q0 -43 14 -49M-13 -43Q0 -37 13 -43M-9 -42L-14 -25L-8 -23L-3 -40M-2 -32h4M-2 -22h4M-2 -12h4",
@@ -41,21 +40,14 @@ export function runnerArt(die) {
   );
   const house = press(
     "M-28 0V-37H-36L0 -73L14 -59V-68H25V-48L36 -37H28V0Z",
-    "M-28 -37L0 -64L28 -37M-30 -37Q-24 -29 -18 -37Q-12 -29 -6 -37Q0 -29 6 -37Q12 -29 18 -37Q24 -29 30 -37M-6 0V-17A6 6 0 0 1 6 -17V0M-22 -26h10v12h-10ZM12 -26h10v12H12ZM-5 -47a5 5 0 1 0 10 0a5 5 0 1 0 -10 0",
+    "M-17 -26v12M17 -26v12M-22 -20h10M12 -20h10M-26 -6h17M9 -6h17M-28 -37L0 -64L28 -37M-30 -37Q-24 -29 -18 -37Q-12 -29 -6 -37Q0 -29 6 -37Q12 -29 18 -37Q24 -29 30 -37M-6 0V-17A6 6 0 0 1 6 -17V0M-22 -26h10v12h-10ZM12 -26h10v12H12ZM-5 -47a5 5 0 1 0 10 0a5 5 0 1 0 -10 0",
   );
   const items = { gift, tree, cane, gingerbread, snowman, sled, bauble, house };
-  const glint = press("M0 -7Q1 -1 6 0Q1 1 0 7Q-1 1 -6 0Q-1 -1 0 -7Z");
+  const ribbon = new Path2D("M0 0C-25 -23 -44 8 -65 -8C-44 14 -24 -21 0 3ZM0 1C-19 12 -41 -22 -56 -10C-40 -26 -22 9 0 -1Z");
   return (c, run) => {
     const stamp = (image, x = 0, y = 0) =>
       c.drawImage(image, x - 40, y - 105, 80, 240);
-    c.fillStyle = "#000";
-    c.fillRect(0, ground, width, 2);
-    for (let i = 0; i < 9; i++) {
-      const x = ((((i * 137 - run.distance * 0.18) % 650) + 650) % 650) - 25;
-      c.globalAlpha = 0.52;
-      stamp(glint, x, 35 + ((i * 57) % 106));
-    }
-    c.globalAlpha = 1;
+    if (run.items.length) winter(c, run.distance);
     for (const item of run.items) {
       c.save();
       c.translate(item.x, ground);
@@ -76,7 +68,7 @@ export function runnerArt(die) {
       c.save();
       c.translate(front ? 15 : -21, 0);
       const swing = Math.sin(phase + (front ? 0 : Math.PI) + (far ? 1.35 : 0));
-      const stride = run.distance ? swing * 0.62 : far ? 0.22 : -0.15;
+      const stride = run.distance ? swing * 0.62 : far ? 0.42 : -0.21;
       const tuck = front ? -0.92 : 1.1;
       c.rotate(stride * (1 - air) + air * (tuck + (far ? 0.2 : 0)));
       stamp(thigh);
@@ -91,6 +83,13 @@ export function runnerArt(die) {
     leg(false, true);
     stamp(antlers);
     stamp(body);
+    // Two trailing silk ribbons follow the stride.
+    c.save();
+    c.translate(12,-22);
+    c.scale(1,1+.12*Math.sin(phase));
+    c.fillStyle = "#000";
+    c.fill(ribbon);
+    c.restore();
     leg(true, false);
     leg(false, false);
     c.restore();

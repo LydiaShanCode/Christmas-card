@@ -23,7 +23,7 @@
   margin: 0;
   padding: 0;
   border: none;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-control);
   background: linear-gradient(to right, var(--accent) var(--slider-fill), var(--bg-well) var(--slider-fill)) center / 100% 3px no-repeat;
   cursor: pointer;
 }
