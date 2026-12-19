@@ -243,7 +243,7 @@ export function createCard(canvas, fail, stockId, artwork) {
     uniforms,
     vertexShader: pearl ? vertexShader : sheetVertex,
     fragmentShader: pearl ? fragmentShader : sheetFragment,
-    transparent: stockId === 4,
+    transparent: stockId === 4 || stockId === 7,
     side: pearl ? DoubleSide : FrontSide,
   });
   const mesh = new Mesh(

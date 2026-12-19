@@ -34,7 +34,6 @@ main {
   height: 100dvh;
   overflow: clip;
   position: relative;
-  background-color: var(--bg-canvas);
   letter-spacing: -0.015em;
   transition:
     background-color var(--duration-base),
@@ -44,6 +43,7 @@ main,
 .envelope {
   isolation: isolate;
   background-color: var(--bg-canvas);
+  background-blend-mode: luminosity;
 }
 .serving-paper {
   position: absolute;
@@ -87,15 +87,7 @@ i {
   letter-spacing: -0.05em;
   user-select: none;
 }
-header .b-button:not(.b-button--icon) {
-  height: 35px;
-  gap: 8px;
-  padding: 0 14px;
-  font-size: 13px;
-  border-radius: 7px;
-  margin-left: 6px;
-  letter-spacing: -0.015em;
-}
+
 .b-button:disabled {
   opacity: 0.33;
 }
@@ -267,7 +259,7 @@ nav.editor-tools > .b-button.active .tool-object {
 }
 @media (hover:hover) {
   nav.editor-tools > .b-button:not(.active):hover .tool-object {
-    transform: translateY(-7%) scale(1.1);
+    filter: drop-shadow(0 1px 2px #321e1020);
   }
 }
 .dot {
@@ -1046,27 +1038,24 @@ nav.editor-tools[data-page] {
 .dock-share {
   display: flex;
   align-items: center;
-  margin-left: 10px;
-  padding-left: 14px;
+  margin-left: 5px;
+  padding-left: 8px;
   border-left: 1px solid var(--border-default);
 }
-@media (max-width: 760px) {
-  .dock-share { margin-left: 5px; padding-left: 8px; }
 
-}
 
-.dock-share .b-button.b-button--icon {
-  width: 42px;
-  height: 40px;
-  padding: 0;
-  border-radius: 11px;
+.dock-share .b-button.b-button--icon svg { color: var(--icon-faint); }
+.dock-share .b-button--icon { position: relative; }
+.dock-share .b-button--icon::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
 }
-.dock-share .b-button svg { width: 19px; height: 19px; }
 
 /* Only the long pen runs past the tray edge. */
 @media (max-width: 760px) {
   nav.editor-tools:not([data-page]) {
-    --slot: min(54px, calc((100vw - 86px) / 8));
+    --slot: min(54px, calc((100vw - 86px) / 9.15));
     --tray: clamp(52px, calc(var(--slot) * 1.62), 86px);
     bottom: 0;
     padding: 0 8px env(safe-area-inset-bottom);
@@ -1082,22 +1071,23 @@ nav.editor-tools[data-page] {
     clip-path: inset(-90px -24px 0);
   }
   .editor-tools > [title="Select"] { --span: .88; --size: 1.26; }
-  .editor-tools > [title="Draw"] { --span: .71; --size: 1.58; }
-  .editor-tools > [title="Erase"] { --span: .79; --size: 1.44; }
-  .editor-tools > [title="Text"] { --span: 1.26; --size: 1.21; }
-  .editor-tools > [title="Decorate"] { --span: 1.1; --size: 1.19; }
-  .editor-tools > [title="Upload photo"] { --span: 1.13; --size: 1.07; }
-  .editor-tools > [title="Games"] { --span: 1.03; --size: 1.4; }
+  .editor-tools > [title="Draw"] { --span: .71; --size: 2.15; }
+  .editor-tools > [title="Erase"] { --span: .79; --size: 1.21; }
+  .editor-tools > [title="Text"] { --span: 1.26; --size: 1.21; --offset: -.06; }
+  .editor-tools > [title="Decorate"] { --span: 1.1; --size: 1.19; --offset: -.075; }
+  .editor-tools > [title="Upload photo"] { --span: 1.13; --size: 1.07; --offset: -.21; }
+  .editor-tools > [title="Games"] { --span: 1.03; --size: 1.4; --offset: .01; }
   nav.editor-tools:not([data-page]) > .b-button .tool-object {
     --object: calc(var(--slot) * var(--size));
     transform: none;
+    translate: 0 calc(var(--slot) * var(--offset, 0));
     transform-origin: center bottom;
   }
   nav.editor-tools:not([data-page]) > [title="Select"] .tool-object {
     translate: -9% 0;
   }
   nav.editor-tools:not([data-page]) > [title="Draw"] .tool-object {
-    translate: 0 19%;
+    translate: 0 13%;
   }
   nav.editor-tools:not([data-page]) > .b-button:is(.active,:active) .tool-object {
     transform: translateY(-4%) scale(1.32);
@@ -1108,6 +1098,7 @@ nav.editor-tools[data-page] {
   }
   .editor-tools:not([data-page]) .stock-fan {
     width: 56%;
+    translate: 0 -11%;
   }
 }
 
@@ -1125,7 +1116,7 @@ nav.editor-tools[data-page] {
   }
   nav.editor-tools .dock-shell { transform-origin: left center; }
   nav.editor-tools:not([data-page]) {
-    --slot: min(70px, 7.6vw, calc((100dvh - 112px) / 8.1));
+    --slot: min(70px, 7.6vw, calc((100dvh - 112px) / 9.2));
     --tray: calc(var(--slot) * 1.56);
     padding: 9px 0 13px;
   }
@@ -1138,12 +1129,14 @@ nav.editor-tools[data-page] {
   nav.editor-tools:not([data-page]) > .b-button .tool-object {
     --object: calc(var(--slot) * 1.21);
     rotate: 90deg;
+    translate: calc(var(--slot) * var(--offset, 0)) 0;
     transform-origin: center;
   }
-  nav.editor-tools:not([data-page]) > [title="Draw"] .tool-object,
+  .editor-tools > [title="Text"] { --offset: .03; }
+  .editor-tools > [title="Upload photo"] { --offset: .16; }
   nav.editor-tools:not([data-page]) > [title="Games"] .tool-object,
   nav.editor-tools:not([data-page]) > [title="Erase"] .tool-object {
-    --object: calc(var(--slot) * 1.37);
+    --object: calc(var(--slot) * 1.16);
   }
   nav.editor-tools:not([data-page]) > [title="Draw"],
   nav.editor-tools:not([data-page]) > [title="Erase"] { height: calc(.81 * var(--slot)); }
@@ -1152,23 +1145,18 @@ nav.editor-tools[data-page] {
   nav.editor-tools:not([data-page]) > .b-button:is(.active,:active) .tool-object {
     transform: translateY(-24%) scale(1.32);
   }
-  nav.editor-tools:not([data-page]) > [title="Draw"] .tool-object { translate: -25% 0; }
+  nav.editor-tools:not([data-page]) > [title="Draw"] .tool-object { --object: calc(var(--slot) * 1.95); translate: -11% 0; }
   nav.editor-tools:not([data-page]) > [title="Decorate"] .tool-object {
     --object: calc(var(--slot) * 1.15);
-    translate: 0 6%;
+    translate: 5% 6%;
   }
   .editor-tools:not([data-page]) .material-picker { margin: 0; }
   .editor-tools:not([data-page]) .material-trigger {
     height: calc(1.1 * var(--slot));
     width: var(--tray);
   }
-  .editor-tools:not([data-page]) .stock-fan { rotate: 90deg; width: 42%; }
-  .dock-share {
-    border: none;
-    border-top: 1px solid var(--border-default);
-    margin: 6px 0 0;
-    padding: 12px 0 0;
-  }
+  .editor-tools:not([data-page]) .stock-fan { rotate: 90deg; width: 42%; translate: 10% 0; }
+
   nav.editor-tools[data-page] {
     width: clamp(190px, 22vw, 250px);
     padding: 10px;
@@ -1204,3 +1192,10 @@ nav.editor-tools[data-page] {
 @media (min-width: 761px) and (max-height: 760px) {
   header .watermark { margin-left: min(118px, 14dvh); }
 }
+
+/* The cut edge is part of the paper texture, including during a turn. */
+.card.cardstock:not(.sheet-turn) {
+  background: transparent;
+  --cast: .55px 1px .55px #30261b20, 1.2px 2.4px 2.6px #30261b14;
+}
+.card.cardstock::after { content: none; }

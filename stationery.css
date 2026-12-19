@@ -499,26 +499,11 @@ main:has(.gift-open) section.preview { bottom: 74px; }
   translate: -50% 0;
   width: min(390px, 94vw);
   display: grid;
-  justify-items: center;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 5px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
   z-index: 6;
 }
-.gift-slot {
-  width: min(100%, 300px);
-  height: max(34px, var(--control-md));
-  display: grid;
-  place-items: center;
-}
-.gift-slot .b-button { max-width: 100%; min-width: 0; }
-.gift-slot .b-button__label {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.gift-slot .b-input__field { text-align: center; padding-left: 30px; }
-.gift-slot .b-input { padding-right: 3px; }
-.delivery small { color: var(--danger); }
 /* The open card and pocket span 1.89 holder heights (2.3625 widths).
    Keep the same stage throughout the motion. Controls use the space freed by the card. */
 section.mailing:not(.unwrapping) {
@@ -533,12 +518,17 @@ section.mailing:not(.unwrapping) {
 .mailing:not(.unwrapping) .holder {
   width: min(63vw, 42cqh, 740px);
 }
-.delivery { gap: 6px; }
-.gift-slot .b-input__field { font-size: 16px; }
+.delivery form { min-width: 0; }
+.delivery > .b-input { grid-column: 1 / -1; }
+.delivery .b-input:not([data-invalid]):focus-within {
+  border-color: var(--border-strong);
+  box-shadow: var(--ql-inset);
+}
 @media (pointer: coarse), (max-width: 760px) {
   .delivery .b-button, .exitMail .b-button { min-height: 44px; }
-  .gift-slot, .gift-slot .b-input { height: 44px; }
-  .delivery > .b-button { min-width: 132px; }
+  .delivery .b-input { height: 44px; }
+  .delivery input { font-size: 16px; }
+  .delivery .b-button--icon { width: 40px; }
   .exitMail { top: max(6px, env(safe-area-inset-top)); }
 }
 @media (max-height: 500px) and (orientation: landscape) {
@@ -552,7 +542,7 @@ section.mailing:not(.unwrapping) {
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
   }
-  .delivery small { grid-column: 1 / -1; }
+
 }
 @media (prefers-reduced-motion: no-preference) {
   .delivery { animation: delivery-in .28s ease-out both; }

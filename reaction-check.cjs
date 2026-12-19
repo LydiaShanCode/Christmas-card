@@ -74,7 +74,7 @@ const assert = require("node:assert/strict");
     await check(false);
     await p.getByTitle("Material").click();
     await p.getByRole("menuitemradio", { name: "Metal" }).click();
-    await p.getByRole("button", { name: "Share", exact: true }).click();
+    await p.getByRole("button", { name: "Send", exact: true }).click();
     await p.setViewportSize({ width: 390, height: 844 });
     await check(true);
     await p.emulateMedia({ reducedMotion: "reduce" });

@@ -107,7 +107,7 @@ const { tmpdir } = require("node:os");
     await p.keyboard.press("Escape");
     await p.setViewportSize({ width: 390, height: 844 });
     await capture("mobile");
-    await click("Share");
+    await click("Send");
     const initial = await signature();
     const geometry = () => card.evaluate((c) => c.style.transform);
     const fixed = await geometry();

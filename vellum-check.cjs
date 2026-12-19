@@ -49,7 +49,7 @@ const assert = require("node:assert/strict");
     assert.equal(await p.locator(".art-tools input[type=color]").count(), 0);
     await p.getByLabel("Done editing").click();
     assert.deepEqual(await read(), first);
-    await p.getByRole("button", { name: "Share", exact: true }).click();
+    await p.getByRole("button", { name: "Send", exact: true }).click();
     await p.locator(".mailing .lining").waitFor();
     await p.waitForTimeout(950);
     await p.screenshot({ path: "/tmp/vel-open.png" });

@@ -1,0 +1,163 @@
+[title="Gift card"] .tool-photo img {
+  width: 74.71%;
+  justify-self: center;
+}
+[data-page="Gift card"] .dock-heading .tool-photo img {
+  border-radius: 1.67% / 1.25%;
+}
+.editor-tools > [title="Gift card"] {
+  --span: 1.13;
+  --size: 1.06;
+  --offset: -0.015;
+}
+[title="Gift card"] .tool-photo img,
+.gift-peek {
+  border-radius: 1.67% / 1.25%;
+  box-shadow:
+    0.4px 1px 1px #382c201c,
+    1px 3px 5px #382c2010;
+}
+@media (min-width: 761px) {
+  nav.editor-tools:not([data-page]) > [title="Gift card"] .tool-object {
+    --object: calc(var(--slot) * 1.12);
+    rotate: 90deg;
+    translate: 0 0;
+  }
+  nav.editor-tools:not([data-page]) > [title="Gift card"].active .tool-object {
+    transform: translateY(-22%) scale(1.2);
+  }
+}
+[data-page="Gift card"] .dock-heading .tool-photo {
+  width: 20px;
+}
+[data-page="Gift card"] .dock-page {
+  gap: 6px;
+}
+.dock-choices .gift-actions {
+  background: transparent;
+  box-shadow: none;
+  border-radius: 0;
+  border-top: 1px solid var(--border-faint);
+  padding: 6px 0 0;
+}
+@media (max-width: 760px), (pointer: coarse) {
+  .gift-actions .b-menu__item {
+    min-height: 44px;
+  }
+}
+.gift-face, .gift-peek {
+  --gift-width: min(326px, 86vw, 63dvh);
+  width: var(--gift-width);
+  aspect-ratio: 768 / 1028;
+}
+.gift-peek {
+  position: absolute;
+  right: min(-11%, calc(100% - var(--gift-width) * 1.09));
+  bottom: max(min(-14%, calc(50% + 110px - 50dvh)), min(5%, calc(100% - var(--gift-width) * 1.4)));
+  background: url("./tools/gift.png") center / cover;
+  transform: rotate(8deg);
+  transform-origin: center;
+}
+.gift-peek[data-flying] {
+  transform: translate(14%, 2%) rotate(8deg);
+  transition: none;
+}
+.gift-peek:hover,
+.gift-peek:focus-visible {
+  transform: translate(10%, 1%) rotate(8deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gift-peek {
+    transition: transform 0.32s ease;
+  }
+  .gift-peek:not([hidden]):not([data-flying]) {
+    animation: tuck-gift 0.38s ease-out;
+  }
+}
+@keyframes tuck-gift {
+  from {
+    transform: translate(14%, 2%) rotate(8deg);
+  }
+}
+.gift-editor {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  overflow: hidden;
+}
+.gift-editor[open] {
+  display: grid;
+  place-items: center;
+}
+.gift-editor::backdrop {
+  background: var(--bg-overlay);
+}
+.gift-face {
+  position: relative;
+  border-radius: 1.67% / 1.25%;
+  filter: drop-shadow(1px 3px 2px #382c201a);
+  color: var(--text-primary);
+}
+.gift-face canvas,
+.gift-face::before,
+.gift-face::after,
+.gift-face > form {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.gift-face:not(.modeled)::before,
+.gift-face:not(.modeled)::after {
+  content: "";
+  border-radius: inherit;
+  background: var(--bg-surface) url("./tools/gift.png") center / cover;
+  transform: rotateY(var(--turn));
+  backface-visibility: hidden;
+}
+.gift-face:not(.modeled)::after {
+  background: var(--imprint-stock) var(--ql-stock) repeat 0 0 / 304px;
+  transform: rotateY(calc(var(--turn) + 180deg));
+}
+.gift-face form {
+  z-index: 1;
+  padding-inline: 9%;
+  color-scheme: light;
+  display: grid;
+  align-content: center;
+  gap: 10px;
+}
+.gift-face .gift-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+.gift-face .ql-editorial {
+  color: var(--text-tertiary);
+  font-size: 26px;
+  line-height: 1.15;
+}
+.gift-editor .gift-face .b-input:not([data-invalid]):focus-within {
+  border-color: var(--border-strong);
+  box-shadow: var(--ql-inset);
+}
+.gift-face small {
+  font: var(--text-mini);
+  color: var(--danger-text);
+}
+.gift-face form > .b-button:not(.gift-close) {
+  justify-self: center;
+}
+@media (pointer: coarse) {
+  .gift-face input {
+    font-size: 16px;
+  }
+}

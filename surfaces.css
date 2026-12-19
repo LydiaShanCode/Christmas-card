@@ -1,0 +1,16 @@
+/* Imprint's neutral palette for Quiet Luxury. Physical stationery has its own palette. */
+html[data-brand="quiet-luxury"],
+html[data-brand="quiet-luxury"] [data-theme] {
+  --imprint-stock: #fafafa;
+  --bg-canvas: light-dark(#e9e9e9, #202020);
+  --bg-surface: light-dark(var(--imprint-stock), #292929);
+  --bg-raised: var(--bg-surface);
+  --bg-well: light-dark(#eeeeee, #191919);
+  --bg-hover: light-dark(#eeeeee, #383838);
+  --bg-selected: light-dark(#dedede, #464646);
+  --bg-overlay: light-dark(#2020202e, #08080888);
+  --border-faint: light-dark(#ebebeb, #323232);
+  --border-default: light-dark(#dedede, #414141);
+  --border-strong: light-dark(#c4c4c4, #676767);
+  --ql-bevel: linear-gradient(155deg, #ffffff1c, transparent 48%, #2222220c);
+}

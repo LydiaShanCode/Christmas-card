@@ -75,7 +75,7 @@ const assert = require("node:assert/strict");
     const final = await fingerprint();
     const click = (name) =>
       p.getByRole("button", { name, exact: true }).click();
-    await click("Share");
+    await click("Send");
     await p.locator(".delivery").waitFor();
     await p.evaluate(()=>Object.defineProperty(navigator,"clipboard",{value:undefined}));
     await click("Share card");

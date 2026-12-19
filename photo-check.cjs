@@ -75,7 +75,7 @@ const { chromium } = require("playwright"),
     assert.equal(await p.evaluate(()=> JSON.parse(localStorage.imprint).pages[0].length),1);
     await p.reload();
     await card.waitFor();
-    await click("Share");
+    await click("Send");
     await p.locator(".delivery").waitFor();
     await p.locator(".delivery").waitFor();
     await click("Share card");

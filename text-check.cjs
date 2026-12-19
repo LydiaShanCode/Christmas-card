@@ -69,7 +69,7 @@ const assert = require("node:assert/strict");
     await p.keyboard.press("Backspace");
     assert.equal((await state()).text, "Hello\nSa");
     await btn("Done editing").click();
-    await btn("Share").click();
+    await btn("Send").click();
     await p.locator(".delivery").waitFor();
     await p.evaluate(()=>Object.defineProperty(navigator,"clipboard",{value:undefined}));
     await p.locator(".delivery:not(form)").waitFor();

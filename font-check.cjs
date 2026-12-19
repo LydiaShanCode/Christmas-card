@@ -72,7 +72,7 @@ const assert = require("node:assert/strict");
     await p.getByRole("menuitem", { name: /Use “Avenir Next”/ }).click();
     assert.equal(await state(), "local:Avenir Next");
     await button("Done editing").click();
-    await button("Share").click();
+    await button("Send").click();
     await p.locator(".delivery").waitFor();
     await p.locator(".delivery:not(form)").waitFor();
     await p.getByRole("button",{name:"Share card"}).waitFor();

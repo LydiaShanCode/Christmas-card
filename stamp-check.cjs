@@ -33,7 +33,7 @@ const assert = require("node:assert/strict");
     const now = new Date("2026-12-18T15:00:00Z");
     await p.clock.install({ time: now });
     await p.clock.pauseAt(new Date(+now + 10000));
-    await p.getByRole("button", { name: "Share" }).evaluate(el=>el.click());
+    await p.getByRole("button", { name: "Send" }).evaluate(el=>el.click());
     await p.clock.fastForward(880);
     await p.waitForSelector(".packing");
     await p.clock.fastForward(900);

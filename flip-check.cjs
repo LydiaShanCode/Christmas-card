@@ -32,7 +32,7 @@ const { chromium } = require("playwright"),
     await face("Back");
     await card.tap(blank);
     await face("Front");
-    await p.getByRole("button", { name: "Share", exact: true }).click();
+    await p.getByRole("button", { name: "Send", exact: true }).click();
     await card.tap(blank);
     await face("Back");
     await card.press("Enter");

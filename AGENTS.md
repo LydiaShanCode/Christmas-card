@@ -36,3 +36,9 @@ Only use published Raphael Salaja presets from https://audio.raphaelsalaja.com/l
 ## Imprint shadow style
 
 Keep every shadow light, translucent and textured, from tool buttons and popovers to stationery folds, wax, artwork and games. Let the receiving material show through. Use the Imprint shadow tokens on Quiet Luxury stock and a grain mask for broad cast shadows. Aim for 4–8% opacity for ambient shadows and 6–12% for small contact shadows. Avoid opaque dark rims and stacked heavy blurs. Use fixed grain in material coordinates so it never flickers. Preserve directional highlights, readable carved details and accessible focus rings. Check both the editor and recipient view when changing shadows.
+
+## Imprint surface colors
+
+Use one neutral grayscale palette for all interface surfaces. Keep the Imprint overrides in surfaces.css and use Quiet Luxury semantic tokens everywhere else, including dialogs, menus, controls and toolbars. Use --bg-canvas for the workspace and --bg-surface or --bg-raised for panels and fields. Both panel and field use the same stock color. Use grain, edges and shadows to show depth. Change only lightness for hover, selection and overlays. Do not introduce local cream, ivory or tan fills.
+
+Use --imprint-stock for the white gift card reverse in WebGL and CSS. Preserve intentional material colors in the artwork, including cardstock, metal, pearl, vellum, photographs, ribbon and envelope. Check adjacent surfaces together in light and dark mode after theme changes.

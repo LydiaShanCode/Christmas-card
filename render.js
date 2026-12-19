@@ -147,11 +147,27 @@ export function surface(m, color, w = W, h = H) {
           f = n * (m === 1 ? 26 : 9) + q * 2;
       }
       if (pulp) {
-        const tone = pulp[i / 4] - 12 - 8 * v - 5 * u;
+        const fibre = pulp[i / 4];
+        let tone = fibre - 12 - 8 * v - 5 * u;
+        let opacity = 255;
+        // A clean guillotine cut exposes compressed fibres on the two
+        // edges facing away from the upper-left light. Keep the tooth
+        // registered to the stock as the sheet turns.
+        const lit = Math.min(x, y);
+        const shaded = Math.min(w - 1 - x, h - 1 - y);
+        const distance = Math.min(lit, shaded);
+        if (distance < 9) {
+          const edge = distance + .075 * fibre;
+          const core = Math.max(0, Math.min(1, 2.8 - edge));
+          const shoulder = Math.max(0, 1 - edge / 8);
+          const contrast = shaded <= lit ? -1 : .32;
+          tone += contrast * (core * 37 + shoulder * 8) + fibre * shoulder;
+          opacity *= Math.max(.12, Math.min(1, .72 + edge));
+        }
         d[i] = rgb[0] + tone;
         d[i + 1] = rgb[1] + tone;
         d[i + 2] = rgb[2] + tone - 1;
-        d[i + 3] = 255;
+        d[i + 3] = opacity;
         continue;
       }
       for (let j = 0; j < 3; j++) d[i + j] = rgb[j] + f + 6 - 11 * v - 6 * u;
@@ -486,7 +502,7 @@ export function render(
     c = el.getContext("2d"),
     metal = m === 2 ? makeMetal(c, palette[m], light, rise) : null;
   const photos=pages[side].filter(o=>o.kind==="Photo");
-  if (m === 4) c.clearRect(0, 0, W, H);
+  if (m === 4 || m === 7) c.clearRect(0, 0, W, H);
   if (!pearl && !metal) {
     const stock =
       m === 5 ? pearlSurface(W, H, light, rise) : surface(m, palette[m]);

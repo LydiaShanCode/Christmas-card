@@ -133,7 +133,7 @@ const assert = require("node:assert/strict");
     await p.locator('canvas[aria-label*="of card"]').click({position: {x: 9, y: 9}});
     await button(p, "Play game").waitFor({timeout: 3000});
     assert.equal(await p.locator(".flight-result").count(), 0);
-    await button(p, "Share").click();
+    await button(p, "Send").click();
     await p.locator(".delivery").waitFor();
     await p.evaluate(()=>Object.defineProperty(navigator,"clipboard",{value:undefined}));
     await button(p, "Share card").click();

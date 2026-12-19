@@ -150,7 +150,7 @@
   display: block;
   width: 11px;
   height: 11px;
-  background: white;
+  background: var(--bg-raised);
   border: 1px solid #595752;
   border-radius: 50%;
   box-shadow: 0 1px 3px #0000000f;

@@ -115,27 +115,3 @@
     --duration-slow: 0ms;
   }
 }
-
-html[data-brand="quiet-luxury"] .b-button.b-button--icon[data-variant="secondary"][data-raised] {
-  --raised-edge: var(--border-strong);
-  translate: 0 -1.5px;
-  transition: translate 110ms ease-out, box-shadow 110ms ease-out;
-  box-shadow: inset 0 1px 1px #fffe, inset 0 -1px 1px #47361b0d,
-    0 3px 0 var(--raised-edge), 0 5px 5px #30261612;
-}
-html[data-brand="quiet-luxury"] .b-button.b-button--icon[data-variant="primary"][data-raised] {
-  translate: 0 -1.5px;
-  transition: translate 110ms ease-out, box-shadow 110ms ease-out;
-  background-image: linear-gradient(#ffffff16, #0000000a);
-  box-shadow: inset 0 1px 1px #fff4, inset 0 -1px 1px #0003,
-    0 3px 0 #141411, 0 5px 5px #30261620;
-}
-html[data-brand="quiet-luxury"] .b-button.b-button--icon[data-raised]:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 4px;
-}
-html[data-brand="quiet-luxury"] .b-button.b-button--icon[data-raised]:active:enabled {
-  translate: 0 1px;
-  transform: none;
-  box-shadow: inset 0 1px 2px #0002, 0 1px 0 var(--raised-edge, #141411);
-}

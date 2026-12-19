@@ -54,7 +54,7 @@ const check = require("node:assert/strict");
     await tap("Decorate");
     await snap("decor");
     check.equal(await p.getByTitle("Card").count(), 0);
-    await p.getByLabel("Share", { exact: true }).click();
+    await p.getByLabel("Send", { exact: true }).click();
     await snap("mail");
     await p.keyboard.press("Escape");
     await p.locator(".mailing").waitFor({ state: "hidden" });

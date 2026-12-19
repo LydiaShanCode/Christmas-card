@@ -98,7 +98,7 @@ const assert = require("node:assert/strict");
     const sensor = p.getByRole("menuitemcheckbox", { name: "Device tilt" });
     await sensor.tap();
     await sensor.waitFor({ state: "hidden" });
-    await button("Share").tap();
+    await button("Send").tap();
     await p.locator(".unwrapping").waitFor({ state: "detached" });
     await send(43, 4);
     assert.equal(initial, await signature(), "First reading must calibrate");

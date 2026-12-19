@@ -1,3 +1,4 @@
+import { GiftEditor } from "./GiftCard";
 import {importPhoto, preparePhoto} from "./photo";
 import { Stamp } from "./Stamp";
 import { pearlTurn, metalTurnMs } from "./pearlTurn";
@@ -53,6 +54,8 @@ import "@fontsource/ms-madi/latin.css";
 import "./style.css";
 import "./stationery.css";
 import "./shadows.css";
+import "./gift.css";
+import "./surfaces.css";
 const red = "#921518",
   base = {
     s: 1,
@@ -245,6 +248,11 @@ if (start.orientation !== "portrait") {
     }))),
   };
 }
+const narrowScreen = matchMedia("(max-width: 760px)");
+function watchScreen(change) {
+  narrowScreen.addEventListener("change", change);
+  return () => narrowScreen.removeEventListener("change", change);
+}
 function Icon({ title, icon: C, active, onClick, disabled }) {
   return (
     <IconButton
@@ -310,6 +318,7 @@ function Sample({ m, color }) {
   );
 }
 function App() {
+  const mobile = React.useSyncExternalStore(watchScreen, () => narrowScreen.matches);
   const [appearance] = use(() => {
     try {
       return localStorage.getItem("imprint-appearance") || "Light";
@@ -345,9 +354,8 @@ function App() {
     [sound, S] = use(true),
     [preview, V] = use(recipient),
     [stage, E] = use(recipient ? 1 : 0),
-    [gift, setGift] = use(""),
-    [addingGift, setAddingGift] = use(false),
-    [previousGift, setPreviousGift] = use(""),
+    [giftOrigin, setGiftOrigin] = use(null),
+    giftTarget = useRef(null),
     [link, U] = use(""),
     [msg, M] = use(""),
     [saved, A] = use(true),
@@ -563,7 +571,8 @@ function App() {
   useEffect(() => {
     if (!recipient)
       try {
-        localStorage.imprint = JSON.stringify(doc);
+        // Gift links can contain redemption codes. Keep them out of local drafts.
+        localStorage.imprint = JSON.stringify({...doc, gift: undefined});
         A(true);
       } catch {
         A(false);
@@ -638,8 +647,6 @@ function App() {
     };
   }, [doc, side, ready, lightX, lightY, replayID, preview, stage, pearl]);
   function exit() {
-    setGift("");
-    setAddingGift(false);
     U("");
     M("");
     E(0);
@@ -666,6 +673,7 @@ function App() {
   }, [preview]);
   useEffect(() => {
     function key(e) {
+      if (giftOrigin) return;
       if (e.key === "Escape") {
         if (preview && !recipient) exit();
         else {
@@ -964,15 +972,46 @@ function App() {
       if (error.name !== "AbortError") throw error;
     }
   }
-  const destination = giftURL(recipient ? doc.gift : gift);
-  function cardLink(value = gift) {
-    const payload = { ...doc, initials: undefined, gift: giftURL(value)?.href };
+  const destination = giftURL(doc.gift);
+  function openGift(element, angle) {
+    const {x,y,width,height} = element.getBoundingClientRect();
+    setGiftOrigin({x,y,width,height,angle});
+    fx("expand");
+  }
+  function finishGift(url) {
+    if (url !== undefined) change({gift: url || undefined});
+    setGiftOrigin(null);
+    reset();
+    fx("collapse");
+  }
+  function cardLink() {
+    const payload = { ...doc, initials: undefined, gift: destination?.href };
     let data = zlibSync(strToU8(JSON.stringify(payload))),
       s = "";
     for (let b of data) s += String.fromCharCode(b);
     return location.href.split("#")[0] + "#card=" + btoa(s);
   }
-  async function copyCard(text) {
+  function emailCard(event) {
+    event.preventDefault();
+    const address = event.currentTarget.elements.email.value.trim();
+    const body = encodeURIComponent(cardLink());
+    window.location.href = `mailto:${encodeURIComponent(address).replace("%40", "@")}?subject=A%20card%20for%20you&body=${body}`;
+  }
+  async function shareCard() {
+    const text = cardLink();
+    const data = { url: text };
+    M("");
+    if (navigator.share) {
+      try {
+        if (!navigator.canShare || navigator.canShare(data)) {
+          await navigator.share(data);
+          return;
+        }
+      } catch (error) {
+        if (error.name === "AbortError") return;
+      }
+    }
+    U(text);
     try {
       await navigator.clipboard.writeText(text);
       M("Copied");
@@ -1209,6 +1248,9 @@ function App() {
               S(!sound);
               if (!sound) play("enabled");
             })}
+            {!mobile && (
+              <Button variant="secondary" aria-label="Send" disabled={!ready} onClick={beginShare}>Send</Button>
+            )}
           </div>
         </header>
       )}
@@ -1231,57 +1273,18 @@ function App() {
         >
           {mailing && stage === 5 && (
             <div className="delivery">
-              <div className="gift-slot">
-                {addingGift ? (
-                  <Input autoFocus type="url" aria-label="Gift card URL"
-                    placeholder="https://www.link.com"
-                    autoComplete="off" value={gift}
-                    invalid={!!gift.trim() && !destination}
-                    onChange={e => { setGift(e.target.value); M(""); }}
-                    onBlur={e => {
-                      if (e.currentTarget.parentElement.contains(e.relatedTarget)) return;
-                      if (!gift.trim() || destination) setAddingGift(false);
-                    }}
-                    onKeyDown={e => {
-                      if (e.key === "Enter") e.currentTarget.blur();
-                      if (e.key === "Escape") {
-                        e.stopPropagation();
-                        setGift(previousGift);
-                        setAddingGift(false);
-                      }
-                    }}
-                    trailing={<IconButton size="sm" label="Remove gift"
-                      onMouseDown={e => e.preventDefault()}
-                      onClick={() => { setGift(""); setAddingGift(false); }}>
-                      <I.X />
-                    </IconButton>}
-                  />
-                ) : (
-                  <Button variant="ghost" size="sm"
-                    aria-label={destination ? "Edit gift card link" : "Add gift card link"}
-                    title={destination?.href}
-                    onClick={() => {
-                      M("");
-                      setPreviousGift(gift);
-                      setAddingGift(true);
-                    }}>
-                    {destination ? gift.trim() : "Add a gift card link"}
-                  </Button>
-                )}
-              </div>
-              <Button variant="primary" disabled={!!gift.trim() && !destination}
-                title="Copy card link"
-                onClick={() => {
-                  const url = cardLink();
-                  U(url);
-                  copyCard(url);
-                }}>{msg === "Copied" ? "Copied" : "Share card"}</Button>
+              <form onSubmit={emailCard}>
+                <Input type="email" name="email" required autoComplete="email"
+                  aria-label="Recipient email" placeholder="Send by email"
+                  trailing={<IconButton type="submit" label="Open email draft" title="Open email draft"><I.Send /></IconButton>} />
+              </form>
+              <Button variant="secondary" icon={msg === "Copied" ? <I.Check /> : <I.Share />}
+                onClick={shareCard}>
+                {msg === "Copied" ? "Copied" : "Share card"}
+              </Button>
               {msg === "Select and copy" && (
                 <Input readOnly autoFocus aria-label="Card link"
                   value={link} onFocus={e => e.target.select()} />
-              )}
-              {gift.trim() && !destination && (
-                <small role="alert">Enter a valid https:// link.</small>
               )}
             </div>
           )}
@@ -1317,11 +1320,17 @@ function App() {
               </>
             )}
           </div>
+          {!preview && (
+            <Pressable ref={giftTarget} className="gift-peek" aria-label="Gift card options"
+              hidden={!destination && !giftOrigin} data-flying={giftOrigin ? "" : undefined}
+              style={{visibility: giftOrigin ? "hidden" : undefined, translate: `${pan[0]}px ${pan[1]}px`, scale: String(zoom)}}
+              onClick={()=>{fx("expand");reset("Select","Gift card")}} />
+          )}
           <div
             className={
               "card " + (pearl ? "pearl-gl " : "") +
               doc.format +
-              (metal ? " metal" : m === 5 ? " pearl" : m === 4 ? " vellum" : "") +
+              (metal ? " metal" : m === 5 ? " pearl" : m === 4 ? " vellum" : m === 7 ? " cardstock" : "") +
               (ready ? " ready" : "")
             }
             style={{
@@ -1480,6 +1489,8 @@ function App() {
           {photoError && <div role="alert" className="photo-error">{photoError}
             <IconButton label="Dismiss" onClick={()=>setPhotoError("")}><I.X /></IconButton>
           </div>}
+          {giftOrigin && <GiftEditor origin={giftOrigin} target={giftTarget} value={destination?.href || ""}
+            validate={giftURL} close={finishGift} />}
           <ToolDock
             page={panel && panel !== "Edit" && panel !== "Play" ? panel : ""}
             back={() => { fx("collapse"); reset(); }}
@@ -1523,15 +1534,26 @@ function App() {
                     </span>
                   </Pressable>
                 </div>
-                <div className="dock-share">
-                  <IconButton raised variant="secondary" label="Share" title="Share card"
-                    disabled={!ready} onClick={beginShare}>
-                    <I.Send aria-hidden="true" />
-                  </IconButton>
-                </div>
+                {btn("Gift card", <ToolIcon name="Gift card" />, e => {
+                  if(destination) {fx("expand");reset("Select","Gift card");}
+                  else openGift(e.currentTarget.querySelector("img"), mobile ? 0 : 90);
+                }, !!giftOrigin)}
+                {mobile && (
+                  <div className="dock-share">
+                    <IconButton variant="secondary" label="Send" disabled={!ready} onClick={beginShare}>
+                      <I.Send aria-hidden="true" />
+                    </IconButton>
+                  </div>
+                )}
               </>
             }
           >
+            {panel === "Gift card" && (
+              <MenuList className="gift-actions" aria-label="Gift card actions">
+                <MenuItem icon={<I.Link2 />} onSelect={() => openGift(giftTarget.current, 8)}>Edit link</MenuItem>
+                <MenuItem icon={<I.Trash2 />} onSelect={() => finishGift("")}>Remove gift card</MenuItem>
+              </MenuList>
+            )}
             {panel === "Material" && (
               <MenuList className="material-picker" aria-label="Material">
                 {stockOrder.map((j) => (
