@@ -74,7 +74,7 @@ const assert = require("node:assert/strict");
     await button("Done editing").click();
     await button("Send").click();
     await p.locator(".delivery").waitFor();
-    await p.locator(".delivery:not(form)").waitFor();
+    await p.locator(".delivery").waitFor();
     await p.getByRole("button",{name:"Share card"}).waitFor();
     console.log(
       "Font switching, permission trigger, search, persistence, manual entry and sharing passed",

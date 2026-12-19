@@ -336,7 +336,8 @@ function App() {
   currentPhotoTarget.current = {add,side,preview,putPrint};
   function putPrint(photo) {
     if (printIndex < 0) layers([...list, {...base,kind:"Photo",photo,depth:2}]);
-    else layers(list.map((item,i)=>i===printIndex ? {...item,photo} : item));
+    else change({pages: pages.map((page, face) => face !== printFace ? page :
+      page.map((item, i) => i === printIndex ? {...item, photo} : item))});
     reset();
   }
   async function upload(event) {
@@ -372,7 +373,9 @@ function App() {
     list = pages[side],
     obj = m===4 && list[sel]?.kind==="Photo" ? null : list[sel],
     target = obj || base;
-  const printIndex = m===4 ? list.findLastIndex(o=>o.kind==="Photo") : -1;
+  // A single Polaroid backs both faces. Preserve distinct photos on two-sided designs.
+  const printFace = m === 4 && !list.some(o => o.kind === "Photo") ? 1 - side : side;
+  const printIndex = m === 4 ? pages[printFace].findLastIndex(o => o.kind === "Photo") : -1;
   currentPhotoTarget.current.material = m;
   const metal = m === 2;
   // A pending renderer must never expose the untextured CSS card or 2D canvas.
@@ -990,15 +993,12 @@ function App() {
     }
     return location.href.split("#")[0] + cardHash(payload);
   }
-  function emailCard(event) {
+  async function shareCard(event) {
     event.preventDefault();
-    const address = event.currentTarget.elements.email.value.trim();
-    const body = encodeURIComponent(cardLink());
-    window.location.href = `mailto:${encodeURIComponent(address).replace("%40", "@")}?subject=A%20card%20for%20you&body=${body}`;
-  }
-  async function shareCard() {
-    const text = cardLink();
-    const data = { url: text };
+    const message = event.currentTarget.elements.message.value.trim();
+    const url = cardLink();
+    const data = message ? { text: message, url } : { url };
+    const text = message ? message + " " + url : url;
     M("");
     if (navigator.share) {
       try {
@@ -1277,21 +1277,17 @@ function App() {
           }
         >
           {mailing && stage === 5 && (
-            <div className="delivery">
-              <form onSubmit={emailCard}>
-                <Input type="email" name="email" required autoComplete="email"
-                  aria-label="Recipient email" placeholder="Send by email"
-                  trailing={<IconButton type="submit" label="Open email draft" title="Open email draft"><I.Send /></IconButton>} />
-              </form>
-              <Button variant="secondary" icon={msg === "Copied" ? <I.Check /> : <I.Share />}
-                onClick={shareCard}>
+            <form className="delivery" onSubmit={shareCard}>
+              <Input name="message" defaultValue="You’ve been sent a very special card" autoComplete="off" aria-label="Optional message"
+                placeholder="Add a little message" onChange={() => { M(""); U(""); }} />
+              <Button type="submit" variant="secondary" icon={msg === "Copied" ? <I.Check /> : <I.Share />}>
                 {msg === "Copied" ? "Copied" : "Share card"}
               </Button>
               {msg === "Select and copy" && (
-                <Input readOnly autoFocus aria-label="Card link"
+                <Input readOnly autoFocus aria-label="Message and card link"
                   value={link} onFocus={e => e.target.select()} />
               )}
-            </div>
+            </form>
           )}
           <div className="serving-paper" aria-hidden="true" />
           {(mailing || stage === 3) && (
@@ -1408,11 +1404,11 @@ function App() {
                   if (e.key==="Delete" || e.key==="Backspace") {
                     e.preventDefault();
                     e.stopPropagation();
-                    remove(printIndex);
+                    remove(printIndex, printFace);
                   }
                 }}
               >
-                <span><img draggable={false} alt="" src={list[printIndex].photo} /></span>
+                <span><img draggable={false} alt="" src={pages[printFace][printIndex].photo} /></span>
               </Pressable>
             )}
             <canvas key={m} ref={shellCanvas} width={900} height={1125}
@@ -1531,7 +1527,10 @@ function App() {
                       <ToolIcon name={t} />,
                       () => {
                         if(t==="Upload photo"){
-                          photoInput.current.click();
+                          if (printIndex >= 0) {
+                            fx("expand");
+                            reset("Select", "Upload photo");
+                          } else photoInput.current.click();
                           return;
                         }
                         const opens = ["Decorate", "Games"].includes(t);
@@ -1569,6 +1568,18 @@ function App() {
               </>
             }
           >
+            {panel === "Upload photo" && (
+              <MenuList className="gift-actions" aria-label="Photo actions">
+                <MenuItem icon={<I.Camera />} onSelect={() => {
+                  reset();
+                  photoInput.current.click();
+                }}>Replace photo</MenuItem>
+                <MenuItem icon={<I.Trash2 />} onSelect={() => {
+                  remove(printIndex, printFace);
+                  reset();
+                }}>Remove photo</MenuItem>
+              </MenuList>
+            )}
             {panel === "Gift card" && (
               <>
               {hasGame && <Checkbox label="Win to unlock" checked={doc.giftWin !== false}
@@ -1690,7 +1701,7 @@ function App() {
               </div>
               <small>{doc.from && "From " + doc.from}</small>
             </button>
-            Break the seal
+            You’ve been sent a very special card
           </div>
         </>
       )}

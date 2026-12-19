@@ -45,7 +45,7 @@ async function flow(p, b) {
   await p.getByRole("button", { name: "Insert card" }).click();
   await p.getByLabel("Your initials").fill("LS");
   await p.getByRole("button", { name: "Stamp seal" }).click();
-  await p.locator(".delivery:not(form)").waitFor();
+  await p.locator(".delivery").waitFor();
   await p.click("text=Copy card link");
   let url = await p.inputValue("[readonly]"),
     q = await b.newPage();

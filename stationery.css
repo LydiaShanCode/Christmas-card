@@ -515,8 +515,8 @@ section.mailing:not(.unwrapping) {
 .mailing:not(.unwrapping) .holder {
   width: min(63vw, 42cqh, 740px);
 }
-.delivery form { min-width: 0; }
-.delivery > .b-input { grid-column: 1 / -1; }
+.delivery > .b-input { min-width: 0; }
+.delivery > .b-input:last-child { grid-column: 1 / -1; }
 .delivery .b-input:not([data-invalid]):focus-within {
   border-color: var(--border-strong);
   box-shadow: var(--ql-inset);
@@ -525,7 +525,6 @@ section.mailing:not(.unwrapping) {
   .delivery .b-button, .exitMail .b-button { min-height: 44px; }
   .delivery .b-input { height: 44px; }
   .delivery input { font-size: 16px; }
-  .delivery .b-button--icon { width: 40px; }
   .exitMail { top: max(6px, env(safe-area-inset-top)); }
 }
 @media (max-height: 500px) and (orientation: landscape) {

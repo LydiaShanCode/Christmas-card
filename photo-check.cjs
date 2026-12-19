@@ -78,6 +78,7 @@ const { chromium } = require("playwright"),
     await click("Send");
     await p.locator(".delivery").waitFor();
     await p.locator(".delivery").waitFor();
+    await p.getByLabel("Optional message").fill("");
     await click("Share card");
     const url = await p.evaluate(() => window.copied);
     assert.ok(url.includes("#card="));
