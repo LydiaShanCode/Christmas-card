@@ -998,7 +998,6 @@ function App() {
     const message = event.currentTarget.elements.message.value.trim();
     const url = cardLink();
     const data = message ? { text: message, url } : { url };
-    const text = message ? message + " " + url : url;
     M("");
     if (navigator.share) {
       try {
@@ -1010,9 +1009,10 @@ function App() {
         if (error.name === "AbortError") return;
       }
     }
-    U(text);
+    // A pasted address must be a standalone URL, even with a share message.
+    U(url);
     try {
-      await navigator.clipboard.writeText(text);
+      await navigator.clipboard.writeText(url);
       M("Copied");
       fx("copy");
     } catch {
@@ -1281,10 +1281,10 @@ function App() {
               <Input name="message" defaultValue="You’ve been sent a very special card" autoComplete="off" aria-label="Optional message"
                 placeholder="Add a little message" onChange={() => { M(""); U(""); }} />
               <Button type="submit" variant="secondary" icon={msg === "Copied" ? <I.Check /> : <I.Share />}>
-                {msg === "Copied" ? "Copied" : "Share card"}
+                {msg === "Copied" ? "Link copied" : "Share card"}
               </Button>
               {msg === "Select and copy" && (
-                <Input readOnly autoFocus aria-label="Message and card link"
+                <Input readOnly autoFocus aria-label="Card link"
                   value={link} onFocus={e => e.target.select()} />
               )}
             </form>
