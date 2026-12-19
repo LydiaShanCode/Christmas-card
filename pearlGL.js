@@ -1,4 +1,4 @@
-import { sheetGeometry, sheetVertex, sheetFragment } from "./sheet";
+import { projectCard, sheetGeometry, sheetVertex, sheetFragment } from "./sheet";
 import {
   BufferGeometry,
   Float32BufferAttribute,
@@ -24,6 +24,7 @@ function shellGeometry() {
     uv = [],
     indices = [],
     faces = [];
+  const shadowPoints = [];
   const segments = 192,
     rings = 80;
   for (let k = -rings; k <= rings; k++) {
@@ -50,6 +51,8 @@ function shellGeometry() {
           ? 0
           : Math.sign(k) * swell * (0.056 - 0.048 * (x * x + y * y) + uneven);
       positions.push(x, -y * 1.25, z);
+      // Keep a sparse copy of both domes so the edge-on shadow has thickness.
+      if (k % 8 === 0 && i % 3 === 0) shadowPoints.push([x, -y * 1.25, z]);
       uv.push(0.5 + x, 0.5 + y);
       faces.push(Math.sign(k));
       if (k < rings) {
@@ -64,6 +67,7 @@ function shellGeometry() {
   geo.setAttribute("uv", new Float32BufferAttribute(uv, 2));
   geo.setAttribute("faceSign", new Float32BufferAttribute(faces, 1));
   geo.setIndex(indices);
+  geo.userData.shadowPoints = shadowPoints;
   geo.computeVertexNormals();
   return geo;
 }
@@ -119,13 +123,17 @@ const shared = `
 const vertexShader =
   shared +
   `
+  uniform float paddingScale;
+  uniform vec4 pose;
   attribute float faceSign;
   void main(){
     st=uv;
     front=max(faceSign,0.);
     localN=normal;
     float depth=max(texture2D(cuts,st).b,gameDepth(st))*front;
-    gl_Position=projectionMatrix*modelViewMatrix*vec4(position-normal*depth*.0013,1.);
+    vec4 view=modelViewMatrix*vec4(position-normal*depth*.0013,1.);
+    view.xyz+=pose.xyz;
+    ${projectCard}
   }
 `;
 const fragmentShader =
@@ -261,6 +269,7 @@ export function createCard(canvas, fail, stockId, artwork) {
   canvas.addEventListener("webglcontextlost", fail);
   return {
     stockId,
+    shadowPoints: mesh.geometry.userData.shadowPoints,
     captureMetal(points, pixels) {
       new Uint32Array(bytes.buffer).fill(0x8080);
       for (let i = 0; i < points.length; i += 5) {

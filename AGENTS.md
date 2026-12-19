@@ -22,6 +22,10 @@ Deploy to **Vercel** using the Vercel CLI's browser sign-in. Never ask for, crea
 
 ## Design system controls
 
+**Quiet Luxury is the default for every UI component unless the user explicitly requests an override.** Use the shared components from `./base` with the Quiet Luxury brand, including dialogs, toolbars, menus, inputs, checkboxes and their icons. Preserve the system’s typography, sizing, texture, shadows and interaction states. Keep app layout rules scoped to their containers. Never resize component glyphs through global SVG styles. Keep requested exceptions local to the requested element.
+
+Check the rendered component against the Quiet Luxury source in both mobile and desktop layouts, including checked, unchecked and keyboard focus states where applicable. Verify computed styles as well as imports.
+
 - Never use native HTML `<select>` elements, including in examples, prototypes, or brand-specific UI. Use the shared `Dropdown` built on `Menu` for single selection and `Menu` for actions.
 - If a control is missing, add and document it in design-system-base for all brands before using it. Keep Imprint's copy in sync.
 

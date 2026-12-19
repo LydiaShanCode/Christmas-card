@@ -76,7 +76,7 @@ export function pearlTurn(card, direction, swap, done, pearl) {
     Math.max(400, Math.round(card.clientWidth * devicePixelRatio)),
   );
   const h = Math.round(w * 1.25);
-  if (pearl && pearl.stockId !== 5) {
+  if (pearl) {
     const paper = pearl.stockId === 4 || pearl.stockId === 7;
     const shade = document.createElement("span");
     const duration = paper ? (pearl.stockId === 4 ? 780 : 680) : metalTurnMs;
@@ -111,7 +111,7 @@ export function pearlTurn(card, direction, swap, done, pearl) {
         angle,
         paper
           ? paperPose(card, pearl.stockId, angle, t, direction)
-          : metalPose(card, angle, t, direction),
+          : metalPose(card, angle, t, direction, pearl.shadowPoints),
       );
       if (t < 1) id = requestAnimationFrame(tick);
       else {
@@ -127,7 +127,7 @@ export function pearlTurn(card, direction, swap, done, pearl) {
       card.classList.add(paper ? "paper-turn" : "metal-turn");
       if (paper)
         pearl.rotate(0, paperPose(card, pearl.stockId, 0, 0, direction));
-      else pearl.rotate(0, metalPose(card, 0, 0, direction));
+      else pearl.rotate(0, metalPose(card, 0, 0, direction, pearl.shadowPoints));
     }
     id = requestAnimationFrame(tick);
     return { cancel };
@@ -141,7 +141,7 @@ export function pearlTurn(card, direction, swap, done, pearl) {
   const ctx = canvas.getContext("2d");
   const image = ctx.createImageData(w, h),
     pixels = image.data;
-  let texture = pearl ? null : capture(card, w, h);
+  let texture = capture(card, w, h);
   function draw(angle) {
     const c = Math.cos(angle),
       s = Math.sin(angle);
@@ -158,7 +158,6 @@ export function pearlTurn(card, direction, swap, done, pearl) {
         left.push(((100 * (mid - extent)) / w).toFixed(3) + "% " + y);
         right.push(((100 * (mid + extent)) / w).toFixed(3) + "% " + y);
       }
-      if (pearl) continue;
       const a = (radius * c) / extent,
         b = (thick * s) / extent;
       const end = Math.min(w, Math.ceil(mid + extent));
@@ -206,44 +205,41 @@ export function pearlTurn(card, direction, swap, done, pearl) {
       "--turn-outline",
       "polygon(" + left.concat(right.reverse()).join(",") + ")",
     );
-    if (pearl) pearl.rotate(angle);
-    else ctx.putImageData(image, 0, 0);
+    ctx.putImageData(image, 0, 0);
   }
   let frame,
     start,
     incoming = false;
   function cancel() {
     cancelAnimationFrame(frame);
-    pearl?.rotate(0);
     canvas.remove();
     card.style.removeProperty("--turn-outline");
     card.classList.remove("pearl-turn");
   }
   function tick(now) {
     start ??= now;
-    const progress = Math.min(1, (now - start) / 260);
-    if (incoming && progress === 1) {
+    const progress = Math.min(1, (now - start) / metalTurnMs);
+    const sweep = Math.PI * metalSweep(progress);
+    if (!incoming && sweep >= Math.PI / 2) {
+      draw(-direction * Math.PI / 2);
+      swap();
+      incoming = true;
+      frame = requestAnimationFrame((time) => {
+        texture = capture(card, w, h);
+        tick(time);
+      });
+      return;
+    }
+    if (progress === 1) {
       cancel();
       done();
       return;
     }
-    const phase = incoming ? 1 - progress : progress;
-    const sweep = (Math.PI / 2) * (1 - Math.cos((phase * Math.PI) / 2));
-    draw(direction * (incoming ? sweep : -sweep));
-    if (!incoming && progress === 1) {
-      swap();
-      incoming = true;
-      start = undefined;
-      frame = requestAnimationFrame(() => {
-        if (!pearl) texture = capture(card, w, h);
-        tick(performance.now());
-      });
-      return;
-    }
+    draw(direction * (incoming ? Math.PI - sweep : -sweep));
     frame = requestAnimationFrame(tick);
   }
   draw(0);
-  if (!pearl) card.append(canvas);
+  card.append(canvas);
   card.classList.add("pearl-turn");
   frame = requestAnimationFrame(tick);
   return { cancel };

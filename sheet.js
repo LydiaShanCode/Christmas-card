@@ -78,6 +78,14 @@ export function sheetGeometry(stock) {
   return geo;
 }
 
+export const projectCard = `
+   gl_Position=projectionMatrix*view;
+   if(paddingScale>1.){
+     gl_Position.xy/=paddingScale;
+     gl_Position.w=1.-(view.z+2.)/5.4;
+   }
+`;
+
 export const sheetVertex = `
  uniform float bend, paddingScale;
  uniform vec4 pose;
@@ -94,11 +102,7 @@ export const sheetVertex = `
    eye=vec3(-view.xy,5.4-view.z-2.);
    axisX=normalMatrix[0];
    axisY=normalMatrix[1];
-   gl_Position=projectionMatrix*view;
-   if(paddingScale>1.){
-     gl_Position.xy/=paddingScale;
-     gl_Position.w=1.-(view.z+2.)/5.4;
-   }
+   ${projectCard}
  }
 `;
 

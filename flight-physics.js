@@ -14,7 +14,7 @@ const obstacles = [
   { kind: "house", half: 28, height: 73 },
 ];
 
-export const paceAt = score => 285 + 255 * score / (score + 11);
+export const paceAt = score => 285 + 18 * score + 60 * score / (score + 1);
 
 // Draw without replacement, preferring a different height after each jump.
 function obstacle(run, x) {
@@ -77,13 +77,14 @@ export function advance(run, dt) {
   const last = run.items.at(-1);
   // Always allow time to land before the next takeoff, even at full pace.
   if (last.x < width) {
-    if (run.score + run.items.filter(item => !item.passed).length === finishScore) {
+    const nextScore = run.score + run.items.filter(item => !item.passed).length;
+    if (nextScore === finishScore) {
       run.finishX = last.x + paceAt(finishScore) * 1.1;
       return true;
     }
-    const difficulty = run.score / (run.score + 10);
-    const seconds = 1.23 - 0.15 * difficulty + Math.random() * (0.32 - 0.2 * difficulty);
-    run.items.push(obstacle(run, last.x + paceAt(run.score + 2) * seconds));
+    // The next gap runs mostly at the speed reached after passing the last obstacle.
+    const seconds = 1.32 - 0.017 * nextScore + Math.random() * 0.05;
+    run.items.push(obstacle(run, last.x + paceAt(nextScore) * seconds));
   }
   return true;
 }

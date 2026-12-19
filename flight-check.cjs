@@ -25,7 +25,9 @@ const assert = require("node:assert/strict");
   assert.ok(run.won && run.finishX <= deerX);
   for(let n=1;n<=15;n++) assert.ok(paceAt(n)>paceAt(n-1));
   assert.equal(cleared.size, 8);
-  assert.ok(paceAt(10) > paceAt(0) * 1.4);
+  assert.ok(paceAt(1) > paceAt(0) * 1.15);
+  assert.ok(paceAt(15) > paceAt(0) * 2);
+  for (let n = 1; n <= 15; n++) assert.ok(paceAt(n) - paceAt(n - 1) >= 18);
   assert.ok(paceAt(40) > paceAt(10));
   for (const obstacle of cleared.values()) {
     const collision = fresh();

@@ -78,7 +78,7 @@ export function GameSample({ kind, material, color }) {
 }
 
 // Stamp the character, starburst and score in one pass on the current stock.
-function resultArt(ctx, draw, bounce, cookies, score, won) {
+function resultArt(ctx, draw, bounce, cookies) {
   ctx.save();
   ctx.translate(width / 2, 72);
   const state = bounce ? freshSnowball() : cookies ? freshCookies() : fresh();
@@ -118,10 +118,28 @@ function resultArt(ctx, draw, bounce, cookies, score, won) {
       ctx.restore();
     }
   }
-  ctx.textAlign = "center";
-  ctx.font = "bold 42px Georgia, serif";
-  ctx.fillText(won ? "You won! · " + score + " points" : "Score " + score, 0, 123, 530);
   ctx.restore();
+}
+
+// Measure the stamped silhouette once per game and finish. The sled is much
+// shorter than Santa or the reindeer, so their canvas bounds aren't equivalent.
+const resultIcons = new Map();
+function resultIcon(key, draw, bounce, cookies) {
+  if (resultIcons.has(key)) return resultIcons.get(key);
+  const image = document.createElement("canvas");
+  image.width = width * 2;
+  image.height = height;
+  const ctx = image.getContext("2d");
+  ctx.scale(2, 2);
+  resultArt(ctx, draw, bounce, cookies);
+  const pixels = ctx.getImageData(0, 0, image.width, image.height).data;
+  let first = 3, last = pixels.length - 1;
+  while (first < last && pixels[first] < 8) first += 4;
+  while (last > first && pixels[last] < 8) last -= 4;
+  const row = index => Math.floor(index / (4 * image.width));
+  const icon = { image, top: row(first), height: row(last) - row(first) + 1 };
+  resultIcons.set(key, icon);
+  return icon;
 }
 
 export function CardGame({ layer, pearl, material, color, light, rise, enabled, testing, onWin }) {
@@ -172,16 +190,40 @@ export function CardGame({ layer, pearl, material, color, light, rise, enabled, 
       finish();
     }
     if (score !== null) {
-      ctx.clearRect(0, 0, width, height);
-      // Reserve the lower quarter for replay, including the score’s descenders.
-      ctx.save();
-      ctx.translate(width / 2, 0);
-      ctx.scale(.89, .89);
-      ctx.translate(-width / 2, 0);
-      resultArt(ctx, draw, bounce, cookies, score, won);
-      ctx.restore();
-      finish();
-      return;
+      const icon = resultIcon(layer.kind + material, draw, bounce, cookies);
+      const label = won ? "You won! · " + score + " points" : "Score " + score;
+      const game = ctx.canvas.parentElement;
+      const replay = game.querySelector(".b-button__label");
+      function layout() {
+        const px = game.clientWidth / width;
+        if (!px) return;
+        ctx.clearRect(0, 0, width, height);
+        ctx.save();
+        ctx.textAlign = "center";
+        ctx.font = '400 42px "Inter Variable", Inter, sans-serif';
+        ctx.letterSpacing = "-3px";
+        const metrics = ctx.measureText(label);
+        const scale = .89;
+        const artHeight = icon.height * scale / 2;
+        const textHeight = (metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent) * scale;
+        const buttonHeight = replay.offsetHeight / px;
+        const gap = Math.min(24 / px, (height - artHeight - textHeight - 4) / 2);
+        const top = Math.max(2, (height - artHeight - textHeight - buttonHeight - gap * 2) / 2);
+        const baseline = top + artHeight + gap + metrics.actualBoundingBoxAscent * scale;
+        ctx.drawImage(icon.image, 0, icon.top, icon.image.width, icon.height,
+          width * (1 - scale) / 2, top, width * scale, artHeight);
+        ctx.translate(width / 2, baseline);
+        ctx.scale(scale, scale);
+        ctx.fillText(label, 0, 0, 530);
+        ctx.restore();
+        const center = top + artHeight + textHeight + 2 * gap + buttonHeight / 2;
+        game.style.setProperty("--replay-center", center / height * 100 + "%");
+        finish();
+      }
+      const observer = new ResizeObserver(layout);
+      observer.observe(game);
+      observer.observe(replay);
+      return () => observer.disconnect();
     }
     paint(run.current || opening);
     if (!enabled || !running) {

@@ -27,7 +27,7 @@ import {
   Pressable,
   Dropdown,
   Slider,
-  Switch,
+  Checkbox,
 } from "./base";
 import * as I from "lucide-react";
 import "@fontsource/great-vibes/latin.css";
@@ -267,9 +267,9 @@ function App() {
   const mobile = React.useSyncExternalStore(watchScreen, () => narrowScreen.matches);
   const [appearance] = use(() => {
     try {
-      return localStorage.getItem("imprint-appearance") || "Light";
+      return localStorage.getItem("imprint-appearance") || "System";
     } catch {
-      return "Light";
+      return "System";
     }
   });
   React.useLayoutEffect(() => {
@@ -307,7 +307,8 @@ function App() {
     [link, U] = use(""),
     [msg, M] = use(""),
     [saved, A] = use(true),
-    [ready, R] = use(false),
+    [assetsReady, setAssetsReady] = use(false),
+    [painted, setPainted] = use(null),
     [guide, G] = use([]);
   const photoInput = useRef(null);
   const [loadingPhoto, setLoadingPhoto] = use(false);
@@ -355,15 +356,21 @@ function App() {
   const printIndex = m===4 ? list.findLastIndex(o=>o.kind==="Photo") : -1;
   currentPhotoTarget.current.material = m;
   const metal = m === 2;
-  const pearl = gpu?.stockId === m ? gpu : null;
+  // A pending renderer must never expose the untextured CSS card or 2D canvas.
+  // A resolved null renderer is a genuine fallback (including context loss).
+  const usesGPU = [2, 4, 5, 7].includes(m);
+  const renderTarget = usesGPU ? (gpu?.stockId === m ? gpu : null) : m;
+  const pearl = renderTarget?.renderer ?? null;
+  const canPaint = assetsReady && renderTarget !== null;
+  const ready = canPaint && painted === renderTarget;
   useEffect(() => {
-    if (![2,4,5,7].includes(m)) return;
+    if (!usesGPU) return;
     let dead = false, renderer;
-    const fallback = () => { if (!dead) setGPU(null); };
+    const fallback = () => { if (!dead) setGPU({ stockId: m, renderer: null }); };
     import("./pearlGL").then(({createCard}) => {
       if (dead) return;
       renderer = createCard(shellCanvas.current, fallback,m,cv.current);
-      setGPU(renderer);
+      setGPU({ stockId: m, renderer });
     }).catch(fallback);
     return () => {
       dead = true;
@@ -516,7 +523,7 @@ function App() {
       ),
     ]).finally(() => {
       clearMasks();
-      R(true);
+      setAssetsReady(true);
     });
   }, []);
   useEffect(() => {
@@ -532,7 +539,7 @@ function App() {
   useEffect(() => {
     hovered.current = null;
     const autoplay =
-      ready &&
+      canPaint &&
       preview &&
       !stage &&
       hasMotion &&
@@ -540,8 +547,9 @@ function App() {
       !matchMedia("(prefers-reduced-motion: reduce)").matches;
     replayStart.current = autoplay ? performance.now() : null;
     setPlaying(autoplay);
-  }, [doc, side, preview, stage, ready, hasMotion]);
+  }, [doc, side, preview, stage, canPaint, hasMotion]);
   useEffect(() => {
+    if (!canPaint) return;
     let timer;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     function paintCard() {
@@ -591,12 +599,13 @@ function App() {
     document.fonts.addEventListener("loadingdone", fontsReady);
     reduced.addEventListener("change", motionChange);
     paintCard();
+    setPainted(renderTarget);
     return () => {
       cancel();
       document.fonts.removeEventListener("loadingdone", fontsReady);
       reduced.removeEventListener("change", motionChange);
     };
-  }, [doc, side, ready, lightX, lightY, replayID, preview, stage, pearl]);
+  }, [doc, side, canPaint, lightX, lightY, replayID, preview, stage, renderTarget]);
   function exit() {
     U("");
     M("");
@@ -1074,10 +1083,12 @@ function App() {
       [{transform: "rotateX(180deg)"}, {transform: "rotateX(0deg)"}],
       {duration: 390, easing: "steps(4)"}
     );
-    card.animate(beats.map(t => ({
+    const settle = beats.map(t => ({
       transform: `translateY(${dy * (1-t)}px) scale(${scale + (1-scale)*t})`,
       easing: "step-end",
-    })), 480);
+    }));
+    card.animate(settle, 480);
+    card.parentElement.querySelector(".gift-carrier")?.animate(settle, 480);
   }, [stage]);
   function beginShare() {
     const card = cv.current.parentElement;
@@ -1281,9 +1292,13 @@ function App() {
               </>
             )}
           </div>
-          {gated && !stage && (
-            <div ref={giftTarget} className="gift-peek recipient-gift" aria-hidden="true"
-              style={{ visibility: reward ? "hidden" : undefined }} />
+          {recipient && destination && (stage === 3 || !stage) && (
+            <div className="gift-carrier">
+              <Pressable ref={giftTarget} className="gift-peek recipient-gift"
+                aria-label="Reveal gift card" disabled={locked || !!stage}
+                onClick={() => showReward(true)}
+                style={{ visibility: reward ? "hidden" : undefined }} />
+            </div>
           )}
           {!preview && (
             <Pressable ref={giftTarget} className="gift-peek" aria-label="Gift card options"
@@ -1375,7 +1390,7 @@ function App() {
               </>}
             {list.map(
               (layer, i) =>
-                isGame(layer) && (
+                ready && isGame(layer) && (
                   <CardGame
                     pearl={pearl}
                     key={layer.kind + side + "-" + i + "-" + preview + "-" + (panel === "Play")}
@@ -1455,6 +1470,9 @@ function App() {
               <div key={g} className={g} />
             ))}
           </div>
+          {locked && !stage && (
+            <Pressable className="flip-hint" onClick={flipCard}>Click to flip card</Pressable>
+          )}
         </div>
       </section>
       {!preview && (
@@ -1519,7 +1537,7 @@ function App() {
           >
             {panel === "Gift card" && (
               <>
-              {hasGame && <Switch label="Win to unlock" checked={doc.giftWin !== false}
+              {hasGame && <Checkbox label="Win to unlock" checked={doc.giftWin !== false}
                 onChange={giftWin => change({giftWin})} />}
               <MenuList className="gift-actions" aria-label="Gift card actions">
                 <MenuItem icon={<I.Link2 />} onSelect={() => openGift(giftTarget.current, 8)}>Edit link</MenuItem>
@@ -1605,25 +1623,8 @@ function App() {
           </div>
         </>
       )}
-      {recipient && !stage && destination && (
-        <div className="gift-open">
-          {locked ? (
-            <Button icon={<I.LockKeyhole />} disabled={list.some(isGame)} onClick={flipCard}>
-              {list.some(isGame) ? "Win a game to unlock your gift" : "Flip to play for your gift"}
-            </Button>
-          ) : gated ? (
-            <Button icon={<I.Gift />} onClick={() => showReward(true)}>View gift card</Button>
-          ) : (
-            <>
-              <Button icon={<I.Gift />} trailing={<I.ArrowUpRight />}
-                onClick={() => window.open(destination.href, "_blank", "noopener,noreferrer")}>
-                Open gift card
-              </Button>
-              <small>{destination.hostname}</small>
-            </>
-          )}
-          {reward && <GiftReward url={destination} source={giftTarget} close={() => showReward(false)} />}
-        </div>
+      {recipient && !stage && destination && !locked && reward && (
+        <GiftReward url={destination} source={giftTarget} close={() => showReward(false)} />
       )}
       {stage === 1 && (
         <>

@@ -97,12 +97,14 @@ const assert = require("node:assert/strict");
     await q.goto(url);
     await q.locator('[aria-label="Bow wax seal"] .wax-die').waitFor();
     assert.match(await q.locator(".envelope").innerText(), /Alex/);
-    assert.equal(await q.locator(".gift-open").count(), 0);
+    assert.equal(await q.locator(".recipient-gift").count(), 0);
     await q.locator(".envelope button").click();
     await q.locator(".unwrapping").waitFor({ state: "detached" });
     await q.waitForSelector(".card.ready");
     await q.evaluate(() => (window.open = (url) => (window.giftURL = url)));
-    await q.getByRole("button", { name: "Open gift card" }).click();
+    const insert = q.getByRole("button", { name: "Reveal gift card" });
+    await insert.click({position: {x: 0.94 * await insert.evaluate(el => el.clientWidth), y: 60}});
+    await q.locator(".reward-caption").click();
     assert.equal(
       await q.evaluate(() => window.giftURL),
       "https://example.org/gift?id=123#code",

@@ -443,21 +443,17 @@ main { --letter-width: min(60vw, 31dvh, 740px); }
   visibility: hidden;
   transition: visibility 0s var(--flap-handoff);
 }
-.gift-open {
+.flip-hint {
   position: absolute;
-  bottom: max(12px, env(safe-area-inset-bottom));
+  top: 108%;
   left: 50%;
   translate: -50% 0;
-  display: grid;
-  justify-items: center;
-  gap: 4px;
-  z-index: 5;
+  white-space: nowrap;
+  min-height: 44px;
+  font: var(--text-mini);
+  color: light-dark(var(--text-tertiary), var(--chalk));
 }
-.gift-open small {
-  overflow-wrap: anywhere;
-  max-width: min(68vw, 340px);
-}
-main:has(.gift-open) section.preview { bottom: 74px; }
+section.preview:not(.mailing):has(.gift-carrier) { bottom: 74px; }
 .mailing .share-entry :is(.stationery, .card, .pocket-flap) {
   transition: none;
 }

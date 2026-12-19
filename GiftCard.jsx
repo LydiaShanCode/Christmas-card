@@ -1,6 +1,12 @@
 import React, { useLayoutEffect, useRef, useState } from "react";
-import { Button, Input, IconButton, Switch } from "./base";
+import { Button, Input, IconButton, Checkbox, Pressable } from "./base";
 import { Check, X, Trash2 } from "lucide-react";
+
+// Undo the eight-degree rotation in the insert’s viewport bounding box.
+function insertWidth(rect) {
+  const angle = 8 * Math.PI / 180;
+  return rect.width / (Math.cos(angle) + (1028 / 768) * Math.sin(angle));
+}
 
 export function GiftEditor({
   origin,
@@ -48,7 +54,7 @@ export function GiftEditor({
     const x = origin.x + origin.width / 2 - box.x - box.width / 2;
     const y = origin.y + origin.height / 2 - box.y - box.height / 2;
     const scale =
-      (origin.angle === 90 ? origin.height : origin.width) / box.width;
+      (origin.angle === 8 ? insertWidth(origin) : origin.angle === 90 ? origin.height : origin.width) / box.width;
     import("./giftGL")
       .then(({ giftModel }) => giftModel(canvas.current))
       .then((gl) => {
@@ -100,7 +106,8 @@ export function GiftEditor({
         const k = ease((t - 0.38) / 0.62);
         const x = dest.x + dest.width / 2 - box.x - box.width / 2;
         const y = dest.y + dest.height / 2 - box.y - box.height / 2;
-        face.current.style.transform = `translate(${x * k}px,${y * k - 44 * Math.sin(Math.PI * k)}px) rotate(${8 * k}deg)`;
+        const scale = 1 + (insertWidth(dest) / box.width - 1) * k;
+        face.current.style.transform = `translate(${x * k}px,${y * k - 44 * Math.sin(Math.PI * k)}px) rotate(${8 * k}deg) scale(${scale})`;
       },
       () => close(url.href, gated),
     );
@@ -156,7 +163,7 @@ export function GiftEditor({
               <small role="alert">Enter a valid https:// link.</small>
             )}
             {hasGame && (
-              <Switch
+              <Checkbox
                 label="Win to unlock"
                 checked={gated}
                 onChange={setGated}
@@ -186,20 +193,32 @@ function ease(n) {
 export function GiftReward({ url, source, close }) {
   const dialog = useRef(null);
   const face = useRef(null);
-  const [copy, setCopy] = useState("Copy link");
+  const [manual, setManual] = useState(false);
   useLayoutEffect(() => {
     const el = dialog.current;
     el.showModal();
+    const lace = source.current.closest(".holder").querySelector(".serving-paper");
+    const link = face.current.parentElement;
+    const positionCaption = () => {
+      const clearance = lace.getBoundingClientRect().bottom - link.getBoundingClientRect().top + 12;
+      link.style.setProperty("--lace-clearance", clearance + "px");
+    };
+    const observer = new ResizeObserver(positionCaption);
+    observer.observe(lace);
+    observer.observe(link);
+    observer.observe(el);
+    positionCaption();
     const from = source.current.getBoundingClientRect();
     const to = face.current.getBoundingClientRect();
+    const scale = insertWidth(from) / to.width;
     const dx = from.x + from.width / 2 - to.x - to.width / 2;
     const dy = from.y + from.height / 2 - to.y - to.height / 2;
     if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
       face.current.animate(
         [
-          { transform: `translate(${dx}px,${dy}px) rotate(8deg)` },
+          { transform: `translate(${dx}px,${dy}px) rotate(8deg) scale(${scale})` },
           {
-            transform: `translate(${dx + 36}px,${dy - 42}px) rotate(12deg)`,
+            transform: `translate(${dx + 36}px,${dy - 42}px) rotate(12deg) scale(${scale})`,
             offset: 0.32,
           },
           { transform: "translateY(-6px) rotate(-2deg)", offset: 0.84 },
@@ -208,15 +227,19 @@ export function GiftReward({ url, source, close }) {
         { duration: 780, easing: "ease-in-out" },
       );
     }
-    return () => el.close();
+    return () => { observer.disconnect(); el.close(); };
   }, [source]);
-  async function copyGift() {
+  function openGift() {
+    // Start both operations in the original tap while user activation is live.
     try {
-      await navigator.clipboard.writeText(url.href);
-      setCopy("Copied");
+      navigator.clipboard.writeText(url.href).then(
+        () => setManual(false),
+        () => setManual(true),
+      );
     } catch {
-      setCopy("manual");
+      setManual(true);
     }
+    window.open(url.href, "_blank", "noopener,noreferrer");
   }
   return (
     <dialog
@@ -228,34 +251,21 @@ export function GiftReward({ url, source, close }) {
         if (e.target === dialog.current) close();
       }}
     >
-      <div className="gift-face" ref={face}>
-        <IconButton className="gift-close" label="Close gift" onClick={close}>
-          <X />
-        </IconButton>
-      </div>
-      <div className="reward-actions">
-        <strong className="ql-editorial">Gift unlocked!</strong>
-        <small>{url.hostname}</small>
-        <div className="row">
-          <Button
-            onClick={() =>
-              window.open(url.href, "_blank", "noopener,noreferrer")
-            }
-          >
-            Open gift card
-          </Button>
-          {copy !== "manual" && <Button onClick={copyGift}>{copy}</Button>}
-        </div>
-        {copy === "manual" && (
-          <Input
-            aria-label="Gift link"
-            autoFocus
-            readOnly
-            value={url.href}
-            onFocus={(e) => e.target.select()}
-          />
-        )}
-      </div>
+      <IconButton className="gift-close" label="Close gift" onClick={close}>
+        <X />
+      </IconButton>
+      <Pressable className="reward-link" aria-label="Click to open" onClick={openGift}>
+        <span className="gift-face" ref={face} aria-hidden="true" />
+        {!manual && <span className="reward-caption">Click to open</span>}
+      </Pressable>
+      {manual && (
+        <Input
+          aria-label="Gift link"
+          readOnly
+          value={url.href}
+          onFocus={(e) => e.target.select()}
+        />
+      )}
     </dialog>
   );
 }

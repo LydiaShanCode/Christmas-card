@@ -1,8 +1,11 @@
 /* Imprint's neutral palette for Quiet Luxury. Physical stationery has its own palette. */
 html[data-brand="quiet-luxury"],
 html[data-brand="quiet-luxury"] [data-theme] {
+  /* Match Gift card link for ordinary UI text in each scheme. */
+  --text-primary: var(--text-tertiary);
+  --text-secondary: var(--text-tertiary);
   --imprint-stock: #fafafa;
-  --bg-canvas: light-dark(#dadada, #191919);
+  --bg-canvas: light-dark(#ffffff, #51634d);
   --bg-surface: light-dark(var(--imprint-stock), #292929);
   --bg-raised: var(--bg-surface);
   --bg-well: light-dark(#eeeeee, #191919);

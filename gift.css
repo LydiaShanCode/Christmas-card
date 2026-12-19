@@ -52,8 +52,10 @@
 }
 .gift-peek {
   position: absolute;
-  right: min(-11%, calc(100% - var(--gift-width) * 1.09));
-  bottom: max(min(-14%, calc(50% + 110px - 50dvh)), min(5%, calc(100% - var(--gift-width) * 1.4)));
+  /* The tucked insert scales with the stationery, independently of the form. */
+  --gift-width: min(48%, 326px);
+  right: max(-11%, calc(60% - 50vw + 6px));
+  bottom: -4%;
   background: url("./tools/gift.png") center / cover;
   transform: rotate(8deg);
   transform-origin: center;
@@ -70,7 +72,7 @@
   .gift-peek {
     transition: transform 0.32s ease;
   }
-  .gift-peek:not([hidden]):not([data-flying]) {
+  .gift-peek:where(:not(.recipient-gift, [hidden], [data-flying])) {
     animation: tuck-gift 0.38s ease-out;
   }
 }
@@ -135,7 +137,7 @@
   align-content: center;
   gap: 10px;
 }
-.gift-face .gift-close {
+.gift-editor .gift-close {
   position: absolute;
   top: 8px;
   right: 8px;
@@ -144,10 +146,6 @@
   color: var(--text-tertiary);
   font-size: 26px;
   line-height: 1.15;
-}
-.gift-editor .gift-face .b-input:not([data-invalid]):focus-within {
-  border-color: var(--border-strong);
-  box-shadow: var(--ql-inset);
 }
 .gift-face small {
   font: var(--text-mini);
@@ -161,24 +159,63 @@
     font-size: 16px;
   }
 }
-.recipient-gift { pointer-events:none; }
+/* Same bounds as the letter so the final zoom keeps the two pieces together. */
+.gift-carrier {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.gift-carrier .recipient-gift {
+  animation: none;
+  opacity: 1;
+}
+.gift-carrier .recipient-gift:enabled {
+  pointer-events: auto;
+}
+.gift-carrier .recipient-gift:disabled {
+  transform: rotate(8deg);
+}
+.unwrapping .gift-carrier {
+  animation: trail-letter var(--reveal);
+}
+/* Start inside the pocket, then follow the letter a beat behind its lift. */
+@keyframes trail-letter {
+  0% { translate: -37% -28%; }
+  12% { translate: -37% -24.56%; }
+  22% { translate: -37% -19.4%; }
+  33% { translate: -34% -13%; }
+  43% { translate: -28% -9%; }
+  49% { translate: -21% -10%; }
+  55% { translate: -12% -13%; }
+  61% { translate: -4% -20%; }
+  67% { translate: 4% -29%; }
+  73% { translate: 9% -36%; }
+  78% { translate: 10% -41%; }
+  83% { translate: 8% -43%; }
+  88% { translate: 5% -44%; }
+  93% { translate: 2% -44%; }
+  97%, 100% { translate: 0 -44%; }
+}
 .gift-reward[open] { align-content:center; gap:12px; overflow:auto; padding:12px; }
 .gift-reward .gift-face { background:url("./tools/gift.png") center / cover; color-scheme:light; }
 .gift-reward .gift-face::before,.gift-reward .gift-face::after { display:none; }
-.reward-actions {
-  display:grid;
-  gap:6px;
-  justify-items:center;
-  padding:12px 18px;
-  border-radius:var(--radius-surface);
-  background:var(--bg-raised) var(--ql-stock) 0 0 / 304px;
-  box-shadow:var(--shadow-low);
-  max-width:94vw;
-  overflow-wrap:anywhere;
+.gift-reward .reward-link {
+  display: grid;
+  justify-items: center;
+  gap: 0;
+  font: inherit;
+  color: var(--text-primary);
+  letter-spacing: -.015em;
 }
-.reward-actions strong {font-size:24px}
-.reward-actions small {color:var(--text-secondary)}
-[data-page="Gift card"] .b-switch {padding:6px 8px}
+.gift-reward .reward-caption {
+  position: absolute;
+  top: max(calc(100% + 16px), var(--lace-clearance));
+  white-space: nowrap;
+}
+.gift-reward .reward-link { position: relative; }
+.gift-reward .b-input { width: min(326px, 86vw); }
+[data-page="Gift card"] .b-checkbox { padding: 6px 8px; }
+.gift-face .b-checkbox { justify-self: start; min-height: 36px; }
 @media(max-height:520px) {
   .gift-reward[open] {align-content:safe center;}
   .gift-reward .gift-face {max-width:32dvh}

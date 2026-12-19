@@ -335,27 +335,22 @@ export function stampMetal(metal, points, opacity, press) {
   reflect(metal, points, 1, opacity, press);
 }
 function reflect(metal, points, weight, opacity = 1, press = 1) {
-  const { image, u, v, dx, dy, tooth, r, g, b } = metal;
+  const { image, dx, dy, tooth, r, g, b } = metal;
   const d = image.data;
+  // Keep the sheet's broad reflections in makeMetal. All dies share one
+  // upper-left light that follows tilt regardless of where the mark sits.
+  const lx = .65 - dx * .65, ly = .76 - dy * .65;
+  const strength = weight / sqrt(lx * lx + ly * ly);
   for (let j = 0; j < points.length; j += 5) {
     const p = points[j],
       i = p * 4,
       nx = press * points[j + 1],
       ny = press * points[j + 2];
-    const X = u[p] + dx,
-      Y = v[p] + dy;
+    const facing = (nx * lx + ny * ly) * strength / sqrt(.48 + nx * nx + ny * ny);
     const a = clamp((abs(nx) + abs(ny)) * 2);
-    const local = studio[studioIndex(X, Y)];
-    const value =
-      local + (studio[studioIndex(X + nx, Y + ny)] - local) * weight;
-    const shine = max(0, value - 199);
-    // Accumulate the change in reflected light. Overlapping masks must
-    // not erase a line or a printed layer under a shallow bevel.
-    const burnished = tooth[p] * (0.93 + 0.24 * clamp(Y * 2 + 0.3)) * 0.47 * a;
-    const tint = (value - local) / 197;
+    const tint = .32 * facing;
     const reflection =
-      shine * (0.16 + max(0, 166 - g) * 0.015) * a -
-      burnished -
+      12 * max(0, facing) * facing - tooth[p] * .47 * a -
       (points[j + 3] + points[j + 4] * 27) * shadowWeight(p);
     d[i] += opacity * (r * tint + reflection);
     d[i + 1] += opacity * (g * tint + reflection);

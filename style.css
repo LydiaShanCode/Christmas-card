@@ -25,7 +25,8 @@ button {
   color: inherit;
   font: inherit;
 }
-svg {
+/* Only size standalone Lucide icons. Shared controls own their glyphs. */
+:where(svg.lucide:not([class^="b-"] *, [class*=" b-"] *)) {
   width: 18px;
   height: 18px;
   stroke-width: 1.7;
@@ -53,8 +54,16 @@ main,
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
   pointer-events: none;
-  background: url("./round-lace.png") center / contain no-repeat;
+  --lace: url("./round-lace.png") center / contain no-repeat;
+  background: var(--lace);
   filter: saturate(0.12) brightness(.97) contrast(1.06);
+}
+html[data-theme="light"] .serving-paper {
+  background-color: #cbdbbc;
+  background-blend-mode: multiply;
+  -webkit-mask: var(--lace);
+  mask: var(--lace);
+  filter: none;
 }
 header,
 .row,
@@ -133,11 +142,9 @@ section {
   height: 100%;
   touch-action: none;
 }
-.card:not(.ready) > canvas {
+.card:not(.ready) {
   opacity: 0;
-}
-.card.ready > canvas {
-  transition: opacity 0.28s ease;
+  pointer-events: none;
 }
 .card::after {
   content: "";
@@ -930,7 +937,7 @@ nav.editor-tools[data-page] {
   backdrop-filter: blur(.7px) saturate(.30);
 }
 .card.paper-turn::before { content: none; }
-.card.paper-turn > .paper-shade {
+.card.sheet-turn > .paper-shade {
   visibility: visible;
   filter: blur(calc(.4px + 6px * var(--altitude)));
   mask: url("./shadow-grain.svg") repeat 0 0 / 128px;
