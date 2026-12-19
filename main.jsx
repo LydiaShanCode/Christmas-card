@@ -1476,6 +1476,14 @@ function App() {
                 }
                 details={
                   <>
+                    {m === 7 && options(
+                      "Finish", obj.cardstockInk ? "Black ink" : "Embossed",
+                      ["Embossed", "Black ink"],
+                      value => edit({
+                        cardstockInk: value === "Black ink",
+                        ...(value === "Black ink" && obj.animation === "Press" ? {animation: "Auto"} : {}),
+                      }),
+                    )}
                     {finishDetails}
                     {motionControl(obj, "Animation", (animation) =>
                       edit({ animation }),

@@ -21,6 +21,7 @@ import {
 export function finishFor(layer, m) {
   if (m === 4) return "Ink";
   if (m === 5) return "Engrave";
+  if (m === 7 && layer.text != null && layer.cardstockInk) return "Ink";
   if ([2, 7].includes(m)) return "Emboss";
   return layer.finish;
 }
@@ -613,6 +614,13 @@ export function render(
         a = (opacity * alpha[i]) / 255,
         off = 4 * (W + 1),
         edge = 0;
+      if (m === 7 && f === "Ink") {
+        // Anchor ink uptake to the same fibres as the sheet, even during write-on.
+        const tooth = cardstockPulp[i >> 2];
+        const density = Math.min(.97, .88 - .018 * tooth - .035 * Math.max(0, tooth - 4));
+        for (let k = i - 3; k < i; k++) d[k] *= 1 - a * density;
+        continue;
+      }
       if (m === 4) {
         // Soften hard mask edges and let the underlying stock show through.
         const neighbours =

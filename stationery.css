@@ -8,7 +8,7 @@
 .stationery {
   position: absolute;
   /* A quarter turn gives the 4:5 card a footprint of 125% by 80%. */
-  inset: 7% -17%;
+  inset: 7% var(--pocket-inset, -17%);
   transform: var(--envelope-rest, translateY(1%) rotate(2.5deg));
   background: var(--stock) center / cover;
   --cast:
@@ -507,6 +507,7 @@ main:has(.gift-open) section.preview { bottom: 74px; }
 /* The open card and pocket span 1.89 holder heights (2.3625 widths).
    Keep the same stage throughout the motion. Controls use the space freed by the card. */
 section.mailing:not(.unwrapping) {
+  --pocket-inset: -17%;
   --gift-gap: clamp(10px, 1.7dvh, 20px);
   --top-space: max(56px, calc(env(safe-area-inset-top) + 48px));
   --bottom-space: calc(76px + env(safe-area-inset-bottom));
@@ -537,12 +538,16 @@ section.mailing:not(.unwrapping) {
     --bottom-space: calc(85px + env(safe-area-inset-bottom));
     --gift-gap: 6px;
   }
+}
+@media (max-width: 760px) {
   .delivery {
-    width: min(94vw, 448px);
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
+    left: var(--pocket-inset);
+    right: var(--pocket-inset);
+    width: auto;
+    translate: none;
+    grid-template-columns: minmax(0, 1fr);
   }
-
+  .delivery > .b-button { width: 100%; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .delivery { animation: delivery-in .28s ease-out both; }
