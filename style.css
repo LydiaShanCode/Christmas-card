@@ -1035,27 +1035,21 @@ nav.editor-tools[data-page] {
   .instant-print > span, .card.vellum > .instant-print { transition: none; }
 }
 
-.dock-share {
-  display: flex;
-  align-items: center;
-  margin-left: 5px;
-  padding-left: 8px;
-  border-left: 1px solid var(--border-default);
-}
-
-
-.dock-share .b-button.b-button--icon svg { color: var(--icon-faint); }
-.dock-share .b-button--icon { position: relative; }
-.dock-share .b-button--icon::after {
-  content: "";
-  position: absolute;
-  inset: -5px;
+@media (max-width: 760px) {
+  header .row:last-child { gap: 10px; }
+  header .b-button--icon[aria-label="Send"] { position: relative; }
+  header .b-button--icon[aria-label="Send"] svg { color: var(--icon-faint); }
+  header .b-button--icon[aria-label="Send"]::after {
+    content: "";
+    position: absolute;
+    inset: -5px;
+  }
 }
 
 /* Only the long pen runs past the tray edge. */
 @media (max-width: 760px) {
   nav.editor-tools:not([data-page]) {
-    --slot: min(54px, calc((100vw - 86px) / 9.15));
+    --slot: min(54px, calc((100vw - 38px) / 9.15));
     --tray: clamp(52px, calc(var(--slot) * 1.62), 86px);
     bottom: 0;
     padding: 0 8px env(safe-area-inset-bottom);

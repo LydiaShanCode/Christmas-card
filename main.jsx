@@ -1260,7 +1260,11 @@ function App() {
               S(!sound);
               if (!sound) play("enabled");
             })}
-            {!mobile && (
+            {mobile ? (
+              <IconButton variant="secondary" label="Send" disabled={!ready} onClick={beginShare}>
+                <I.Send aria-hidden="true" />
+              </IconButton>
+            ) : (
               <Button variant="secondary" aria-label="Send" disabled={!ready} onClick={beginShare}>Send</Button>
             )}
           </div>
@@ -1555,13 +1559,6 @@ function App() {
                   if(destination) {fx("expand");reset("Select","Gift card");}
                   else openGift(e.currentTarget.querySelector("img"), mobile ? 0 : 90);
                 }, !!giftOrigin)}
-                {mobile && (
-                  <div className="dock-share">
-                    <IconButton variant="secondary" label="Send" disabled={!ready} onClick={beginShare}>
-                      <I.Send aria-hidden="true" />
-                    </IconButton>
-                  </div>
-                )}
               </>
             }
           >
