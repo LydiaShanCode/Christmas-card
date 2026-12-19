@@ -33,7 +33,7 @@ import * as I from "lucide-react";
 import "@fontsource/great-vibes/latin.css";
 import "@fontsource/pinyon-script/latin.css";
 import "@fontsource/caveat/latin.css";
-import { strToU8, strFromU8, zlibSync, unzlibSync } from "fflate";
+import { cardHash, readCard, migrateLegacy } from "./sharedCard.js";
 import {
   clearMasks,
   finishFor,
@@ -129,23 +129,12 @@ function giftURL(value) {
   }
 }
 
-let recipient = location.hash.startsWith("#card="),
-  start = initial;
+const recipient = location.hash.startsWith("#card=");
+let start = initial, invalidLink = false;
 try {
-  start = recipient
-    ? JSON.parse(
-        strFromU8(
-          unzlibSync(
-            Uint8Array.from(atob(location.hash.slice(6)), (a) =>
-              a.charCodeAt(0),
-            ),
-          ),
-        ),
-      )
-    : JSON.parse(localStorage.imprint);
+  start = recipient ? readCard(location.hash) : JSON.parse(localStorage.imprint) ?? initial;
 } catch {
-  if (recipient) alert("Incomplete card link");
-  recipient = false;
+  invalidLink = recipient;
 }
 // Only retire the untouched starter. Never replace an edited card or a recipient link.
 if (!recipient && start !== initial) {
@@ -189,13 +178,6 @@ if (!recipient && start !== initial) {
   };
   if (JSON.stringify(start) === JSON.stringify(legacy)) start = initial;
 }
-// Preserve placement when opening cards made with the earlier flying game.
-for (const layers of start?.pages || []) {
-  for (const layer of layers) {
-    if (["Garland", "Stocking"].includes(layer.kind)) layer.kind = "Cookie Invasion";
-    if (layer.kind === "Winter flight") layer.kind = "Reindeer run";
-  }
-}
 // Retire Cotton in local drafts while preserving previously shared cards.
 if (!recipient && start?.m === 1) {
   const palette = [...start.palette];
@@ -211,44 +193,7 @@ if (
 ) {
   start = { ...start, env: initial.env };
 }
-// Older links and drafts stored [front, inside, back]. Keep both sets
-// of artwork visible, arranging two occupied faces side by side.
-if (start?.pages?.length === 3) {
-  const [front, inside, back] = start.pages;
-  const half = (layers, offset) =>
-    layers.map((o) => ({
-      ...o,
-      x: offset + o.x / 2,
-      y: 960 / 4 + o.y / 2,
-      s: o.s / 2,
-    }));
-  const reverse =
-    inside.length && back.length
-      ? [...half(inside, 0), ...half(back, 1500 / 2)]
-      : inside.length
-        ? inside
-        : back;
-  const { pop, ...card } = start;
-  start = {
-    ...card,
-    format: ["Folded", "Pop-up"].includes(card.format) ? "Flat" : card.format,
-    pages: [front, reverse],
-  };
-}
-// Fit old landscape compositions once, keeping each layer upright.
-if (start.orientation !== "portrait") {
-  const fit = W / 1500;
-  start = {
-    ...start,
-    orientation: "portrait",
-    pages: start.pages.map(page => page.map(o => ({
-      ...o,
-      x: o.x * fit,
-      y: H / 2 + (o.y - 480) * fit,
-      s: o.kind === "Border" ? o.s : o.s * fit,
-    }))),
-  };
-}
+if (!recipient && start !== initial) start = migrateLegacy(start);
 const narrowScreen = matchMedia("(max-width: 760px)");
 function watchScreen(change) {
   narrowScreen.addEventListener("change", change);
@@ -1001,10 +946,7 @@ function App() {
   function cardLink() {
     const payload = { ...doc, initials: undefined, gift: destination?.href,
       giftWin: destination && hasGame && doc.giftWin !== false ? true : undefined };
-    let data = zlibSync(strToU8(JSON.stringify(payload))),
-      s = "";
-    for (let b of data) s += String.fromCharCode(b);
-    return location.href.split("#")[0] + "#card=" + btoa(s);
+    return location.href.split("#")[0] + cardHash(payload);
   }
   function emailCard(event) {
     event.preventDefault();
@@ -1720,4 +1662,6 @@ function App() {
     </main>
   );
 }
-createRoot(document.getElementById("root")).render(<App />);
+createRoot(document.getElementById("root")).render(
+  invalidLink ? <p role="alert">This card couldn’t be opened. Check the full link or ask the sender to share it again.</p> : <App />
+);

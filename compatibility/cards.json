@@ -1,0 +1,600 @@
+{
+  "1-0": {
+    "hash": "#card=eJzdUD1OwzAYvUr1dY1QHNqozYpg6NClA0PVwbU/pxaJHTluaam6cQ1OwDG4CSfhOUxIMMKAl++97/f5namlSmTUyYZjZKrWNC51zkJSRmNjDJsBqUJN1DShYjrha52Qlpr1Z1/Opd4OaGZKHqqYxaNNRsaHVkaq6M43mEAxerCVbAFN8FBACw8stQ7c96Ag7A4AY2YWKh15lMfE54WYihl4H2XbIbP0jkE7WTMm1+szIeBH6C7zPKMTYoEYPCQgKt/48GWTsc72O6Ru263H+Yw0dxEJbOmjjQqwTPDUwCDojtah6cE6DXpvXeQwMo2td5Eu2Tf3hfgVAca75OqND3Ct806zU8mK3j6hTeRzOApVDj2Kk8hU66Syrh6ENBbOVeKqgKZ9OAAjGfmYli78iffH0dK/vTaj95dnumyyP7d2FWX90+H/4enm8gHgiAjy",
+    "expected": {
+      "m": 1,
+      "palette": [
+        "#6d0e1a",
+        "#fffefa",
+        "#c2c4c5",
+        "#254e3d",
+        "#dadeda",
+        "#f0e6db",
+        "#f8f6ed",
+        "#ffffff"
+      ],
+      "format": "Flat",
+      "to": "Sam",
+      "from": "Jo",
+      "address": "",
+      "env": "#eee1ca",
+      "wax": "#921518",
+      "stamp": "None",
+      "pages": [
+        [
+          {
+            "s": 0.8,
+            "x": 480,
+            "y": 862,
+            "rot": 0,
+            "color": "#921518",
+            "finish": "Emboss",
+            "depth": 1,
+            "stitch": 6,
+            "style": "Satin",
+            "kind": "Reindeer run"
+          },
+          {
+            "s": 0.8,
+            "x": 480,
+            "y": 1262,
+            "rot": 0,
+            "color": "#921518",
+            "finish": "Emboss",
+            "depth": 1,
+            "stitch": 6,
+            "style": "Satin",
+            "font": "Correspondence",
+            "size": 109,
+            "align": "center",
+            "spacing": 0,
+            "line": 1.2,
+            "curve": 0,
+            "text": "Joyeux Noël ❄"
+          }
+        ],
+        [
+          {
+            "s": 0.4,
+            "x": 240,
+            "y": 806,
+            "rot": 0,
+            "color": "#921518",
+            "finish": "Emboss",
+            "depth": 1,
+            "stitch": 6,
+            "style": "Satin",
+            "kind": "Stag"
+          },
+          {
+            "s": 0.4,
+            "x": 840,
+            "y": 1006,
+            "rot": 0,
+            "color": "#921518",
+            "finish": "Emboss",
+            "depth": 1,
+            "stitch": 6,
+            "style": "Satin",
+            "font": "Correspondence",
+            "size": 109,
+            "align": "center",
+            "spacing": 0,
+            "line": 1.2,
+            "curve": 0,
+            "text": "Joyeux Noël ❄"
+          }
+        ]
+      ],
+      "orientation": "portrait"
+    }
+  },
+  "7-0": {
+    "hash": "#card=eJzFkTFOAzEQRa+CJq2FdjfJkqRFUKRIQxlt4djjYLHrWXmdkBCl4xqcgGNwE07Cd6iQaBFu5v3xeGb0fSKJnkPSyUugBfUSU9Q+kaKOFjeKet1ySkyLNY1qW3CpcTVyzrG7kKnMxEwzVdMJj20mqy3b77qCa7u50MzVfLnFWxxqFDmJnU6Yet8iKEoCftAd0EXBfFoKWFsbeRggITjsASNtx0WVGz/rQ9bzqpyWM+gh6a5HZiWBIXu9Zbxcr0+EUCpCdV0Uio6IFWIULIBopJX4o5PzwQ+PSN11G8F4RZb7hAS6DMknA6wzHlvYg72TDyh68sFmmcQAt3RWv4wuyz+Z7SRkO28lwrBeguVgsguDf0FZWcxhZuu3+aMNPp1jvuu1yXvmRVoP0xbldYWddnEPRjLxITddypF3h6uVfLy3V59vr3Ru1D+4quFo05y/ABmny98=",
+    "expected": {
+      "orientation": "portrait",
+      "m": 7,
+      "palette": [
+        "#6d0e1a",
+        "#fffefa",
+        "#c2c4c5",
+        "#254e3d",
+        "#dadeda",
+        "#f0e6db",
+        "#f8f6ed",
+        "#ffffff"
+      ],
+      "format": "Flat",
+      "to": "Sam",
+      "from": "Jo",
+      "address": "",
+      "env": "#ad302b",
+      "wax": "#921518",
+      "stamp": "None",
+      "pages": [
+        [
+          {
+            "s": 1,
+            "x": 600,
+            "y": 620,
+            "rot": 0,
+            "color": "#921518",
+            "finish": "Emboss",
+            "depth": 1,
+            "stitch": 6,
+            "style": "Satin",
+            "kind": "Cookie Invasion"
+          },
+          {
+            "s": 1,
+            "x": 600,
+            "y": 1120,
+            "rot": 0,
+            "color": "#921518",
+            "finish": "Emboss",
+            "depth": 1,
+            "stitch": 6,
+            "style": "Satin",
+            "font": "Correspondence",
+            "size": 109,
+            "align": "center",
+            "spacing": 0,
+            "line": 1.2,
+            "curve": 0,
+            "text": "Joyeux Noël ❄"
+          }
+        ],
+        [
+          {
+            "s": 1,
+            "x": 600,
+            "y": 620,
+            "rot": 0,
+            "color": "#921518",
+            "finish": "Emboss",
+            "depth": 1,
+            "stitch": 6,
+            "style": "Satin",
+            "kind": "Stag"
+          }
+        ]
+      ]
+    }
+  },
+  "5-0": {
+    "hash": "#card=eJy9UTtOAzEQvUo0aS20u0lWSUoQFCnSUEYpnPU4WHg9K6/zI0rHNTgBx+AmnITnUCHRgpt5b2Y88/TmTBIdh6STk0Bz6iSmqF0iRS3NJ4o67TklpvmKhrUpuNQoDa21bK+oqZpxM8momox5ZDIy2rD57iu4Npsrmtqar1X8xaO1Iiux1QlbHzyCoiTAj7oFtFGwnxYCrI2J3PegIBz2AENtRkWVBx/0MfNZVU7KKXifdNshs5TAoJ3eMn6uVmdCKBWhuy4KRSfECjEKBCA24iX+mGRdcP0TUvftRrBekeEuIYEpfXKpAawzPHnYA93JBTQ9u2AyDXLYaO8Ht7ILDdNF/aKgLP9EgpWQXb2TCN86CYazAvS5F7SVxQyeerfN925we4651unGhe1ViHfwbl7eVNC0i3tgJBMf89CFnHh3HCzl490PPt9e6bJW/29u0lssXl++ADXozlk=",
+    "expected": {
+      "orientation": "portrait",
+      "m": 5,
+      "palette": [
+        "#6d0e1a",
+        "#fffefa",
+        "#c2c4c5",
+        "#254e3d",
+        "#dadeda",
+        "#f0e6db",
+        "#f8f6ed",
+        "#ffffff"
+      ],
+      "format": "Flat",
+      "to": "Sam",
+      "from": "Jo",
+      "address": "",
+      "env": "#ad302b",
+      "wax": "#921518",
+      "stamp": "None",
+      "pages": [
+        [
+          {
+            "s": 1,
+            "x": 600,
+            "y": 620,
+            "rot": 0,
+            "color": "#921518",
+            "finish": "Emboss",
+            "depth": 1,
+            "stitch": 6,
+            "style": "Satin",
+            "kind": "Snowball Bounce"
+          },
+          {
+            "s": 1,
+            "x": 600,
+            "y": 1120,
+            "rot": 0,
+            "color": "#921518",
+            "finish": "Emboss",
+            "depth": 1,
+            "stitch": 6,
+            "style": "Satin",
+            "font": "Correspondence",
+            "size": 109,
+            "align": "center",
+            "spacing": 0,
+            "line": 1.2,
+            "curve": 0,
+            "text": "Joyeux Noël ❄"
+          }
+        ],
+        [
+          {
+            "s": 1,
+            "x": 600,
+            "y": 620,
+            "rot": 0,
+            "color": "#921518",
+            "finish": "Emboss",
+            "depth": 1,
+            "stitch": 6,
+            "style": "Satin",
+            "kind": "Stag"
+          }
+        ]
+      ]
+    }
+  },
+  "5-1": {
+    "hash": "#card=eJy9UjtOAzEQvUo0aS20XsgKUoKgoEhDGUXIWY+Dhdez8jo/onRcgxNwDG7CSXgOFRItuJn3ZsYzT88+kCTPMZvsJdKUekk5GZ9JUUfTiaLeBM6ZaTqncWMr1galsXOO3Qm1dXvRTgqqJxd8bguyxrL97qu4scsTunQNn6q4i0MLRU5SZzK23gUERVmAH0wH6JJgP90LsLE28TCAgnDcAIyNPa/qMnhrdoVf1XqiL8GHbLoemZlEBu3NinFzPj8QglaE7qaqFO0Ra8QkEIDYSpD0Y5Lz0Q9PSN12S8F6RZb7jASmDNnnFrApcB9gD3RnH9H07KMtNMp2aUIYXcs6tkxH9YsCrf9EgpNYXL2RBN96iZaLAvT5F7Tp6gqeBr8q793i7TmVWm9aH1cnIcHDu6k+q6FpnTbASGbelaH3suf1bjSTj/cw+nx7peNC/b+52aywGF/oEb9BH78A36XQCQ==",
+    "expected": {
+      "orientation": "portrait",
+      "m": 5,
+      "palette": [
+        "#6d0e1a",
+        "#fffefa",
+        "#c2c4c5",
+        "#254e3d",
+        "#dadeda",
+        "#f0e6db",
+        "#f8f6ed",
+        "#ffffff"
+      ],
+      "format": "Flat",
+      "to": "Sam",
+      "from": "Jo",
+      "address": "",
+      "env": "#ad302b",
+      "wax": "#921518",
+      "stamp": "None",
+      "pages": [
+        [
+          {
+            "s": 1,
+            "x": 600,
+            "y": 620,
+            "rot": 0,
+            "color": "#921518",
+            "finish": "Emboss",
+            "depth": 1,
+            "stitch": 6,
+            "style": "Satin",
+            "kind": "Snowball Bounce"
+          },
+          {
+            "s": 1,
+            "x": 600,
+            "y": 1120,
+            "rot": 0,
+            "color": "#921518",
+            "finish": "Emboss",
+            "depth": 1,
+            "stitch": 6,
+            "style": "Satin",
+            "font": "Correspondence",
+            "size": 109,
+            "align": "center",
+            "spacing": 0,
+            "line": 1.2,
+            "curve": 0,
+            "text": "Joyeux Noël ❄"
+          }
+        ],
+        [
+          {
+            "s": 1,
+            "x": 600,
+            "y": 620,
+            "rot": 0,
+            "color": "#921518",
+            "finish": "Emboss",
+            "depth": 1,
+            "stitch": 6,
+            "style": "Satin",
+            "kind": "Stag"
+          }
+        ]
+      ]
+    }
+  },
+  "2-0": {
+    "hash": "#card=eJy9UTFuAjEQ/ApaWiu6O+AEtFFSUFCEElEYe02s3HlPPkMgiC7fyAvyjPwkL8mYVJHSJm52Zne9s5o9k0TPIenkJdCcOokpap9IUUvzSlGnG06Jab6mYW0LLjVKQ+ccuysylRmbSUbVZMwjm5HVlu13X8G13V7R1NV8reIvHm0UOYmtTlC9bxAUJQFe6RbQRYE+LQRYWxu570FBOBwAhtqOiioPftbHzGdVOSmn4H3SbYfMUgKDdnrH+LlenwmhVITuuigUnRArxChYANFII/HHJOeD7x+Rumu3AnlFlruEBKb0yScDWGd4amAP9k4+oOnJBwv6wIjMcRD3gS7qF/my/BN9JyFbeisRpnWCJYLJTvT+BW1lMYOhjd/lYxscnmOuddr4sLsu0ngYNy9vcHuzjwdgJBMf89CFnHh/HCzl470ZfL690mWj/t3ZVdI7CG8uX3yuzTs=",
+    "expected": {
+      "orientation": "portrait",
+      "m": 2,
+      "palette": [
+        "#6d0e1a",
+        "#fffefa",
+        "#c2c4c5",
+        "#254e3d",
+        "#dadeda",
+        "#f0e6db",
+        "#f8f6ed",
+        "#ffffff"
+      ],
+      "format": "Flat",
+      "to": "Sam",
+      "from": "Jo",
+      "address": "",
+      "env": "#ad302b",
+      "wax": "#921518",
+      "stamp": "None",
+      "pages": [
+        [
+          {
+            "s": 1,
+            "x": 600,
+            "y": 620,
+            "rot": 0,
+            "color": "#921518",
+            "finish": "Emboss",
+            "depth": 1,
+            "stitch": 6,
+            "style": "Satin",
+            "kind": "Reindeer run"
+          },
+          {
+            "s": 1,
+            "x": 600,
+            "y": 1120,
+            "rot": 0,
+            "color": "#921518",
+            "finish": "Emboss",
+            "depth": 1,
+            "stitch": 6,
+            "style": "Satin",
+            "font": "Correspondence",
+            "size": 109,
+            "align": "center",
+            "spacing": 0,
+            "line": 1.2,
+            "curve": 0,
+            "text": "Joyeux Noël ❄"
+          }
+        ],
+        [
+          {
+            "s": 1,
+            "x": 600,
+            "y": 620,
+            "rot": 0,
+            "color": "#921518",
+            "finish": "Emboss",
+            "depth": 1,
+            "stitch": 6,
+            "style": "Satin",
+            "kind": "Stag"
+          }
+        ]
+      ]
+    }
+  },
+  "2-1": {
+    "hash": "#card=eJy9UjFOAzEQ/Eq0aS10PsgJ0iIoKFKQMoqQY6+DxZ335HNCQpSOb/ACnsFPeAnjUCHRgpudWa93VrM+kKTAMZscJNKUekk5mZBJUUfTWlFvWs6ZabqgceMq1gZXY+89+xOytb2wk4LqyQWfu4Kccey+6ypu3OqELn3Dp1u8xaGlIi+pMxmqty2CoizAc9MB+iTQpzsBNs4lHgZQEI5bgLFx51VdGj+bXeFXtZ7oS/Ahm65HZiaRQXuzZrxcLA6EoBWhuqkqRXvEGjEJBkC00kr60cmHGIZHpG66lUBekeM+I4EuQw7ZAjYF7lvYg7lziCh6CtGB3jMicxqlTaSj+kVe6z/R9xKLpdeSYFovGCLa4sQQXlCmqysY2oZ1WbbF4jmVu97YENenQdoA46b6DLu3m7QFRjLzrjS9kz1vdqOZfLy3o8+3Vzou1b87O89mDWH8nwd8BX38Ah6ozus=",
+    "expected": {
+      "orientation": "portrait",
+      "m": 2,
+      "palette": [
+        "#6d0e1a",
+        "#fffefa",
+        "#c2c4c5",
+        "#254e3d",
+        "#dadeda",
+        "#f0e6db",
+        "#f8f6ed",
+        "#ffffff"
+      ],
+      "format": "Flat",
+      "to": "Sam",
+      "from": "Jo",
+      "address": "",
+      "env": "#ad302b",
+      "wax": "#921518",
+      "stamp": "None",
+      "pages": [
+        [
+          {
+            "s": 1,
+            "x": 600,
+            "y": 620,
+            "rot": 0,
+            "color": "#921518",
+            "finish": "Emboss",
+            "depth": 1,
+            "stitch": 6,
+            "style": "Satin",
+            "kind": "Reindeer run"
+          },
+          {
+            "s": 1,
+            "x": 600,
+            "y": 1120,
+            "rot": 0,
+            "color": "#921518",
+            "finish": "Emboss",
+            "depth": 1,
+            "stitch": 6,
+            "style": "Satin",
+            "font": "Correspondence",
+            "size": 109,
+            "align": "center",
+            "spacing": 0,
+            "line": 1.2,
+            "curve": 0,
+            "text": "Joyeux Noël ❄"
+          }
+        ],
+        [
+          {
+            "s": 1,
+            "x": 600,
+            "y": 620,
+            "rot": 0,
+            "color": "#921518",
+            "finish": "Emboss",
+            "depth": 1,
+            "stitch": 6,
+            "style": "Satin",
+            "kind": "Stag"
+          }
+        ]
+      ]
+    }
+  },
+  "4-0": {
+    "hash": "#card=eJy9UjFu40AM/IpBt4tYUmwhURvcAZciTYorjBQbLVdZRFoKK9pnX+DuvnEvyDPyk7wks0oVIG2ihjMklxwM9USSAke1GiRSQ6MkTTYoGRqoWRsabc+qTM2WlrUruLQoLb337GfUVu263WRUbdZ87jJy1rF77yu4dvczuvA1z1W8xUd3hrykwSq2/uwRDKkA39oB0CfBfroWYOtc4mkCBeG4B1had15UefAfe8j8sio35QX4pHYYkbmRyKCj7Rgvt9snQigNobsuCkNHxAoxCQQgttJL+jDJhximB6R+DPeC9YYcj4oEpkwatAWsMzz2sAe6NUQ0PYboQK9EHgMvfsW9nbK1J/OJgrL8EgleYnb1ShJ8GyU6jm02Ywp/0VYWl/C0D12+d4vbc8q10bYhdrOQPsC7pjyroGmX9sBIKh/y0Gs58u6wuJGX537x+v8fne7Mt5t7q7bDYvxCXfBZ1YPqODWrFR9w/Z7PJHWrufTe8RuPG007Pr0BSfjfOw==",
+    "expected": {
+      "orientation": "portrait",
+      "m": 4,
+      "palette": [
+        "#6d0e1a",
+        "#fffefa",
+        "#c2c4c5",
+        "#254e3d",
+        "#dadeda",
+        "#f0e6db",
+        "#f8f6ed",
+        "#ffffff"
+      ],
+      "format": "Flat",
+      "to": "Sam",
+      "from": "Jo",
+      "address": "",
+      "env": "#ad302b",
+      "wax": "#921518",
+      "stamp": "None",
+      "pages": [
+        [
+          {
+            "s": 1,
+            "x": 600,
+            "y": 620,
+            "rot": 0,
+            "color": "#921518",
+            "finish": "Emboss",
+            "depth": 1,
+            "stitch": 6,
+            "style": "Satin",
+            "kind": "Cookie Invasion"
+          },
+          {
+            "s": 1,
+            "x": 600,
+            "y": 1120,
+            "rot": 0,
+            "color": "#921518",
+            "finish": "Emboss",
+            "depth": 1,
+            "stitch": 6,
+            "style": "Satin",
+            "font": "Correspondence",
+            "size": 109,
+            "align": "center",
+            "spacing": 0,
+            "line": 1.2,
+            "curve": 0,
+            "text": "Joyeux Noël ❄"
+          }
+        ],
+        [
+          {
+            "s": 1,
+            "x": 600,
+            "y": 620,
+            "rot": 0,
+            "color": "#921518",
+            "finish": "Emboss",
+            "depth": 1,
+            "stitch": 6,
+            "style": "Satin",
+            "kind": "Stag"
+          }
+        ]
+      ],
+      "gift": "https://example.org/gift",
+      "giftWin": true
+    }
+  },
+  "4-1": {
+    "hash": "#card=eJy9UktO40AQvUpU2baIbRILvEUz0rBgw2IWERo17mrTwu6y2pVMMii7ucacYI7BTTgJr80KiS30pl79n171E0kKHNVqkEgNjZI02aBkaKBmbWi0PasyNVta1q7g0iK19N6zn1Fbtet2k1G1WfO5y8hZx+6truDa3c/owtc8Z9GLR3eGvKTBKrZ+72EMqQDf2gHQJ8F+uhZg61ziaYILh+MeYGndeVHlwb/tIfuXVbkpL+BPaocRkRuJDHe0HaNzu30imNIQquuiMHSErWCTgABsK72kd5N8iGF6QOjbcC9Yb8jxqAhgyqRBW8A6w2MPecBbQ0TRY4gO7pXIY+DFj7i3U5b2ZD5gUJafQsFLzKpeSYJuo0THsc1iTOEPysriEpr2ocv3bnF7Tjk32jbEbibSB2jXlGcVOO3SHhhB5UMeei1H3h0WN/L8v1+8/PtLpzvz5eLequ2wGF+oCz6zelAdp2a14gOu3/OZpG41p94qfqK50bRjQ7/wfcrTK2ny4Os=",
+    "expected": {
+      "orientation": "portrait",
+      "m": 4,
+      "palette": [
+        "#6d0e1a",
+        "#fffefa",
+        "#c2c4c5",
+        "#254e3d",
+        "#dadeda",
+        "#f0e6db",
+        "#f8f6ed",
+        "#ffffff"
+      ],
+      "format": "Flat",
+      "to": "Sam",
+      "from": "Jo",
+      "address": "",
+      "env": "#ad302b",
+      "wax": "#921518",
+      "stamp": "None",
+      "pages": [
+        [
+          {
+            "s": 1,
+            "x": 600,
+            "y": 620,
+            "rot": 0,
+            "color": "#921518",
+            "finish": "Emboss",
+            "depth": 1,
+            "stitch": 6,
+            "style": "Satin",
+            "kind": "Cookie Invasion"
+          },
+          {
+            "s": 1,
+            "x": 600,
+            "y": 1120,
+            "rot": 0,
+            "color": "#921518",
+            "finish": "Emboss",
+            "depth": 1,
+            "stitch": 6,
+            "style": "Satin",
+            "font": "Correspondence",
+            "size": 109,
+            "align": "center",
+            "spacing": 0,
+            "line": 1.2,
+            "curve": 0,
+            "text": "Joyeux Noël ❄"
+          }
+        ],
+        [
+          {
+            "s": 1,
+            "x": 600,
+            "y": 620,
+            "rot": 0,
+            "color": "#921518",
+            "finish": "Emboss",
+            "depth": 1,
+            "stitch": 6,
+            "style": "Satin",
+            "kind": "Stag"
+          }
+        ]
+      ],
+      "gift": "https://example.org/gift",
+      "giftWin": true
+    }
+  }
+}

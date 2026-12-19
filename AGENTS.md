@@ -42,3 +42,9 @@ Keep every shadow light, translucent and textured, from tool buttons and popover
 Use one neutral grayscale palette for all interface surfaces. Keep the Imprint overrides in surfaces.css and use Quiet Luxury semantic tokens everywhere else, including dialogs, menus, controls and toolbars. Use --bg-canvas for the workspace and --bg-surface or --bg-raised for panels and fields. Both panel and field use the same stock color. Use grain, edges and shadows to show depth. Change only lightness for hover, selection and overlays. Do not introduce local cream, ivory or tan fills.
 
 Use --imprint-stock for the white gift card reverse in WebGL and CSS. Preserve intentional material colors in the artwork, including cardstock, metal, pearl, vellum, photographs, ribbon and envelope. Check adjacent surfaces together in light and dark mode after theme changes.
+
+## Shared card compatibility
+
+Keep the public #card= link format stable. Version metadata belongs only inside the compressed payload. Never display it to recipients. Treat missing metadata as legacy format 0. Preserve old readers and add explicit migrations for incompatible changes, including changes to layout defaults, game IDs, gift unlock rules and artwork mappings. Keep draft-only rewrites out of the recipient path.
+
+Preserve historical assets and their mappings. Add changed fonts, illustrations, game art and textures under new names and keep older references available. Treat compatibility/cards.json and compatibility/assets.json as append-only. Add synthetic examples for each new format. Never commit real recipient links or gift codes. Run npm run build and npm run test:links before deployment.
