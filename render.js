@@ -149,21 +149,13 @@ export function surface(m, color, w = W, h = H) {
       }
       if (pulp) {
         const fibre = pulp[i / 4];
-        let tone = fibre * .78 - 9 - 8 * v - 5 * u;
+        const tone = fibre * .78 - 9 - 8 * v - 5 * u;
         let opacity = 255;
-        // A clean guillotine cut exposes compressed fibres on the two
-        // edges facing away from the upper-left light. Keep the tooth
-        // registered to the stock as the sheet turns.
-        const lit = Math.min(x, y);
-        const shaded = Math.min(w - 1 - x, h - 1 - y);
-        const distance = Math.min(lit, shaded);
-        if (distance < 9) {
-          const edge = distance + .075 * fibre;
-          const core = Math.max(0, Math.min(1, 3.4 - edge));
-          const shoulder = Math.max(0, 1 - edge / 8);
-          const contrast = shaded <= lit ? -1 : .32;
-          tone += contrast * (core * 44 + shoulder * 10) + fibre * shoulder;
-          opacity *= Math.max(.12, Math.min(1, .72 + edge));
+        // Let the pulp break up the silhouette without tinting the perimeter.
+        const distance = Math.min(x, y, w - 1 - x, h - 1 - y);
+        if (distance < 5) {
+          const tooth = Math.max(-1.5, Math.min(1.5, fibre * .12));
+          opacity *= Math.max(0, Math.min(1, (distance + tooth + .3) / 2.6));
         }
         d[i] = rgb[0] + tone;
         d[i + 1] = rgb[1] + tone;

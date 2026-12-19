@@ -150,8 +150,48 @@ function steerX(e) {
   return (e.nativeEvent.offsetX * width / e.currentTarget.clientWidth - gutter) / playScale;
 }
 
+// Metal, pearl and cardstock use the scene depth mask so the entire strip catches the same light.
+function drawReliefStrip(ctx, points, goal, cue) {
+  ctx.save();
+  // Alpha sets height. Keep red at zero to avoid adding contact shadow across the face.
+  ctx.fillStyle = ctx.strokeStyle = "black";
+  ctx.font = '600 23px "Inter Variable", Inter, sans-serif';
+  ctx.textBaseline = "middle";
+  ctx.fillText("Score " + points, 26, 29);
+  if (cue) {
+    const x = (width - ctx.measureText(cue).width - 24) / 2;
+    ctx.beginPath();
+    ctx.moveTo(x, 19);
+    ctx.lineTo(x + 16, 29);
+    ctx.lineTo(x, 39);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillText(cue, x + 24, 29);
+  }
+  ctx.lineJoin = ctx.lineCap = "round";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(558, 40);
+  ctx.lineTo(558, 18);
+  ctx.lineTo(573, 24);
+  ctx.lineTo(558, 30);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.roundRect(457, 25, 90, 8, 4);
+  ctx.globalAlpha = .45;
+  ctx.fill();
+  if (points) {
+    ctx.globalAlpha = 1;
+    ctx.beginPath();
+    ctx.roundRect(457, 25, 90 * Math.min(points / goal, 1), 8, 4);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
 export function CardGame({ layer, pearl, material, color, light, rise, enabled, testing, onWin, fx }) {
   const ink = material === 4;
+  const reliefStrip = material === 2 || material === 5 || material === 7;
   useEffect(() => () => pearl?.game(null), [pearl]);
   const cookies = layer.kind === "Cookie Invasion";
   const bounce = layer.kind === "Snowball Bounce";
@@ -159,6 +199,7 @@ export function CardGame({ layer, pearl, material, color, light, rise, enabled, 
   const stepGame = bounce ? advanceSnowball : cookies ? advanceCookies : advance;
   const [opening] = useState(start);
   const steers = bounce || cookies;
+  const cue = bounce ? "Drag to move" : cookies ? "Drag to aim" : "Tap to jump";
   const [goal] = useState(() => cookies ? opening.cookies.length : bounce ? opening.gifts.length : finishScore);
   const [points, setPoints] = useState(0);
   const lastTick = useRef(null);
@@ -209,6 +250,7 @@ export function CardGame({ layer, pearl, material, color, light, rise, enabled, 
       ctx.clip();
       draw(ctx, state);
       ctx.restore();
+      if (reliefStrip) drawReliefStrip(ctx, state.score, goal, running ? null : cue);
       finish();
     }
     if (score !== null) {
@@ -336,12 +378,12 @@ export function CardGame({ layer, pearl, material, color, light, rise, enabled, 
           }
         }}
       />
-      {score === null && (
+      {score === null && !reliefStrip && (
         <div className="game-strip" aria-hidden="true">
           <span className="game-count">Score {points}</span>
           {!running && <span className="game-cue">
             <Play fill="currentColor" />
-            {bounce ? "Drag to move" : cookies ? "Drag to aim" : "Tap to jump"}
+            {cue}
           </span>}
           <span className="game-goal">
             <span className="game-track"><span style={{width: (100 * points / goal) + "%"}} /></span>

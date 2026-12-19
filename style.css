@@ -1197,6 +1197,9 @@ nav.editor-tools[data-page] {
 /* The cut edge is part of the paper texture, including during a turn. */
 .card.cardstock:not(.sheet-turn) {
   background: transparent;
-  --cast: 1px 1.5px 1px #2222221e, 2px 4px 5px #22222213;
+  box-shadow: none;
+}
+.card.cardstock:not(.sheet-turn) > canvas:first-child {
+  filter: drop-shadow(.6px 1px 1px #22222218);
 }
 .card.cardstock::after { content: none; }
