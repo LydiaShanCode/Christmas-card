@@ -30,7 +30,10 @@ const assert = require("node:assert/strict");
         if (name === "Games") {
           const icons = nav.locator(".game-picker canvas");
           assert.equal(await icons.count(), 3);
-          const positions = await icons.evaluateAll(nodes => nodes.map(n => n.getBoundingClientRect().top));
+          const positions = await icons.evaluateAll(
+            (nodes, axis) => nodes.map(n => n.getBoundingClientRect()[axis]),
+            width > 760 ? "left" : "top",
+          );
           assert.ok(Math.max(...positions) - Math.min(...positions) < 1);
           await p.keyboard.press("Escape");
         }
