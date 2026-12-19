@@ -4,6 +4,7 @@ import { runnerArt } from "./reindeer";
 import { freshCookies, advanceCookies, cookieArt } from "./cookies";
 import React, { useEffect, useRef, useState } from "react";
 import { Button } from "./base";
+import { FlagTriangleRight, Play } from "lucide-react";
 import { W, H, surface } from "./render";
 import "./flight.css";
 
@@ -142,7 +143,14 @@ function resultIcon(key, draw, bounce, cookies) {
   return icon;
 }
 
-export function CardGame({ layer, pearl, material, color, light, rise, enabled, testing, onWin }) {
+// Leave room for the score strip without changing collision coordinates.
+const playScale = .84;
+const gutter = width * (1 - playScale) / 2;
+function steerX(e) {
+  return (e.nativeEvent.offsetX * width / e.currentTarget.clientWidth - gutter) / playScale;
+}
+
+export function CardGame({ layer, pearl, material, color, light, rise, enabled, testing, onWin, fx }) {
   const ink = material === 4;
   useEffect(() => () => pearl?.game(null), [pearl]);
   const cookies = layer.kind === "Cookie Invasion";
@@ -151,6 +159,8 @@ export function CardGame({ layer, pearl, material, color, light, rise, enabled, 
   const stepGame = bounce ? advanceSnowball : cookies ? advanceCookies : advance;
   const [opening] = useState(start);
   const steers = bounce || cookies;
+  const [goal] = useState(() => cookies ? opening.cookies.length : bounce ? opening.gifts.length : finishScore);
+  const [points, setPoints] = useState(0);
   const lastTick = useRef(null);
   const canvas = useRef(null),
     run = useRef(null);
@@ -159,10 +169,17 @@ export function CardGame({ layer, pearl, material, color, light, rise, enabled, 
   const [running, setRunning] = useState(false);
   const play = (direction) => {
     if (!enabled) return;
-    if (!run.current) run.current = score === null ? opening : start();
+    if (!run.current) {
+      run.current = score === null ? opening : start();
+      setPoints(0);
+      if (steers) fx("tap");
+    }
     if (steers) {
       if (typeof direction === "number") run.current.target = direction;
-    } else jump(run.current);
+    } else {
+      if (run.current.lift === 0) fx("tap");
+      jump(run.current);
+    }
     setRunning(true);
     setScore(null);
     setWon(false);
@@ -179,14 +196,19 @@ export function CardGame({ layer, pearl, material, color, light, rise, enabled, 
     ctx.setTransform(2, 0, 0, 2, 0, 0);
     function paint(state) {
       ctx.clearRect(0, 0, width, height);
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(0, 0, width, height, 20);
+      ctx.clip();
+      if (steers) {
+        ctx.translate(gutter, 46);
+        ctx.scale(playScale, playScale);
+      } else ctx.translate(0, 32);
+      ctx.beginPath();
+      ctx.rect(0, 0, width, height);
+      ctx.clip();
       draw(ctx, state);
-      if (running && !steers) {
-        ctx.save();
-        ctx.textAlign = "right";
-        ctx.font = "bold 24px Georgia, serif";
-        ctx.fillText(state.score + " / " + finishScore, width - 14, 30);
-        ctx.restore();
-      }
+      ctx.restore();
       finish();
     }
     if (score !== null) {
@@ -207,7 +229,7 @@ export function CardGame({ layer, pearl, material, color, light, rise, enabled, 
         const artHeight = icon.height * scale / 2;
         const textHeight = (metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent) * scale;
         const buttonHeight = replay.offsetHeight / px;
-        const gap = Math.min(24 / px, (height - artHeight - textHeight - 4) / 2);
+        const gap = Math.max(0, Math.min(24 / px, (height - artHeight - textHeight - buttonHeight - 40) / 2));
         const top = Math.max(2, (height - artHeight - textHeight - buttonHeight - gap * 2) / 2);
         const baseline = top + artHeight + gap + metrics.actualBoundingBoxAscent * scale;
         ctx.drawImage(icon.image, 0, icon.top, icon.image.width, icon.height,
@@ -237,7 +259,14 @@ export function CardGame({ layer, pearl, material, color, light, rise, enabled, 
       if (run.current) {
         while (dt > 0) {
           const step = Math.min(dt, 1 / 120);
-          if (!stepGame(run.current, step)) {
+          const before = run.current.score;
+          const active = stepGame(run.current, step);
+          if (run.current.score !== before) {
+            setPoints(run.current.score);
+            if (active) fx("material");
+          }
+          if (!active) {
+            fx(run.current.won ? "enabled" : "collapse");
             setRunning(false);
             setScore(run.current.score);
             setWon(run.current.won);
@@ -285,14 +314,14 @@ export function CardGame({ layer, pearl, material, color, light, rise, enabled, 
             e.preventDefault();
             if (steers) {
               e.currentTarget.setPointerCapture(e.pointerId);
-              return play(e.nativeEvent.offsetX * width / e.currentTarget.clientWidth);
+              return play(steerX(e));
             }
             play();
           }
         }}
         onPointerMove={(e) => {
           if (steers && run.current && (e.pointerType === "mouse" || e.buttons))
-            run.current.target = e.nativeEvent.offsetX * width / e.currentTarget.clientWidth;
+            run.current.target = steerX(e);
         }}
         onKeyDown={(e) => {
           if (steers && score === null && ["ArrowLeft", "ArrowRight"].includes(e.key)) {
@@ -307,6 +336,19 @@ export function CardGame({ layer, pearl, material, color, light, rise, enabled, 
           }
         }}
       />
+      {score === null && (
+        <div className="game-strip" aria-hidden="true">
+          <span className="game-count">Score {points}</span>
+          {!running && <span className="game-cue">
+            <Play fill="currentColor" />
+            {bounce ? "Drag to move" : cookies ? "Drag to aim" : "Tap to jump"}
+          </span>}
+          <span className="game-goal">
+            <span className="game-track"><span style={{width: (100 * points / goal) + "%"}} /></span>
+            <FlagTriangleRight />
+          </span>
+        </div>
+      )}
       {score !== null && (
         <div className="flight-result">
           <span role="status" aria-label={layer.kind}>{won && "You won! "}Score {score}</span>

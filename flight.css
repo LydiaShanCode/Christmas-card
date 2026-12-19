@@ -59,3 +59,58 @@
     70% { scale: 1.015; }
   }
 }
+
+/* Shallow pressed rim and progress strip on the physical game surface. */
+.flight::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 3.4cqw;
+  box-shadow: inset .6px 1px 1.3px #362e2952, inset -.6px -1px 1px #fffd,
+    0 .7px .6px #ffffffa6;
+  pointer-events: none;
+}
+.game-strip {
+  position: absolute;
+  inset: 0 4.3% auto;
+  height: 18%;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  color: #393530b8;
+  font: 500 clamp(9px, 3.5cqw, 16px)/1 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.025em;
+  text-shadow: 0 .7px .4px #fffc;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.game-cue, .game-goal {
+  display: flex;
+  align-items: center;
+  gap: .35em;
+}
+.game-cue { font-weight: 600; }
+.game-strip svg.lucide { width: 1em; height: 1em; stroke-width: 1.8; }
+.game-goal { grid-column: 3; justify-self: end; }
+.game-track {
+  width: 15cqw;
+  height: clamp(3px, .9cqw, 5px);
+  border-radius: 8px;
+  background: #392e2315;
+  box-shadow: inset 0 .7px 1px #33291f59, 0 .7px .5px #fffd;
+}
+.game-track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: currentColor;
+}
+.printed .game-strip { text-shadow: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .game-track span { transition: width .18s ease-out; }
+  .game-cue svg { animation: invite-play 2s ease-in-out infinite; }
+}
+@keyframes invite-play {
+  50% { opacity: .55; transform: translateX(.12em); }
+}

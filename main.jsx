@@ -1425,6 +1425,7 @@ function App() {
               (layer, i) =>
                 ready && isGame(layer) && (
                   <CardGame
+                    fx={fx}
                     pearl={pearl}
                     key={layer.kind + side + "-" + i + "-" + preview + "-" + (panel === "Play")}
                     layer={layer}
