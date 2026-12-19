@@ -993,11 +993,10 @@ function App() {
     }
     return location.href.split("#")[0] + cardHash(payload);
   }
-  async function shareCard(event) {
-    event.preventDefault();
-    const message = event.currentTarget.elements.message.value.trim();
+  async function shareCard() {
     const url = cardLink();
-    const data = message ? { text: message, url } : { url };
+    // Native share sheets may copy every supplied field together.
+    const data = { url };
     M("");
     if (navigator.share) {
       try {
@@ -1277,17 +1276,15 @@ function App() {
           }
         >
           {mailing && stage === 5 && (
-            <form className="delivery" onSubmit={shareCard}>
-              <Input name="message" defaultValue="You’ve been sent a very special card" autoComplete="off" aria-label="Optional message"
-                placeholder="Add a little message" onChange={() => { M(""); U(""); }} />
-              <Button type="submit" variant="secondary" icon={msg === "Copied" ? <I.Check /> : <I.Share />}>
+            <div className="delivery">
+              <Button onClick={shareCard} variant="secondary" icon={msg === "Copied" ? <I.Check /> : <I.Share />}>
                 {msg === "Copied" ? "Link copied" : "Share card"}
               </Button>
               {msg === "Select and copy" && (
                 <Input readOnly autoFocus aria-label="Card link"
                   value={link} onFocus={e => e.target.select()} />
               )}
-            </form>
+            </div>
           )}
           <div className="serving-paper" aria-hidden="true" />
           {(mailing || stage === 3) && (

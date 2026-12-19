@@ -57,7 +57,6 @@ const assert = require("node:assert/strict");
     await p.locator(".delivery").waitFor();
     await p.evaluate(()=>Object.defineProperty(navigator,"clipboard",{value:undefined}));
     await p.locator(".delivery").waitFor();
-    await p.getByLabel("Optional message").fill("");
     await button("Share card").click();
     const url = await p.inputValue("[readonly]");
     await p.goto("about:blank");

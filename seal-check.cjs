@@ -93,6 +93,13 @@ const assert = require("node:assert/strict");
     await click("Share card");
     const url = await p.evaluate(() => window.shared);
     assert.match(url, /^https?:\/\/[^\s]+#card=\S+$/);
+    assert.equal(await p.locator(".delivery input").count(), 0);
+    await p.evaluate(() => Object.defineProperty(navigator, "share", {
+      configurable: true, value: async data => { window.nativeShare = data; }
+    }));
+    await p.locator(".delivery button").click();
+    assert.deepEqual(await p.evaluate(() => window.nativeShare), { url });
+    await p.evaluate(() => delete navigator.share);
     const q = await browser.newPage({ viewport: { width: 390, height: 844 } });
     await q.goto(url);
     await q.locator('[aria-label="Bow wax seal"] .wax-die').waitFor();

@@ -495,7 +495,8 @@ section.preview:not(.mailing):has(.gift-carrier) { bottom: 74px; }
   translate: -50% 0;
   width: min(390px, 94vw);
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
   align-items: center;
   gap: 8px;
   z-index: 6;
@@ -515,8 +516,7 @@ section.mailing:not(.unwrapping) {
 .mailing:not(.unwrapping) .holder {
   width: min(63vw, 42cqh, 740px);
 }
-.delivery > .b-input { min-width: 0; }
-.delivery > .b-input:last-child { grid-column: 1 / -1; }
+.delivery > .b-input { min-width: 0; width: 100%; }
 .delivery .b-input:not([data-invalid]):focus-within {
   border-color: var(--border-strong);
   box-shadow: var(--ql-inset);

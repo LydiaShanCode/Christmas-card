@@ -58,7 +58,6 @@ const assert = require("node:assert/strict");
       assert.ok(giftBox.x + giftBox.width > card.x + card.width + 12);
     }
     await click("Send");
-    await p.getByLabel("Optional message").fill("");
     await click("Share card");
     const link = await p.evaluate(() => window.copied);
     // Exercise a loss first, then the last cookie on replay, using the real hit detection.
