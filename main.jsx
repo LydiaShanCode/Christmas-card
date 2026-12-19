@@ -1,4 +1,4 @@
-import { GiftEditor } from "./GiftCard";
+import { GiftEditor, GiftReward } from "./GiftCard";
 import {importPhoto, preparePhoto} from "./photo";
 import { Stamp } from "./Stamp";
 import { pearlTurn, metalTurnMs } from "./pearlTurn";
@@ -27,6 +27,7 @@ import {
   Pressable,
   Dropdown,
   Slider,
+  Switch,
 } from "./base";
 import * as I from "lucide-react";
 import "@fontsource/great-vibes/latin.css";
@@ -356,6 +357,8 @@ function App() {
     [stage, E] = use(recipient ? 1 : 0),
     [giftOrigin, setGiftOrigin] = use(null),
     giftTarget = useRef(null),
+    [unlocked, unlock] = use(false),
+    [reward, showReward] = use(false),
     [link, U] = use(""),
     [msg, M] = use(""),
     [saved, A] = use(true),
@@ -973,19 +976,28 @@ function App() {
     }
   }
   const destination = giftURL(doc.gift);
+  const hasGame = pages.some(page => page.some(isGame));
+  const gated = recipient && destination && doc.giftWin === true && hasGame;
+  const locked = gated && !unlocked;
+  useEffect(() => {
+    if (!unlocked) return;
+    const timer = setTimeout(() => showReward(true), 1200);
+    return () => clearTimeout(timer);
+  }, [unlocked]);
   function openGift(element, angle) {
     const {x,y,width,height} = element.getBoundingClientRect();
     setGiftOrigin({x,y,width,height,angle});
     fx("expand");
   }
-  function finishGift(url) {
-    if (url !== undefined) change({gift: url || undefined});
+  function finishGift(url, requireWin) {
+    if (url !== undefined) change({gift: url || undefined, giftWin: url ? requireWin : undefined});
     setGiftOrigin(null);
     reset();
     fx("collapse");
   }
   function cardLink() {
-    const payload = { ...doc, initials: undefined, gift: destination?.href };
+    const payload = { ...doc, initials: undefined, gift: destination?.href,
+      giftWin: destination && hasGame && doc.giftWin !== false ? true : undefined };
     let data = zlibSync(strToU8(JSON.stringify(payload))),
       s = "";
     for (let b of data) s += String.fromCharCode(b);
@@ -1320,6 +1332,10 @@ function App() {
               </>
             )}
           </div>
+          {gated && !stage && (
+            <div ref={giftTarget} className="gift-peek recipient-gift" aria-hidden="true"
+              style={{ visibility: reward ? "hidden" : undefined }} />
+          )}
           {!preview && (
             <Pressable ref={giftTarget} className="gift-peek" aria-label="Gift card options"
               hidden={!destination && !giftOrigin} data-flying={giftOrigin ? "" : undefined}
@@ -1419,6 +1435,7 @@ function App() {
                     color={palette[m]}
                     light={lightX}
                     rise={lightY}
+                    onWin={locked ? () => unlock(true) : undefined}
                     testing={!preview && panel === "Play" && sel === i}
                     enabled={ready && !stage && (preview || (panel === "Play" && sel === i))}
                   />
@@ -1489,7 +1506,7 @@ function App() {
           {photoError && <div role="alert" className="photo-error">{photoError}
             <IconButton label="Dismiss" onClick={()=>setPhotoError("")}><I.X /></IconButton>
           </div>}
-          {giftOrigin && <GiftEditor origin={giftOrigin} target={giftTarget} value={destination?.href || ""}
+          {giftOrigin && <GiftEditor hasGame={hasGame} requireWin={doc.giftWin !== false} origin={giftOrigin} target={giftTarget} value={destination?.href || ""}
             validate={giftURL} close={finishGift} />}
           <ToolDock
             page={panel && panel !== "Edit" && panel !== "Play" ? panel : ""}
@@ -1549,10 +1566,14 @@ function App() {
             }
           >
             {panel === "Gift card" && (
+              <>
+              {hasGame && <Switch label="Win to unlock" checked={doc.giftWin !== false}
+                onChange={giftWin => change({giftWin})} />}
               <MenuList className="gift-actions" aria-label="Gift card actions">
                 <MenuItem icon={<I.Link2 />} onSelect={() => openGift(giftTarget.current, 8)}>Edit link</MenuItem>
                 <MenuItem icon={<I.Trash2 />} onSelect={() => finishGift("")}>Remove gift card</MenuItem>
               </MenuList>
+              </>
             )}
             {panel === "Material" && (
               <MenuList className="material-picker" aria-label="Material">
@@ -1634,11 +1655,22 @@ function App() {
       )}
       {recipient && !stage && destination && (
         <div className="gift-open">
-          <Button icon={<I.Gift />} trailing={<I.ArrowUpRight />}
-            onClick={() => window.open(destination.href, "_blank", "noopener,noreferrer")}>
-            Open gift card
-          </Button>
-          <small>{destination.hostname}</small>
+          {locked ? (
+            <Button icon={<I.LockKeyhole />} disabled={list.some(isGame)} onClick={flipCard}>
+              {list.some(isGame) ? "Win a game to unlock your gift" : "Flip to play for your gift"}
+            </Button>
+          ) : gated ? (
+            <Button icon={<I.Gift />} onClick={() => showReward(true)}>View gift card</Button>
+          ) : (
+            <>
+              <Button icon={<I.Gift />} trailing={<I.ArrowUpRight />}
+                onClick={() => window.open(destination.href, "_blank", "noopener,noreferrer")}>
+                Open gift card
+              </Button>
+              <small>{destination.hostname}</small>
+            </>
+          )}
+          {reward && <GiftReward url={destination} source={giftTarget} close={() => showReward(false)} />}
         </div>
       )}
       {stage === 1 && (

@@ -12,15 +12,16 @@ function formation() {
   return fleet;
 }
 export function freshCookies() {
-  return { santa: 300, target: 300, score: 0, wave: 1, direction: 1,
+  return { santa: 300, target: 300, score: 0, won: false, direction: 1,
     cookies: formation(), beam: null, drops: [], sparks: [], fire: 0, drop: 1, time: 0 };
 }
 
 export function advanceCookies(s, dt) {
+  if (s.won) return false;
   s.time += dt;
   s.santa = Math.max(38, Math.min(width - 38,
     s.santa + Math.max(-520 * dt, Math.min(520 * dt, s.target - s.santa))));
-  const speed = Math.min(212, 55 + 12 * (s.wave - 1) + 2 * (16 - s.cookies.length));
+  const speed = 55 + 2 * (16 - s.cookies.length);
   const dx = speed * dt * s.direction;
   const turn = s.cookies.some(c => c.x + dx < 28 || c.x + dx > width - 28);
   if (turn) s.direction *= -1;
@@ -41,6 +42,10 @@ export function advanceCookies(s, dt) {
       s.cookies.splice(s.cookies.indexOf(hit), 1);
       s.sparks.push({...hit, age: 0});
       s.score++;
+      if (!s.cookies.length) {
+        s.won = true;
+        return false;
+      }
     }
     s.fire += .34;
   }
@@ -50,22 +55,15 @@ export function advanceCookies(s, dt) {
     const front = s.cookies.filter(c => !s.cookies.some(b => b.x === c.x && b.y > c.y));
     const from = front.reduce((a,b) => Math.abs(a.x-s.santa) < Math.abs(b.x-s.santa) ? a : b);
     s.drops.push({x: from.x, y: from.y + 20});
-    s.drop += Math.max(.55, 1.45 - s.wave * .1);
+    s.drop += 1.35;
   }
   for (const p of s.drops) {
-    p.y += dt * Math.min(260, 125 + s.wave * 10);
+    p.y += dt * 135;
     if (Math.abs(p.y - deck) < 29 && Math.abs(p.x - s.santa) < 30) return false;
   }
   s.drops = s.drops.filter(p => p.y < 320);
   s.sparks = s.sparks.filter(p => (p.age += dt) < .24);
   if (s.beam && (s.beam.age += dt) >= .17) s.beam = null;
-  if (!s.cookies.length) {
-    s.wave++;
-    s.cookies = formation();
-    s.drops = [];
-    s.beam = null;
-    s.drop = 1;
-  }
   return true;
 }
 

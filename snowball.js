@@ -11,10 +11,11 @@ function gifts() {
 
 export function freshSnowball() {
   return { x: 300, y: deck - radius, sled: 300, target: 300, vx: 105, vy: -205,
-    score: 0, gifts: gifts() };
+    score: 0, won: false, gifts: gifts() };
 }
 
 export function advanceSnowball(s, dt) {
+  if (s.won) return false;
   s.sled = clamp(s.sled + clamp(s.target - s.sled, -760 * dt, 760 * dt), half + 8, width - half - 8);
   const oldY = s.y;
   s.x += s.vx * dt;
@@ -45,10 +46,8 @@ export function advanceSnowball(s, dt) {
     s.gifts.splice(i, 1);
     s.score++;
     if (!s.gifts.length) {
-      s.gifts = gifts();
-      s.x = s.sled;
-      s.y = deck - radius;
-      s.vy = -Math.abs(s.vy);
+      s.won = true;
+      return false;
     }
     break;
   }

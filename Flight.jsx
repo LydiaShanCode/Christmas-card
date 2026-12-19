@@ -7,7 +7,7 @@ import { Button } from "./base";
 import { W, H, surface } from "./render";
 import "./flight.css";
 
-import { width, height, deerX, ground, jump, fresh, advance } from "./flight-physics";
+import { width, height, deerX, ground, jump, fresh, advance, finishScore } from "./flight-physics";
 
 // Keep the original ink drawing and the pressed die separate.
 const sprites = new Map();
@@ -78,7 +78,7 @@ export function GameSample({ kind, material, color }) {
 }
 
 // Stamp the character, starburst and score in one pass on the current stock.
-function resultArt(ctx, draw, bounce, cookies, score, title) {
+function resultArt(ctx, draw, bounce, cookies, score, title, won) {
   ctx.save();
   ctx.translate(width / 2, 72);
   const state = bounce ? freshSnowball() : cookies ? freshCookies() : fresh();
@@ -122,14 +122,14 @@ function resultArt(ctx, draw, bounce, cookies, score, title) {
   ctx.save();
   ctx.font = "bold 21px Inter, sans-serif";
   ctx.letterSpacing = "1.8px";
-  ctx.fillText(title.toUpperCase(), 0, 76, 530);
+  ctx.fillText(title.toUpperCase() + (won ? " · " + score + " POINTS" : ""), 0, 76, 530);
   ctx.restore();
   ctx.font = "bold 58px Georgia, serif";
-  ctx.fillText("Score " + score, 0, 148, 530);
+  ctx.fillText(won ? "You won!" : "Score " + score, 0, 148, 530);
   ctx.restore();
 }
 
-export function CardGame({ layer, pearl, material, color, light, rise, enabled, testing }) {
+export function CardGame({ layer, pearl, material, color, light, rise, enabled, testing, onWin }) {
   const ink = material === 4;
   useEffect(() => () => pearl?.game(null), [pearl]);
   const cookies = layer.kind === "Cookie Invasion";
@@ -141,6 +141,7 @@ export function CardGame({ layer, pearl, material, color, light, rise, enabled, 
   const lastTick = useRef(null);
   const canvas = useRef(null),
     run = useRef(null);
+  const [won, setWon] = useState(false);
   const [score, setScore] = useState(null);
   const [running, setRunning] = useState(false);
   const play = (direction) => {
@@ -151,6 +152,7 @@ export function CardGame({ layer, pearl, material, color, light, rise, enabled, 
     } else jump(run.current);
     setRunning(true);
     setScore(null);
+    setWon(false);
     canvas.current.focus({ preventScroll: true });
   };
   useEffect(() => {
@@ -165,6 +167,13 @@ export function CardGame({ layer, pearl, material, color, light, rise, enabled, 
     function paint(state) {
       ctx.clearRect(0, 0, width, height);
       draw(ctx, state);
+      if (running && !steers) {
+        ctx.save();
+        ctx.textAlign = "right";
+        ctx.font = "bold 24px Georgia, serif";
+        ctx.fillText(state.score + " / " + finishScore, width - 14, 30);
+        ctx.restore();
+      }
       finish();
     }
     if (score !== null) {
@@ -174,7 +183,7 @@ export function CardGame({ layer, pearl, material, color, light, rise, enabled, 
       ctx.translate(width / 2, 0);
       ctx.scale(.89, .89);
       ctx.translate(-width / 2, 0);
-      resultArt(ctx, draw, bounce, cookies, score, layer.kind);
+      resultArt(ctx, draw, bounce, cookies, score, layer.kind, won);
       ctx.restore();
       finish();
       return;
@@ -194,6 +203,9 @@ export function CardGame({ layer, pearl, material, color, light, rise, enabled, 
           if (!stepGame(run.current, step)) {
             setRunning(false);
             setScore(run.current.score);
+            setWon(run.current.won);
+            if (run.current.won) onWin?.();
+            lastTick.current = null;
             run.current = null;
             return;
           }
@@ -205,7 +217,7 @@ export function CardGame({ layer, pearl, material, color, light, rise, enabled, 
     }
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [pearl, material, color, light, rise, enabled, score, running, cookies, bounce, layer.x, layer.y, layer.s, layer.rot]);
+  }, [pearl, material, color, light, rise, enabled, score, won, running, cookies, bounce, layer.x, layer.y, layer.s, layer.rot]);
   return (
     <div
       className={"flight" + (ink ? " printed" : "")}
@@ -260,7 +272,7 @@ export function CardGame({ layer, pearl, material, color, light, rise, enabled, 
       />
       {score !== null && (
         <div className="flight-result">
-          <span role="status" aria-label={layer.kind}>Score {score}</span>
+          <span role="status" aria-label={layer.kind}>{won && "You won! "}Score {score}</span>
           <Button autoFocus onClick={() => play()}>
             Play again
           </Button>

@@ -9,19 +9,21 @@ const assert = require("node:assert/strict");
   jump(run);
   assert.equal(run.speed, speed);
   const cleared = new Map();
-  for (let i = 0; i < 9000 && run.score < 40; i++) {
+  for (let i = 0; i < 9000 && !run.won; i++) {
     const next = run.items.find((item) => !item.passed);
     if (
-      next.x - deerX < paceAt(run.score) * 0.49 &&
+      next && next.x - deerX < paceAt(run.score) * 0.49 &&
       next.x > deerX &&
       run.lift === 0
     )
       jump(run);
     const before = run.score;
-    assert.ok(advance(run, 1 / 120));
+    assert.equal(advance(run, 1 / 120), !run.won);
     if (run.score > before) cleared.set(next.kind, next);
   }
-  assert.equal(run.score, 40);
+  assert.equal(run.score, 15);
+  assert.ok(run.won && run.finishX <= deerX);
+  for(let n=1;n<=15;n++) assert.ok(paceAt(n)>paceAt(n-1));
   assert.equal(cleared.size, 8);
   assert.ok(paceAt(10) > paceAt(0) * 1.4);
   assert.ok(paceAt(40) > paceAt(10));
@@ -40,7 +42,10 @@ const assert = require("node:assert/strict");
     state.y = 130;
     for (let i=0;i<3;i++) advanceSnowball(state, 1/120);
     assert.equal(state.score, 1);
-    assert.equal(state.gifts.length, 27);
+    assert.equal(state.gifts.length, 0);
+    assert.ok(state.won);
+    assert.equal(advanceSnowball(state,1/120),false);
+    Object.assign(state,freshSnowball());
     assert.ok(state.vy < 0);
     state.y = 270;
     state.vy = 200;
@@ -56,10 +61,11 @@ const assert = require("node:assert/strict");
     assert.equal(s.score,1);
     Object.assign(s, freshCookies(), {cookies:[{x:300,y:100}], drop:0});
 
-    assert.ok(advanceCookies(s,1/120));
+    assert.equal(advanceCookies(s,1/120), false);
     assert.equal(s.score,1);
-    assert.equal(s.wave,2);
-    assert.equal(s.cookies.length,16);
+    assert.ok(s.won);
+    assert.equal(s.cookies.length,0);
+    Object.assign(s,freshCookies());
     s.drops.push({x:300,y:280});
     assert.equal(advanceCookies(s,1/120),false);
   }
@@ -148,7 +154,7 @@ const assert = require("node:assert/strict");
     await q.locator(".envelope button").click();
     await q.locator(".unwrapping").waitFor({state:"detached"});
     await q.waitForTimeout(900);
-    await q.locator(".card > canvas").tap({ position: { x: 15, y: 15 } });
+    await q.locator(".card > canvas[role=button]").tap({ position: { x: 15, y: 15 } });
     await q.locator(".flight canvas").waitFor();
     await q.waitForTimeout(600);
     assert.equal(await button(q, "Delete game").count(), 0);

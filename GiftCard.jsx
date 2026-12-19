@@ -1,8 +1,16 @@
 import React, { useLayoutEffect, useRef, useState } from "react";
-import { Button, Input, IconButton } from "./base";
+import { Button, Input, IconButton, Switch } from "./base";
 import { Check, X, Trash2 } from "lucide-react";
 
-export function GiftEditor({ origin, target, value, validate, close }) {
+export function GiftEditor({
+  origin,
+  target,
+  value,
+  validate,
+  close,
+  hasGame,
+  requireWin,
+}) {
   const dialog = useRef(),
     face = useRef(),
     canvas = useRef(),
@@ -10,6 +18,7 @@ export function GiftEditor({ origin, target, value, validate, close }) {
     model = useRef(),
     frame = useRef();
   const [draft, edit] = useState(value);
+  const [gated, setGated] = useState(requireWin);
   const [invalid, error] = useState(false);
   const [ready, setReady] = useState(false);
   const progress = useRef(0);
@@ -93,7 +102,7 @@ export function GiftEditor({ origin, target, value, validate, close }) {
         const y = dest.y + dest.height / 2 - box.y - box.height / 2;
         face.current.style.transform = `translate(${x * k}px,${y * k - 44 * Math.sin(Math.PI * k)}px) rotate(${8 * k}deg)`;
       },
-      () => close(url.href),
+      () => close(url.href, gated),
     );
   }
   return (
@@ -146,6 +155,13 @@ export function GiftEditor({ origin, target, value, validate, close }) {
             {invalid && (
               <small role="alert">Enter a valid https:// link.</small>
             )}
+            {hasGame && (
+              <Switch
+                label="Win to unlock"
+                checked={gated}
+                onChange={setGated}
+              />
+            )}
             {value && (
               <Button
                 variant="ghost"
@@ -165,4 +181,81 @@ export function GiftEditor({ origin, target, value, validate, close }) {
 function ease(n) {
   const t = Math.max(0, Math.min(1, n));
   return t * t * (3 - 2 * t);
+}
+
+export function GiftReward({ url, source, close }) {
+  const dialog = useRef(null);
+  const face = useRef(null);
+  const [copy, setCopy] = useState("Copy link");
+  useLayoutEffect(() => {
+    const el = dialog.current;
+    el.showModal();
+    const from = source.current.getBoundingClientRect();
+    const to = face.current.getBoundingClientRect();
+    const dx = from.x + from.width / 2 - to.x - to.width / 2;
+    const dy = from.y + from.height / 2 - to.y - to.height / 2;
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      face.current.animate(
+        [
+          { transform: `translate(${dx}px,${dy}px) rotate(8deg)` },
+          {
+            transform: `translate(${dx + 36}px,${dy - 42}px) rotate(12deg)`,
+            offset: 0.32,
+          },
+          { transform: "translateY(-6px) rotate(-2deg)", offset: 0.84 },
+          { transform: "none" },
+        ],
+        { duration: 780, easing: "ease-in-out" },
+      );
+    }
+    return () => el.close();
+  }, [source]);
+  async function copyGift() {
+    try {
+      await navigator.clipboard.writeText(url.href);
+      setCopy("Copied");
+    } catch {
+      setCopy("manual");
+    }
+  }
+  return (
+    <dialog
+      ref={dialog}
+      className="gift-editor gift-reward"
+      aria-label="Gift unlocked"
+      onCancel={close}
+      onClick={(e) => {
+        if (e.target === dialog.current) close();
+      }}
+    >
+      <div className="gift-face" ref={face}>
+        <IconButton className="gift-close" label="Close gift" onClick={close}>
+          <X />
+        </IconButton>
+      </div>
+      <div className="reward-actions">
+        <strong className="ql-editorial">Gift unlocked!</strong>
+        <small>{url.hostname}</small>
+        <div className="row">
+          <Button
+            onClick={() =>
+              window.open(url.href, "_blank", "noopener,noreferrer")
+            }
+          >
+            Open gift card
+          </Button>
+          {copy !== "manual" && <Button onClick={copyGift}>{copy}</Button>}
+        </div>
+        {copy === "manual" && (
+          <Input
+            aria-label="Gift link"
+            autoFocus
+            readOnly
+            value={url.href}
+            onFocus={(e) => e.target.select()}
+          />
+        )}
+      </div>
+    </dialog>
+  );
 }

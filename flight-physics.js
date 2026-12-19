@@ -1,3 +1,4 @@
+export const finishScore = 15;
 export const width = 600,
   height = 320,
   deerX = 98,
@@ -34,6 +35,8 @@ export function fresh() {
     speed: 0,
     distance: 0,
     score: 0,
+    finishX: null,
+    won: false,
     bag: [],
     items: [],
   };
@@ -45,6 +48,7 @@ export function jump(run) {
   if (run.lift === 0) run.speed = 555;
 }
 export function advance(run, dt) {
+  if (run.won) return false;
   const pace = paceAt(run.score);
   run.distance += pace * dt;
   run.lift += run.speed * dt - (gravity * dt * dt) / 2;
@@ -64,10 +68,19 @@ export function advance(run, dt) {
       run.score++;
     }
   }
-  if (run.items[0].x < -40) run.items.shift();
+  if (run.items[0]?.x < -40) run.items.shift();
+  if (run.finishX !== null) {
+    run.finishX -= pace * dt;
+    run.won = run.finishX <= deerX && run.score === finishScore;
+    return !run.won;
+  }
   const last = run.items.at(-1);
   // Always allow time to land before the next takeoff, even at full pace.
   if (last.x < width) {
+    if (run.score + run.items.filter(item => !item.passed).length === finishScore) {
+      run.finishX = last.x + paceAt(finishScore) * 1.1;
+      return true;
+    }
     const difficulty = run.score / (run.score + 10);
     const seconds = 1.23 - 0.15 * difficulty + Math.random() * (0.32 - 0.2 * difficulty);
     run.items.push(obstacle(run, last.x + paceAt(run.score + 2) * seconds));

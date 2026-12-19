@@ -7,6 +7,10 @@ export function runnerArt(die) {
     "M-23 0V-33H-26V-41H-5C-35 -46 -12 -70 0 -45C14 -70 34 -46 5 -41H26V-33H23V0Z",
     "M-20 -5V-29H-8V-5ZM8 -5V-29H20V-5ZM-24 -33H24 M-4 -41V0 M4 -41V0 M-18 -42H18 M0 -42Q-13 -58 -14 -49Q-13 -45 0 -42Q13 -58 14 -49Q13 -45 0 -42",
   );
+  const flag = press(
+    "M-3 0V-94A5 5 0 1 1 3 -94V-90L38 -76L3 -62V0Z",
+    "M-3 -9L3 -15M-3 -24L3 -30M-3 -39L3 -45M-3 -54L3 -60M3 -90V-62M10 -76H21M15 -81V-71",
+  );
   const tree = fir(press);
   const winter = landscape(press, tree);
   const cane = press(
@@ -47,7 +51,15 @@ export function runnerArt(die) {
   return (c, run) => {
     const stamp = (image, x = 0, y = 0) =>
       c.drawImage(image, x - 40, y - 105, 80, 240);
-    if (run.items.length) winter(c, run.distance);
+    if (run.items.length || run.finishX != null) winter(c, run.distance);
+    if (run.finishX != null) {
+      stamp(flag, run.finishX, ground);
+      c.save();
+      c.font = "bold 19px Georgia, serif";
+      c.textAlign = "center";
+      c.fillText("North Pole", run.finishX, ground - 114);
+      c.restore();
+    }
     for (const item of run.items) {
       c.save();
       c.translate(item.x, ground);
