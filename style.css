@@ -1062,3 +1062,139 @@ nav.editor-tools[data-page] {
   border-radius: 11px;
 }
 .dock-share .b-button svg { width: 19px; height: 19px; }
+
+/* Mobile tools sit in a tray with one shared cut along the bottom. */
+@media (max-width: 760px) {
+  nav.editor-tools:not([data-page]) {
+    --slot: min(54px, calc((100vw - 86px) / 8));
+    --tray: clamp(52px, calc(var(--slot) * 1.48), 72px);
+    bottom: 0;
+    padding: 0 8px env(safe-area-inset-bottom);
+    border-radius: 14px 14px 0 0;
+    clip-path: inset(-100px -12px 0);
+  }
+  nav.editor-tools:not([data-page]) > .b-button {
+    width: calc(var(--slot) * var(--span, 1));
+    height: var(--tray);
+    min-width: 0;
+    clip-path: inset(-90px -24px 0);
+  }
+  .editor-tools > [title="Select"] { --span: .88; --size: 1.26; }
+  .editor-tools > [title="Draw"] { --span: .71; --size: 1.58; }
+  .editor-tools > [title="Erase"] { --span: .79; --size: 1.44; }
+  .editor-tools > [title="Text"] { --span: 1.26; --size: 1.21; }
+  .editor-tools > [title="Decorate"] { --span: 1.1; --size: 1.19; }
+  .editor-tools > [title="Upload photo"] { --span: 1.13; --size: 1.07; }
+  .editor-tools > [title="Games"] { --span: 1.03; --size: 1.4; }
+  nav.editor-tools:not([data-page]) > .b-button .tool-object {
+    --object: calc(var(--slot) * var(--size));
+    transform: translateY(calc(var(--tray) * .26));
+    transform-origin: center bottom;
+  }
+  nav.editor-tools:not([data-page]) > [title="Select"] .tool-object {
+    translate: -9% 0;
+  }
+  nav.editor-tools:not([data-page]) > [title="Upload photo"] .tool-object {
+    translate: 0 13%;
+  }
+  nav.editor-tools:not([data-page]) > .b-button:is(.active,:active) .tool-object {
+    transform: translateY(calc(var(--tray) * .1)) scale(1.46);
+  }
+  .editor-tools:not([data-page]) .material-trigger {
+    width: calc(var(--slot) * 1.1);
+    height: var(--tray);
+    overflow: hidden;
+  }
+  .editor-tools:not([data-page]) .stock-fan {
+    width: 59%;
+    translate: 0 40%;
+  }
+}
+
+/* Desktop stationery tray. Only the objects rotate, keeping actions upright. */
+@media (min-width: 761px) {
+  section:not(.preview) { bottom: var(--bar); }
+  section:not(.preview) .holder { max-width: calc((100vw - 210px) / 1.42); }
+  nav.editor-tools {
+    left: 0;
+    top: 50%;
+    bottom: auto;
+    transform: translateY(-50%);
+    border-radius: 0 15px 15px 0;
+    flex-direction: column;
+  }
+  nav.editor-tools .dock-shell { transform-origin: left center; }
+  nav.editor-tools:not([data-page]) {
+    --slot: min(54px, calc((100dvh - 100px) / 8.1));
+    --tray: calc(var(--slot) * 1.34);
+    padding: 9px 0 13px;
+  }
+  nav.editor-tools:not([data-page]) > .b-button {
+    width: var(--tray);
+    height: var(--slot);
+    min-height: 0;
+    flex: none;
+  }
+  nav.editor-tools:not([data-page]) > .b-button .tool-object {
+    --object: calc(var(--slot) * 1.21);
+    rotate: 90deg;
+    translate: -13% 0;
+    transform-origin: center;
+  }
+  nav.editor-tools:not([data-page]) > [title="Draw"] .tool-object,
+  nav.editor-tools:not([data-page]) > [title="Games"] .tool-object,
+  nav.editor-tools:not([data-page]) > [title="Erase"] .tool-object {
+    --object: calc(var(--slot) * 1.37);
+  }
+  nav.editor-tools:not([data-page]) > [title="Draw"],
+  nav.editor-tools:not([data-page]) > [title="Erase"] { height: calc(.81 * var(--slot)); }
+  nav.editor-tools:not([data-page]) > [title="Text"],
+  nav.editor-tools:not([data-page]) > [title="Upload photo"] { height: calc(1.19 * var(--slot)); }
+  nav.editor-tools:not([data-page]) > .b-button:is(.active,:active) .tool-object {
+    transform: translateY(-25%) scale(1.42);
+  }
+  nav.editor-tools:not([data-page]) > [title="Decorate"] .tool-object { translate: -13% 6%; }
+  .editor-tools:not([data-page]) .material-picker { margin: 0; }
+  .editor-tools:not([data-page]) .material-trigger {
+    height: calc(1.1 * var(--slot));
+    width: var(--tray);
+  }
+  .editor-tools:not([data-page]) .stock-fan { rotate: 90deg; translate: -23% 0; }
+  .dock-share {
+    border: none;
+    border-top: 1px solid var(--border-default);
+    margin: 6px 0 0;
+    padding: 12px 0 0;
+  }
+  nav.editor-tools[data-page] {
+    width: clamp(190px, 22vw, 250px);
+    padding: 10px;
+  }
+  .editor-tools .dock-page {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .editor-tools .dock-heading {
+    position: relative;
+    justify-content: center;
+    height: 34px;
+    border: none;
+    padding: 0;
+  }
+  .editor-tools .dock-back { position: absolute; left: 0; }
+  .editor-tools .dock-choices {
+    width: 100%;
+    max-height: calc(100dvh - 105px);
+    overflow-y: auto;
+  }
+  .editor-tools .dock-choices .grid,
+  .editor-tools .dock-choices .material-picker {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0,1fr));
+    max-height: none;
+  }
+  .editor-tools .dock-choices .game-picker { grid-template-columns: 1fr; }
+  .editor-tools .dock-choices .material-picker .b-menu__item { width: 100%; }
+  .editor-tools .dock-choices [role="menuitemcheckbox"] { grid-column: 1/-1; }
+}
