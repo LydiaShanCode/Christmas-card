@@ -140,3 +140,83 @@ export function lighting(light, tilt, device, coverAngle = 0) {
     up * Math.sqrt(Math.max(0, 1 - device[1] ** 2)) + device[1] * facing;
   return [light + 1.5 * x, 2.5 * y];
 }
+
+// Keep pointer lighting off the artwork paint path. Only the pose and light
+// uniform change, even for a card containing a high-resolution photo.
+export function useHoverTilt(canvas, renderer, turning, enabled) {
+  useEffect(() => {
+    if (!enabled) return;
+    const surface = canvas.current;
+    const card = surface.parentElement;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    let yaw = 0,
+      pitch = 0,
+      targetX = 0,
+      targetY = 0,
+      frame,
+      last;
+    function step(now) {
+      const blend = 1 - Math.exp(-(last ? now - last : 16) / 75);
+      last = now;
+      yaw += (targetX - yaw) * blend;
+      pitch += (targetY - pitch) * blend;
+      if (turning.current || reduced.matches) return reset();
+      if (Math.hypot(targetX - yaw, targetY - pitch) < 0.035) {
+        yaw = targetX;
+        pitch = targetY;
+        frame = last = undefined;
+        if (!yaw && !pitch) return reset();
+      } else frame = requestAnimationFrame(step);
+      card.style.setProperty("--hover-yaw", yaw + "deg");
+      card.style.setProperty("--hover-pitch", pitch + "deg");
+      renderer?.hoverLight(...lighting(0, [yaw, pitch], flat));
+    }
+    function aim(x, y) {
+      targetX = x;
+      targetY = y;
+      frame ??= requestAnimationFrame(step);
+    }
+    function move(event) {
+      if (
+        event.pointerType !== "mouse" ||
+        event.buttons ||
+        turning.current ||
+        reduced.matches
+      )
+        return;
+      const rect = surface.getBoundingClientRect();
+      const axis = (value) => Math.max(-1, Math.min(1, 2 * value - 1));
+      aim(
+        9 * axis((event.clientX - rect.left) / rect.width),
+        -7 * axis((event.clientY - rect.top) / rect.height),
+      );
+    }
+    function leave() {
+      if (frame || yaw || pitch) aim(0, 0);
+    }
+    function reset() {
+      cancelAnimationFrame(frame);
+      frame = last = undefined;
+      if (!yaw && !pitch && !card.style.getPropertyValue("--hover-yaw")) return;
+      yaw = pitch = targetX = targetY = 0;
+      card.style.removeProperty("--hover-yaw");
+      card.style.removeProperty("--hover-pitch");
+      renderer?.hoverLight(0, 0);
+    }
+    surface.addEventListener("pointermove", move);
+    surface.addEventListener("pointerleave", leave);
+    surface.addEventListener("pointerdown", reset);
+    surface.addEventListener("keydown", reset);
+    window.addEventListener("blur", reset);
+    reduced.addEventListener("change", reset);
+    return () => {
+      surface.removeEventListener("pointermove", move);
+      surface.removeEventListener("pointerleave", leave);
+      surface.removeEventListener("pointerdown", reset);
+      surface.removeEventListener("keydown", reset);
+      window.removeEventListener("blur", reset);
+      reduced.removeEventListener("change", reset);
+      reset();
+    };
+  }, [canvas, renderer, turning, enabled]);
+}

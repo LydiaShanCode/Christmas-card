@@ -55,15 +55,10 @@ main,
   transform: translate(-50%, -50%);
   pointer-events: none;
   --lace: url("./round-lace.png") center / contain no-repeat;
-  background: var(--lace);
-  filter: saturate(0.12) brightness(.97) contrast(1.06);
-}
-html[data-theme="light"] .serving-paper {
-  background-color: #cbdbbc;
+  background: #dfb7bb var(--lace);
   background-blend-mode: multiply;
   -webkit-mask: var(--lace);
   mask: var(--lace);
-  filter: none;
 }
 header,
 .row,
@@ -494,6 +489,7 @@ input[type="color"] {
   transform: translateZ(-2px);
 }
 .shell-edge {
+  mask-image: var(--pearl-mask, none);
   position: absolute;
   inset: 0;
   pointer-events: none;

@@ -54,7 +54,7 @@ export async function preparePhoto(src) {
 }
 // Leave space around a centered square print for the carved corner leaves.
 const mountScale = .9;
-const rails = [[6, 5], [21, 12]];
+const rails = [[3, 3], [14, 9]];
 const [outerGap, outerWeight] = rails[rails.length - 1];
 
 export function photoMask(c, o) {
@@ -82,8 +82,17 @@ export function drawInserts(ctx, photos, time) {
     ctx.translate(o.x, o.y);
     ctx.rotate(o.rot * Math.PI / 180);
     ctx.scale(o.s * mountScale, o.s * mountScale);
-    ctx.globalAlpha = .96 * (time ? time(o) : 1);
-    ctx.drawImage(p.original, -p.w/2, -p.h/2, p.w, p.h);
+    ctx.globalAlpha = .985 * (time ? time(o) : 1);
+    ctx.translate(-p.w / 2, -p.h / 2);
+    ctx.drawImage(p.original, 0, 0, p.w, p.h);
+    // The top and left edges of the mount shade the print under the key light.
+    for (const [dx, dy] of [[0, Math.min(8, p.h)], [Math.min(5, p.w), 0]]) {
+      const shade = ctx.createLinearGradient(0, 0, dx, dy);
+      shade.addColorStop(0, "rgba(37,28,21,.18)");
+      shade.addColorStop(1, "rgba(37,28,21,0)");
+      ctx.fillStyle = shade;
+      ctx.fillRect(0, 0, dx || p.w, dy || p.h);
+    }
     ctx.restore();
   }
 }

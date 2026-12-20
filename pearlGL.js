@@ -1,4 +1,4 @@
-import { carving } from "./cartouche";
+import { carving, eyelet } from "./cartouche";
 import { projectCard, sheetGeometry, sheetVertex, sheetFragment } from "./sheet";
 import {
   BufferGeometry,
@@ -43,14 +43,14 @@ function shellGeometry(border) {
       }
       const x = radius * (border ? border[i][0] - .5 : near * dx),
         y = radius * (border ? border[i][1] - .5 : near * dy);
-      const edge = border ? (1-radius)*2 : Math.max(0, rim(0.5 + x, 0.5 + y));
+      const edge = border ? (1-radius)*5 : Math.max(0, rim(0.5 + x, 0.5 + y));
       const swell = Math.sqrt(1 - Math.exp(-edge * 22));
       const uneven =
         0.002 * noise(4 * x + 11, 5 * y + 9) + 0.0007 * noise(10 * x, 13 * y);
       const z =
         k === 0
           ? 0
-          : Math.sign(k) * swell * (border ? .015 + uneven : 0.056 - 0.048 * (x * x + y * y) + uneven);
+          : Math.sign(k) * swell * (border ? .009 + uneven*.45 : 0.056 - 0.048 * (x * x + y * y) + uneven);
       positions.push(x, -y * 1.25, z);
       // Keep a sparse copy of both domes so the edge-on shadow has thickness.
       if (k % 8 === 0 && i % 3 === 0) shadowPoints.push([x, -y * 1.25, z]);
@@ -75,7 +75,7 @@ function shellGeometry(border) {
 
 // Static mineral variation in shell coordinates. Each channel controls a
 // different optical property, not the final colour of the surface.
-function nacre() {
+function nacre(carved) {
   const w = 512,
     h = 640,
     bytes = new Uint8ClampedArray(w * h * 4);
@@ -86,13 +86,14 @@ function nacre() {
       const swell = noise(4 * u + 14, 5 * v + 11),
         pool = noise(6 * u, 7 * v + 0.35 * swell);
       const grain = noise(62 * u + pool, 84 * v) + 0.5 * noise(x, y);
-      bytes[i++] = 128 + 60 * noise(11 * u, 14 * v) + 21 * grain;
+      const growth = carved ? noise(19*u + pool, 116*(v-.27*u)+4*swell+pool*2) : 0;
+      bytes[i++] = 128 + 32*growth + 60 * noise(11 * u, 14 * v) + 21 * grain;
       bytes[i++] =
         128 +
         61 * noise(15 * u + 10, 17 * v) +
         19 * noise(58 * u, 70 * v) +
         13 * grain;
-      bytes[i++] = 128 + 70 * swell + 36 * pool + 9 * grain;
+      bytes[i++] = 128 + 70 * swell + 36 * pool + 9 * grain + 18*growth;
       bytes[i++] = 128 + 90 * noise(4 * u + 7, 6 * v + pool * 0.4) + 11 * grain;
     }
   return field(new Uint8Array(bytes.buffer), w, h);
@@ -124,6 +125,9 @@ const shared = `
 const vertexShader =
   shared +
   `
+  #ifdef CARVED
+    uniform sampler2D carvingMap;
+  #endif
   uniform float paddingScale;
   uniform vec4 pose;
   attribute float faceSign;
@@ -132,7 +136,11 @@ const vertexShader =
     front=max(faceSign,0.);
     localN=normal;
     float depth=max(texture2D(cuts,st).b,gameDepth(st))*front;
-    vec4 view=modelViewMatrix*vec4(position-normal*depth*.0013,1.);
+    vec3 surface=position-normal*depth*.0013;
+    #ifdef CARVED
+      surface.z+=(texture2D(carvingMap,st).r-.333)*.006*faceSign;
+    #endif
+    vec4 view=modelViewMatrix*vec4(surface,1.);
     view.xyz+=pose.xyz;
     ${projectCard}
   }
@@ -153,10 +161,17 @@ const fragmentShader =
     float pool=grain.a;
     n.xy+=uneven*(.055+.15*pool);
     #ifdef CARVED
-      vec2 dx=vec2(2./1200.,0.), dy=vec2(0.,2./1500.);
+      // Both sides share shell coordinates, so the opening foreshortens on turns.
+      vec2 hole=st*vec2(600.,750.)-vec2(${eyelet.x}.0,${eyelet.y}.0);
+      if(length(hole)<${eyelet.r.toFixed(3)}) discard;
+      vec2 dx=vec2(1.5/1200.,0.), dy=vec2(0.,1.5/1500.);
       vec2 gradient=vec2(texture2D(carvingMap,st+dx).r-texture2D(carvingMap,st-dx).r,
                          texture2D(carvingMap,st+dy).r-texture2D(carvingMap,st-dy).r);
-      n.xy+=vec2(-1.,1.)*gradient*1.35;
+      // Growth bands follow the shell instead of the light.
+      vec2 grainUV=vec2(.08+.6*st.x+.22*st.y,.22+.74*st.y-.20*st.x);
+      vec4 lamina=texture2D(shell,grainUV+.024*grain.rg);
+      float fleck=lamina.r-.5;
+      n.xy+=.11*(lamina.rg-.5);
     #endif
     vec3 baseN=normalize(normalMatrix*n);
     vec4 cut=texture2D(cuts,st);
@@ -170,12 +185,34 @@ const fragmentShader =
       slope=-2.12*ds/(.245+length(ds));
       depth=g;
     }
+    #ifdef CARVED
+      // Raised cuts and recessed artwork share the same light and wall response.
+      // Their height gradients have opposite signs.
+      vec2 carving=texture2D(carvingMap,st).rg;
+      float relief=carving.r-1./3.;
+      // Fine variations in the tool marks break up the specular line.
+      vec2 tool=texture2D(shell,fract(st*vec2(2.1,2.4))).rg-.5;
+      float worked=smoothstep(.005,.15,abs(relief)+length(gradient));
+      // Sample the roll of the leaf separately from the narrow polished lip.
+      vec2 roll=vec2(texture2D(carvingMap,st+dx*4.).r-texture2D(carvingMap,st-dx*4.).r,
+                     texture2D(carvingMap,st+dy*4.).r-texture2D(carvingMap,st-dy*4.).r);
+      slope+=gradient*(1.78+.5*fleck)+worked*(.45*roll+.13*tool);
+      depth+=max(-relief,0.);
+    #endif
     // Inner walls face away from the upper-left key on the near lip.
     vec3 normalCut=normalize(normalMatrix*vec3(-slope.x,slope.y,0.00001));
     float wall=min(1.,length(slope))*front;
     vec3 N=normalize(baseN+normalCut*wall*.76);
     vec3 L=normalize(vec3(-.49,.63,1.)+vec3(tilt.x,-tilt.y,0.));
     vec3 H=normalize(L+vec3(0.,0.,1.));
+    #ifdef CARVED
+      // A nearby window and viewer subtend different angles at each corner.
+      vec3 offset=normalMatrix*vec3(st.x-.5,(.5-st.y)*1.25,0.);
+      vec3 windowRay=vec3(-.49,.63,1.)+vec3(tilt.x,-tilt.y,0.)-.62*offset;
+      vec3 eye=normalize(vec3(0.,0.,1.)-.34*offset);
+      L=normalize(mix(L,normalize(windowRay),worked));
+      H=normalize(mix(H,normalize(L+eye),worked));
+    #endif
     float diffuse=max(0.,dot(N,L));
     float edge=1.-max(0.,baseN.z);
     // Wide window above left, with a much weaker reflected strip below.
@@ -188,19 +225,53 @@ const fragmentShader =
     vec3 colour=body*vec3(.994,1.,1.024);
     float phase=grain.b*9.+dot(tilt,vec2(5.,-4.))+4.*edge;
     float fire=smoothstep(.58,.96,pool)*(.032+.064*min(1.,length(tilt)*2.)+.058*key);
+    #ifdef CARVED
+      // Interference follows the angle between the local nacre layers
+      // and the half vector. Crests change hue before the recessed panel.
+      vec3 layer=normalize(baseN+normalMatrix*vec3(.38*uneven+.24*(lamina.rg-.5),0.));
+      float incidence=clamp(dot(layer,H),0.,1.);
+      float thickness=grain.b+.24*(lamina.b-.5);
+      phase=8.5*thickness+19.*(incidence-1.)+.9;
+      float lustre=smoothstep(.49,.86,pool+.26*(lamina.a-.5));
+      fire=(.004+.042*lustre*lustre)*smoothstep(.42,.96,incidence)
+           *(.58+.82*scatter+.45*key);
+    #endif
     colour+=fire*cos(phase+vec3(0.,-2.1,2.1));
     colour.b+=fire*.42;
     colour+=vec3(.07,.028,-.055)*edge;
     colour+=vec3(.044,-.012,-.015)*max(0.,-baseN.y)*edge;
-    colour+=vec3(.255*key+.155*strip+.085*pow(max(0.,dot(N,H)),92.));
+    float reflection=.255*key+.155*strip+.085*pow(max(0.,dot(N,H)),92.);
+    #ifdef CARVED
+      // Only the bank facing the window catches its narrow warm reflection.
+      float facing=smoothstep(.005,.095,dot(N.xy-baseN.xy,H.xy)*4.);
+      float catchLight=pow(max(0.,dot(N,H)),114.)*facing;
+      float reach=clamp(1.38/dot(windowRay,windowRay),.62,1.2);
+      reflection=mix(reflection,reach*(.075*key+.025*strip),worked);
+      colour+=vec3(1.,.96,.84)*.29*catchLight*worked*reach;
+    #endif
+    colour+=vec3(reflection);
     colour-=front*depth*vec3(.064,.072,.09);
     colour+=wall*dot(normalCut,L)*.155;
     colour+=.025*(grain.r-.5);
     #ifdef CARVED
-      float crest=texture2D(carvingMap,st).r-.333;
-      colour+=vec3(.025,.012,-.024)+crest*.065+.020*cos(phase+vec3(.2,2.,4.));
-      colour-=.09*key;
-      colour+=.11*dot(normalize(n).xy,L.xy);
+      // Broad blush fill under the nacre. Leave room for polished ridges
+      // and keep the engraved walls and narrow recesses in shadow.
+      float fill=(.063+.019*scatter)*(1.-.72*wall)*(1.-.8*carving.g);
+      colour+=vec3(-.018,-.059,-.087)+fill+.051*fleck+.048*(lamina.b-.5);
+      colour+=.002*cos(phase+lamina.b*4.+vec3(.2,2.,4.));
+      // Sample just up-light of the recess. A raised lip shades the
+      // adjacent cut wall and releases it as the light moves across.
+      vec2 towardLight=vec2(L.x,-L.y)*stepUV*5.;
+      float lip=texture2D(carvingMap,st+towardLight).r;
+      float shade=max(0.,lip-carving.r)*smoothstep(.0,.12,carving.g);
+      colour+=.067*max(0.,relief)-.14*carving.g-.105*shade;
+      colour-=(.115*key+.06*strip)*(1.-worked)+.018*worked*(1.-key);
+      float flash=pow(max(0.,dot(layer,H)),68.)*(1.-worked);
+      colour+=flash*(.08+.24*fleck+.12*(grain.r-.5))*vec3(.84,.96,1.);
+      colour+=.08*(1.-worked)*pow(max(0.,dot(N,H)),180.)*(.65+fleck);
+      // Compress only the brightest reflections so the facet edges survive tilt.
+      vec3 excess=max(colour-.93,vec3(0.));
+      colour-=excess-excess/(1.+excess/(.07+.055*worked));
     #endif
     vec4 photo=texture2D(inserts,st);
     colour=mix(colour,photo.rgb+.08*(colour-.88),photo.a*front);
@@ -246,7 +317,7 @@ export function createCard(canvas, fail, stockId, artwork, carved = false) {
     relief ? 1200 : 1,
     relief ? 1500 : 1,
   );
-  const stock = pearl ? nacre() : new CanvasTexture(artwork);
+  const stock = pearl ? nacre(carved) : new CanvasTexture(artwork);
   stock.flipY = false;
   const empty = field(new Uint8Array(4), 1, 1);
   const tilt = new Vector2(),
@@ -284,6 +355,7 @@ export function createCard(canvas, fail, stockId, artwork, carved = false) {
     material,
   );
   scene.add(mesh);
+  const baseLight = new Vector2(), hover = new Vector2();
   let game,
     queued,
     dead = false;
@@ -295,6 +367,11 @@ export function createCard(canvas, fail, stockId, artwork, carved = false) {
   return {
     stockId,
     shadowPoints: mesh.geometry.userData.shadowPoints,
+    hoverLight(x, y) {
+      hover.set(x, y);
+      tilt.copy(baseLight).add(hover);
+      draw();
+    },
     captureMetal(points, pixels) {
       new Uint32Array(bytes.buffer).fill(0x8080);
       for (let i = 0; i < points.length; i += 5) {
@@ -307,8 +384,9 @@ export function createCard(canvas, fail, stockId, artwork, carved = false) {
       cuts.needsUpdate = true;
     },
     update(points, x, y, hasPhotos = false) {
+      baseLight.set(x, y);
+      tilt.copy(baseLight).add(hover);
       if (!pearl) {
-        tilt.set(x, y);
         stock.needsUpdate = true;
         draw();
         return;
@@ -319,7 +397,6 @@ export function createCard(canvas, fail, stockId, artwork, carved = false) {
         inserts.needsUpdate = true;
       }
       uniforms.inserts.value = hasPhotos ? inserts : empty;
-      tilt.set(x, y);
       new Uint32Array(bytes.buffer).fill(0x8080);
       for (let i = 0; i < points.length; i += 5) {
         const k = points[i] * 4;

@@ -17,7 +17,7 @@ import { Lettering } from "./Lettering";
 import { contact, interactive, nextUpdate, touchesHead } from "./reaction";
 import { animated, durations } from "./motion";
 import React, { useState as use, useEffect, useRef } from "react";
-import { useDeviceTilt, lighting } from "./orientation";
+import { useDeviceTilt, useHoverTilt, lighting } from "./orientation";
 import { createRoot } from "react-dom/client";
 import {
   Button,
@@ -410,6 +410,8 @@ function App() {
   }, [stockKey]);
   const finish = finishFor(target, m);
   const sensor = useDeviceTilt(stage > 0 || (!preview && tool !== "Select"));
+  useHoverTilt(cv, pearl, turning, ready && !stage && !giftOrigin && !reward &&
+    (preview || (tool === "Select" && (!panel || panel === "Material"))));
   const [lightX, lightY] = lighting(0, tilt, sensor.offset);
 
   const fx = (mode) => sound && play(mode);
@@ -1353,11 +1355,12 @@ function App() {
               "--paper": palette[m],
               "--edge-x": (0.12 - .48 * lightX) + "%",
               "--edge-y": (1.05 + .32 * lightY) + "%",
+              "--pearl-mask": carved ? carving().mask : undefined,
               "--pearl-outline": carved ? carving().outline : m === 5 ? pearlOutline : undefined,
               translate: preview ? undefined : `${pan[0]}px ${pan[1]}px`,
               scale: preview ? undefined : String(zoom),
               transform:
-                "rotateX(" + tilt[1] + "deg) rotateY(" + tilt[0] + "deg)",
+                `rotateX(calc(${tilt[1]}deg + var(--hover-pitch, 0deg))) rotateY(calc(${tilt[0]}deg + var(--hover-yaw, 0deg)))`,
             }}
           >
             <canvas
@@ -1395,7 +1398,7 @@ function App() {
                 mailing
                   ? undefined
                   : preview
-                    ? "Click to flip · Drag to tilt"
+                    ? "Click to flip · Hover to tilt"
                     : undefined
               }
               onPointerUp={up}

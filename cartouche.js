@@ -1,7 +1,84 @@
-// One continuous half-profile in 600 × 750 design units. The shadow, cutout
-// and closed WebGL mesh all follow the same scallops.
-const profile =
-  "M300 4 C341 4 324 54 412 54 Q462 54 491 31 Q501 33 500 48 C534 27 580 58 556 90 C601 94 591 129 577 151 C540 219 608 260 565 313 Q608 356 570 391 C605 434 547 500 578 560 Q602 608 574 634 Q604 683 541 683 Q540 714 495 699 Q490 718 474 710 C416 688 380 710 364 733 Q360 746 341 746 L300 746";
+import { noise } from "./pearl";
+export const eyelet = { x: 300, y: 42, r: 6.5 };
+
+// The same edge defines the mesh, cast shadow, and banks of the carving.
+const shoulder = "C348 6 347 78 422 78 C470 78 481 46 504 46";
+const bud = "C513 46 516 56 516 63 C554 41 591 79 567 119";
+const scroll =
+  "C580 116 590 124 590 134 C590 151 550 170 550 222 C550 273 586 291 586 328 C586 347 574 360 564 365";
+const middle = "C590 382 589 418 563 437";
+const lower =
+  "C578 445 585 461 585 477 C585 506 557 533 557 574 C557 621 590 626 590 652 Q590 668 571 669";
+const foot = "C577 704 546 717 520 701 C508 729 477 705 444 705";
+const base = "C398 705 391 744 350 744";
+const profile = [
+  "M300 6",
+  shoulder,
+  bud,
+  scroll,
+  middle,
+  lower,
+  foot,
+  base,
+  "L300 744",
+].join(" ");
+// Sample by travel distance. As the point rolls into the cut, its width
+// and depth increase together. A lighter exit leaves a polished tip.
+function engrave(pixels, width) {
+  const guide = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  function cut(curve, radius, strength) {
+    guide.setAttribute("d", curve);
+    const length = guide.getTotalLength();
+    for (let s = 0; s < length; s += 0.35) {
+      const t = s / length;
+      const pressure = Math.sin(Math.PI * t) * (0.48 + 0.96 * t);
+      const r = 2 * radius * pressure;
+      if (r < 0.25) continue;
+      const point = guide.getPointAtLength(s);
+      const x = point.x * 2,
+        y = point.y * 2;
+      for (let v = Math.ceil(y - r); v <= y + r; v++) {
+        for (let u = Math.ceil(x - r); u <= x + r; u++) {
+          const depth =
+            strength * pressure * (1 - Math.hypot(u - x, v - y) / r);
+          if (depth <= 0) continue;
+          // Green is scratch space until the occlusion pass. At joins
+          // retain the deepest sample so overlapping strokes never gouge.
+          for (const col of [u, width - 1 - u]) {
+            const i = 4 * (v * width + col) + 1;
+            pixels[i] = Math.max(pixels[i], depth);
+          }
+        }
+      }
+    }
+  }
+  // Long bright cuts track the outer scrolls, clear of the pointed ends.
+  cut("M349 51 C383 95 447 100 489 64", 1.65, 51);
+  cut("M541 229 C546 283 609 338 547 362", 2, 61);
+  cut("M550 454 C585 476 535 530 553 597", 1.9, 57);
+  cut("M569 385 Q580 413 557 433", 1.45, 43);
+  // Sparse, graduated shading in the folds of the upper spray.
+  cut("M515 186 Q510 121 546 81", 2.65, 85);
+  cut("M519 161 Q523 117 550 92", 1.35, 44);
+  cut("M522 155 Q528 124 548 104", 1.05, 32);
+  cut("M507 186 Q482 146 454 140", 2, 71);
+  cut("M503 177 Q482 145 466 139", 1.15, 42);
+  cut("M519 207 Q481 172 443 188", 1.8, 62);
+  cut("M509 196 Q483 175 458 181", 1.1, 39);
+  // Shorter cuts follow the lower leaves and the fan's radiating flutes.
+  cut("M539 530 Q514 552 481 554", 1.55, 49);
+  cut("M534 569 Q505 606 467 609", 2.1, 67);
+  cut("M523 586 Q503 607 479 612", 1.25, 40);
+  cut("M539 578 Q530 614 494 655", 1.9, 57);
+  cut("M545 580 Q541 649 548 684", 1.8, 56);
+  for (let i = 0; i <= 4; i++) {
+    const a = 0.25 * i;
+    const end = 66 - i * i * 0.83;
+    const ray = (r) => [300 + r * Math.sin(a), 742 - r * Math.cos(a)].join(" ");
+    cut("M" + ray(20) + " L" + ray(end), 1.25, 36);
+  }
+}
+
 let cached;
 export function carving() {
   if (cached) return cached;
@@ -26,25 +103,25 @@ export function carving() {
   c.fillStyle = "#555";
   c.fillRect(0, 0, 600, 750);
   c.lineCap = c.lineJoin = "round";
-  // Rounded ribs and chisel grooves. Brightness encodes elevation, not ink.
-  function rib(d, w, h = 195, base = 65) {
-    const p = new Path2D(d);
-    for (let i = 0; i < 14; i++) {
-      const v = Math.round(
-        base + (h - base) * Math.sin(((i / 14) * Math.PI) / 2),
-      );
-      c.strokeStyle = "rgb(" + v + "," + v + "," + v + ")";
-      c.lineWidth = w * (1 - i / 14);
-      c.stroke(p);
-    }
-  }
-  function leaf(d, w = 12) {
-    const p = new Path2D(d + "Z");
-    c.fillStyle = "#dedede";
-    c.fill(p);
+  // Each closed facet has a wide satin face and a narrow cut bank.
+  // The bevel runs inside its boundary so neighbouring cuts share a seam.
+  function facet(path, radius, height, lip = 0) {
+    const shape = new Path2D(path + " Z");
     c.save();
-    c.clip(p);
-    rib(d + "Z", w * 2, 46, 220);
+    c.clip(shape);
+    const grey = (z) => "rgb(" + [z, z, z].join(",") + ")";
+    c.fillStyle = grey(height);
+    c.fill(shape);
+    for (let j = 32; j >= 1; j--) {
+      const t = (j - 1) / 32;
+      const z =
+        73 +
+        (height - 73) * Math.sqrt(2 * t - t * t) +
+        lip * Math.exp(-((t - 0.22) ** 2) / 0.01);
+      c.strokeStyle = grey(Math.round(z));
+      c.lineWidth = (2 * radius * j) / 32;
+      c.stroke(shape);
+    }
     c.restore();
   }
   for (let side = 0; side < 2; side++) {
@@ -53,59 +130,171 @@ export function carving() {
       c.translate(600, 0);
       c.scale(-1, 1);
     }
-    rib(profile, 19);
-    rib("M301 13 C334 14 329 71 417 70 Q469 69 494 43", 10);
-    rib(
-      "M316 52 C364 101 464 61 502 141 C546 233 481 290 540 342 Q564 365 540 405 C493 494 553 558 506 621 C478 664 409 637 352 689",
-      5,
-      144,
+    // Each flourish splits from a common stem, with a tangent at the join.
+    facet(
+      "M300 6 " + shoulder + " C488 53 480 97 421 97 C349 97 338 37 300 6",
+      10,
+      190,
+      12,
     );
-    // The folded blades spring from an inward curling volute.
-    const spray = () => {
-      leaf(
-        "M556 275 C583 226 535 196 522 140 C505 88 578 66 552 117 C538 142 539 166 547 189 C539 132 568 84 585 116 C554 159 598 222 556 275",
-        14,
-      );
-      leaf("M553 248 C547 162 453 135 476 101 C506 65 505 162 553 248", 11);
-      leaf("M546 229 C513 171 465 195 460 164 C462 131 512 161 546 229", 10);
-      leaf(
-        "M523 142 C522 84 478 87 507 60 C532 40 557 52 551 74 Q522 77 523 142",
-        10,
-      );
-      rib(
-        "M559 161 C548 204 593 248 552 288 C532 304 517 271 538 269 Q548 269 544 277",
-        12,
-      );
-      rib("M543 190 Q533 137 549 115", 4, 150);
-      rib("M530 198 Q500 159 471 162", 3, 155);
-    };
-    spray();
-    c.save();
-    c.translate(0, 739);
-    c.scale(1, -1);
-    spray();
-    c.restore();
-    rib("M555 302 C500 348 591 374 549 427", 11);
-    rib("M562 330 Q594 354 560 384", 9);
-    rib("M355 722 C405 660 452 704 493 683", 14);
-    rib("M299 19 Q355 50 305 84", 7);
-    leaf("M300 79 Q299 36 316 37 Q338 44 300 79", 6);
-    c.restore();
-  }
-  // Fluted scallop, with shorter lobes at the outer edges.
-  for (let i = -4; i <= 4; i++) {
-    c.save();
-    c.translate(300, 738);
-    c.rotate(i * 0.275);
-    const h = 94 - i * i * 1.65;
-    leaf(
-      `M0 -2 Q-6 -30 -12 -${h - 16} C-17 -${h + 6} 17 -${h + 6} 12 -${h - 16} Q6 -30 0 -2`,
+    facet(
+      "M504 46 " +
+        bud +
+        " C531 126 528 177 514.52 198.56 C514 164 493 112 516 63 Q514 51 504 46",
+      24,
+      210,
+    );
+    facet(
+      "M567 119 " +
+        scroll +
+        " C539 378 516 359 526 341 C536 325 554 336 546 345 C542 350 535 346 538 339 C526 346 536 362 551 355 C592 337 531 280 531 220 C531 175 546 131 567 119",
+      10,
+      200,
+      12,
+    );
+    facet(
+      "M564 365 " +
+        middle +
+        " Q551 447 540 443 C574 430 585 396 555 368 Q561 367 564 365",
+      7,
+      167,
+    );
+    facet(
+      "M563 437 " +
+        lower +
+        " C555 660 536 611 544 557 C551 504 587 470 551 452 C541 447 527 457 535 466 C534 459 544 456 546 465 C548 478 525 479 525 463 C525 446 546 451 563 437",
+      11,
+      188,
+      12,
+    );
+    facet(
+      "M514.52 198.56 C497 149 475 116 454 128 C438 138 445 153 465 158 C488 163 502 187 514.52 198.56",
+      14,
+      214,
+    );
+    facet(
+      "M531 220 C501 172 455 159 436 182 C428 193 441 202 453 196 C477 184 505 198 531 220",
+      10,
+      196,
+    );
+    facet(
+      "M536 253 C511 212 464 201 450 222 C442 235 462 244 465 233 C466 228 460 226 457 229 C464 209 511 225 536 253",
+      6,
+      178,
+    );
+    facet("M539 244 C527 178 569 144 578 136 C557 160 535 189 539 244", 4, 215);
+    // Leave the corner panel continuous below the leaves. No closing chord
+    // between the underside of the spray and the adjacent shell scroll.
+    facet(
+      "M544 557 C541 603 574 663 554 688 C541 703 530 688 534 671 C540 642 548 598 544 557",
+      12,
+      188,
+    );
+    facet(
+      "M557.68 508.20 C537 547 479 533 473 553 C467 575 519 574 557.68 508.20",
       9,
+      193,
+    );
+    facet(
+      "M544 557 C509 594 455 583 460 610 C465 635 512 615 544 557",
+      13,
+      206,
+    );
+    facet(
+      "M544 557 C532 619 475 636 488 657 C509 683 534 616 544 557",
+      10,
+      189,
+    );
+    facet(
+      "M444 705 " +
+        base +
+        " C391 733 398 673 456 677 C470 678 471 696 459 695 C453 694 451 685 460 684 C438 681 418 694 411 710 Q429 705 444 705",
+      7,
+      184,
+    );
+    facet(
+      "M303 91 C312 66 341 54 344 76 C346 86 336 89 333 79 Q320 75 303 91",
+      5,
+      175,
+    );
+    facet("M315 97 Q344 76 358 101 Q344 91 315 97", 4, 166);
+    c.restore();
+  }
+  // Taper the flutes to a common hinge.
+  for (let i = -5; i <= 5; i++) {
+    c.save();
+    c.translate(300, 742);
+    c.rotate(0.25 * i);
+    const h = 78 - 0.83 * i * i + 2 * Math.sin(5 * i);
+    facet(
+      `M0 0 Q-6 -34 -10 -${h - 14} C-11 -${h + 4} 10 -${h + 6} 10 -${h - 13} Q6 -36 0 0`,
+      12,
+      186,
     );
     c.restore();
   }
-  rib("M260 737 Q300 733 340 737", 10);
-  cached = { rim, outline, canvas };
+  // One shallow concentric cut around the polished opening.
+  const { x, y, r } = eyelet;
+  const outer = r + 7;
+  const bevel = c.createRadialGradient(x, y, r - 1, x, y, outer);
+  bevel.addColorStop(0, "#222");
+  bevel.addColorStop(.36, "#555");
+  bevel.addColorStop(.5, "#555");
+  bevel.addColorStop(.74, "#282828");
+  bevel.addColorStop(1, "#555");
+  c.fillStyle = bevel;
+  c.beginPath();
+  c.arc(x, y, outer, 0, Math.PI * 2);
+  c.fill();
+  // Smooth the relief before computing normals, keeping the outline crisp.
+  c.save();
+  c.resetTransform();
+  c.filter = "blur(0.48px)";
+  c.drawImage(canvas, 0, 0);
+  c.restore();
+  const image = c.getImageData(0, 0, canvas.width, canvas.height);
+  const pixels = image.data;
+  for (let i = 1; i < pixels.length; i += 4) pixels[i] = 0;
+  engrave(pixels, canvas.width);
+  // Break up the polished facets with fine striations along the shell layers.
+  for (let i = 0; i < pixels.length; i += 4) {
+    const x = (i / 4) % canvas.width,
+      y = Math.floor(i / 4 / canvas.width);
+    const amount = Math.min(1, Math.abs(pixels[i] - 85) / 44);
+    if (amount)
+      pixels[i] +=
+        amount *
+        (6 * noise(x * 0.035, y * 0.039) +
+          3 * noise(0.078 * x, 0.34 * y + 0.075 * x));
+    // Let the graver lift as it approaches a thin bank or the plain panel.
+    pixels[i] -=
+      pixels[i + 1] * Math.max(0, Math.min(1, (pixels[i] - 100) / 62));
+    pixels[i + 1] = 0;
+  }
+  // Bake short-range occlusion into green so narrow recesses shade naturally
+  // without an extra texture lookup per neighbour during every flip.
+  const stride = canvas.width * 4;
+  // Closely spaced radial samples keep the shaded band at the base
+  // of a cut, including along diagonals. The grain stays on the shell.
+  const offsets = [8, 2 * stride, stride + 4, stride - 4,
+    16, 4 * stride, 3 * stride + 12, 3 * stride - 12];
+  for (let y = 4; y < canvas.height - 4; y++) {
+    for (let x = 4; x < canvas.width - 4; x++) {
+      const i = y * stride + 4 * x;
+      let shade = 0;
+      for (const offset of offsets) {
+        shade += Math.max(0, pixels[i - offset] + pixels[i + offset] - 2 * pixels[i]);
+      }
+      if (shade > 0) {
+        const grain = 0.48 * noise(x * .42, y * .42)
+          + 0.31 * noise(x * .13, y * .51 + x * .11);
+        pixels[i + 1] = shade * .163 * (1 + grain);
+      }
+    }
+  }
+  c.putImageData(image, 0, 0);
+  const mask = `radial-gradient(ellipse ${r / 6}% ${r / 7.5}% at ${x / 6}% ${y / 7.5}%, transparent 90%, black 110%)`;
+  cached = { rim, outline, canvas, mask };
   return cached;
 }
 
@@ -123,15 +312,20 @@ export function carvedStill() {
     const dx = (src[i + 8] ?? 85) - (src[i - 8] ?? 85),
       dy = (src[i + 9600] ?? 85) - (src[i - 9600] ?? 85);
     const tone =
-      219 +
+      228 -
+      src[i + 1] * 0.14 +
       Math.sin((i / 4800) * 0.013 + (i % 4800) * 0.002) * 4 +
       0.42 * dx +
       0.54 * dy +
-      0.12 * (src[i] - 85);
-    a[i] = tone + 6;
-    a[i + 1] = tone + 3;
+      0.055 * (src[i] - 85);
+    a[i] = tone + 9;
+    a[i + 1] = tone + 1;
     a[i + 2] = tone;
   }
   ctx.putImageData(img, 0, 0);
+  ctx.globalCompositeOperation = "destination-out";
+  ctx.beginPath();
+  ctx.arc(eyelet.x * 2, eyelet.y * 2, eyelet.r * 2, 0, Math.PI * 2);
+  ctx.fill();
   return still;
 }
