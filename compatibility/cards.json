@@ -596,5 +596,221 @@
       "gift": "https://example.org/gift",
       "giftWin": true
     }
+  },
+  "1-2": {
+    "hash": "#card=eNrFVF1oFFcUPrO72rgxq5s1NdLQbm+sjWWyzEx2t5vFauLihiwhSTcWNUHS2Zk76+Ds3OHORBMlDy2WvvShb6VS6c9LH4RCoa2vQov0rUppsbZQCcW3Qluqr+u5O5GN+IdK8A7D+c6537nnb+aeJg1SVGXi6Q4NAkqKc6Q/bypU1YlM+i3LolYLGZqRNXICabksHTIFMnWTmiFPoXmz1kIFK09bu+iLixyVicV4Qw9IkZQdFDIJGOIZvYHQ4gzjkwpDrJsmp76PKirUPYGgn1KqGiLESX1R6MOamlMLqPuB3vDQMslciqqn1yl6zs2dJiiUTEEmyM8WFJkskWIhr8mEM0wBdYM5jN91lmW7tn8MTQcaNYYJyMSkXoAG7Isf2IGBMC/gkoMNwswD20XScds1Ua1SlJTyNF9wybJ83wRUbV0ysJgr2lpiHBvnMUzDNUQ3fPsU0lRlGJvq2HUXOQZ1A8rFnqcbtltvJeLY2LyimsHcjAV+AjEaA7ooDq2wJbqwmJ5k35930ivnztxTmhaWNqygfILKMOajezt9jOHHguNtyaKyfFS+M+FsKwstuzphBQ9ZrwnPBHq9XX4YuLAaWFXWJfIznexT/jVPOFm8KBi3sRgkMlGYx3jAdVvcGPMtmvjBC1kNifN4OWjL0LzavA5bK+XxMkgSgIQPNFekq+Ol0vx0dao8PnEg3PgRcMUUgIYb8OrY/vThI7Pp566HHmLphu+F6L4LWbd+Dbk/Dz6E96C1yaS+gfIffHdyDI5HbkO8rR7iAYFrId4j8MnACxBPC8wPVkuITcQD9TW4tgYbHhf8DxDvaTgLItZq3rCZum/NoOzAtw98qMIY7Bf1hxT2BUDhJkD0w7at9jHAhfcAeq+1bTs/A9hyBuC7n9q2dk88nestUwzfiGUB/PclQNcRgNRlgPjcnUY8IDdxXh/mxfCpgwMULePgggEZRBoooEK++TuUoGtTvDPe0dUZ70wkurak0j2p7u7Uq30vbk9ndqtKZvegPFSs7B3Kl1+XB0cOjZYnJqszVW3vrD47/XblzeqUOERKJBKpZGpXT8+uqdxgbuqxV/MiJDugG3qjEoFIUoompeYP0IvfGq61c98Q2xjBnZe2ghSLRNfuRaIxVXp59J0rGzYiYfs9nlEJhOcLSYig413fIromU6PNa7BZkJLRJOyDj3acvfL3p+d7nn//1KU38pesb/SxGze++sT4tn7xrz/frR2auPDLuYPW8ZHPd5y9PGD3/e/G//16pHfllcN/QMdr+5q/3QaAT/3p",
+    "expected": {
+      "m": 1,
+      "palette": [
+        "#6d0e1a",
+        "#fffefa",
+        "#c2c4c5",
+        "#254e3d",
+        "#dadeda",
+        "#f0e6db",
+        "#f8f6ed",
+        "#ffffff"
+      ],
+      "format": "Flat",
+      "to": "Sam",
+      "from": "Jo",
+      "address": "",
+      "env": "#eee1ca",
+      "wax": "#921518",
+      "stamp": "None",
+      "pages": [
+        [
+          {
+            "s": 0.8,
+            "x": 480,
+            "y": 862,
+            "rot": 0,
+            "color": "#921518",
+            "finish": "Emboss",
+            "depth": 1,
+            "stitch": 6,
+            "style": "Satin",
+            "kind": "Reindeer run"
+          },
+          {
+            "s": 0.8,
+            "x": 480,
+            "y": 1262,
+            "rot": 0,
+            "color": "#921518",
+            "finish": "Emboss",
+            "depth": 1,
+            "stitch": 6,
+            "style": "Satin",
+            "font": "Correspondence",
+            "size": 109,
+            "align": "center",
+            "spacing": 0,
+            "line": 1.2,
+            "curve": 0,
+            "text": "Joyeux Noël ❄"
+          },
+          {
+            "s": 0.8,
+            "x": 420,
+            "y": 900,
+            "rot": 0,
+            "color": "#921518",
+            "finish": "Emboss",
+            "depth": 2,
+            "stitch": 6,
+            "style": "Satin",
+            "kind": "Photo",
+            "photo": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/4gHYSUNDX1BST0ZJTEUAAQEAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADb/2wBDAA0JCgsKCA0LCgsODg0PEyAVExISEyccHhcgLikxMC4pLSwzOko+MzZGNywtQFdBRkxOUlNSMj5aYVpQYEpRUk//2wBDAQ4ODhMREyYVFSZPNS01T09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0//wAARCAASABgDASIAAhEBAxEB/8QAGAABAQEBAQAAAAAAAAAAAAAAAAUEBgL/xAAfEAABBAIDAQEAAAAAAAAAAAAAAgMEMQEhQYHRBQb/xAAXAQEBAQEAAAAAAAAAAAAAAAADAQAC/8QAGxEAAgIDAQAAAAAAAAAAAAAAAAECAwQRE0H/2gAMAwEAAhEDEQA/AJcZmtHtn6sVFod6xj02xma0YUfm5q6cY7VnwOTfgmJXTLfVnVRma0ChGZrQKGkc9G4K8bFAGOIlWNwACCo//9k="
+          }
+        ],
+        [
+          {
+            "s": 0.4,
+            "x": 240,
+            "y": 806,
+            "rot": 0,
+            "color": "#921518",
+            "finish": "Emboss",
+            "depth": 1,
+            "stitch": 6,
+            "style": "Satin",
+            "kind": "Stag"
+          },
+          {
+            "s": 0.4,
+            "x": 840,
+            "y": 1006,
+            "rot": 0,
+            "color": "#921518",
+            "finish": "Emboss",
+            "depth": 1,
+            "stitch": 6,
+            "style": "Satin",
+            "font": "Correspondence",
+            "size": 109,
+            "align": "center",
+            "spacing": 0,
+            "line": 1.2,
+            "curve": 0,
+            "text": "Joyeux Noël ❄"
+          },
+          {
+            "s": 0.8,
+            "x": 480,
+            "y": 862,
+            "rot": 0,
+            "color": "#921518",
+            "finish": "Emboss",
+            "depth": 2,
+            "stitch": 6,
+            "style": "Satin",
+            "kind": "Photo",
+            "photo": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/4gHYSUNDX1BST0ZJTEUAAQEAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADb/2wBDAA0JCgsKCA0LCgsODg0PEyAVExISEyccHhcgLikxMC4pLSwzOko+MzZGNywtQFdBRkxOUlNSMj5aYVpQYEpRUk//2wBDAQ4ODhMREyYVFSZPNS01T09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0//wAARCAASABgDASIAAhEBAxEB/8QAGAABAQEBAQAAAAAAAAAAAAAAAAUEBgL/xAAfEAABBAIDAQEAAAAAAAAAAAAAAgMEMQEhQYHRBQb/xAAXAQEBAQEAAAAAAAAAAAAAAAADAQAC/8QAGxEAAgIDAQAAAAAAAAAAAAAAAAECAwQRE0H/2gAMAwEAAhEDEQA/AJcZmtHtn6sVFod6xj02xma0YUfm5q6cY7VnwOTfgmJXTLfVnVRma0ChGZrQKGkc9G4K8bFAGOIlWNwACCo//9k="
+          }
+        ]
+      ],
+      "orientation": "portrait"
+    }
+  },
+  "4-2": {
+    "hash": "#card=eNq9k02IFEcUx9+aJTGSEMxKomBgqPGwhM5u97g7mR2WEHZwlvEgw2wS1ywiNd3VvR17uprqmnVX3VNMQiSHkEtIcEJiEA+ecoiBJBBILpKLA4KggogHQRERwY+DiP/qUVZhVVjQamre77169d6rV1P7mFShiDXXoYxZmSVSacVDzSzWYuURiyU8EloLVp5h+aJnC4djKe/7vvAzcgvuiDtqqDA6IjZ7hjzuCa/nZ4ui18yo5BdFtoq9GGynxXypWlwjazWCsJiW4CneAvpKIj/bKsHc85RIU6hQRDwHyHNvs10wgffweaOPFZxRpwQ91byVwLJNxgJqwgOBnTMz+xiEYzF4F23bYguQBUglUQCkKyOpHovkh3GYzsK0pdWUSG8xTyQaBkRJdahdYNHgQoT2oG4dxnDaHcYe1IqUu0ORq8VzPDWtXbSWqcBxnksJvoxNVytSoW+JjD0Ru6YZabgXbo49hp5GYWDu28XdC2XWEu6GcZAVEoXoXdkZKqCmtpoDw6jFvAm6VS6I9nxum/zvWJS72Dmw/MHGjFzBuZDx2a2tz0r8U3C3mSzbizutF369U5oHyx99pWlXeHQ8oyD0zc3Map2k5eFhMY8XEIkhqYLhbKnnsR1xylq1hcV2ZdvNsyjaJQTYhSdVWKRGrVqdXkW0fctE/ZN6aXoNEeUw3yZaS1SrVOon+qBS3wnz228TtWKtGpMTuekdn+ZeuUB9+LLB3TTp0bIDXrdO93xPvfcUvyeNVz2RupDXMTcpJEfIdeB1QY8HDTd7PG54j040uG5YfdSogD3wYPAINx9hN1HG/xvweCtqm1wP6qbXRPzxFORqzI2UUoMmacKcv+ciDxOVbhK99O2SrfkD0R9fEK0/u2Tb9DPRGweIjp9csi31JOGKZ6Z+zFW+T3TjKNHrO4gGukRrZh424gm1mXgbUZfEF1BEApYaxeTSEKhANjlUxA3nPoNjt586fe+upzfpg9+rh2pH84d/sVfThbe+btI/pQ1XB/cf+utI9+UBcXwg9+X4JaJ7XbvceF+8Q2t/E52/f90/9f/Bc7eL/3431okW7uav3Plpw/mDZ661oyPHRKf7/Yd/Tu796vKPn1eR6T6u+KWF",
+    "expected": {
+      "orientation": "portrait",
+      "m": 4,
+      "palette": [
+        "#6d0e1a",
+        "#fffefa",
+        "#c2c4c5",
+        "#254e3d",
+        "#dadeda",
+        "#f0e6db",
+        "#f8f6ed",
+        "#ffffff"
+      ],
+      "format": "Flat",
+      "to": "Sam",
+      "from": "Jo",
+      "address": "",
+      "env": "#ad302b",
+      "wax": "#921518",
+      "stamp": "None",
+      "pages": [
+        [
+          {
+            "s": 1,
+            "x": 600,
+            "y": 620,
+            "rot": 0,
+            "color": "#921518",
+            "finish": "Emboss",
+            "depth": 1,
+            "stitch": 6,
+            "style": "Satin",
+            "kind": "Cookie Invasion"
+          },
+          {
+            "s": 1,
+            "x": 600,
+            "y": 1120,
+            "rot": 0,
+            "color": "#921518",
+            "finish": "Emboss",
+            "depth": 1,
+            "stitch": 6,
+            "style": "Satin",
+            "font": "Correspondence",
+            "size": 109,
+            "align": "center",
+            "spacing": 0,
+            "line": 1.2,
+            "curve": 0,
+            "text": "Joyeux Noël ❄"
+          },
+          {
+            "s": 1,
+            "x": 600,
+            "y": 900,
+            "rot": 0,
+            "color": "#921518",
+            "finish": "Emboss",
+            "depth": 2,
+            "stitch": 6,
+            "style": "Satin",
+            "kind": "Photo",
+            "photo": "data:image/webp;base64,UklGRlgCAABXRUJQVlA4WAoAAAAgAAAAFwAAEQAASUNDUMgBAAAAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADZWUDggagAAANAEAJ0BKhgAEgA+tUacSacjoqEwCADgFoliAL84GewofJy7pdAGE2W2EyCGPOYAAP7QMDpSN2UdABGxZZ28o3xTyorb9zbCkjmdbHn8I+r4nhneitnudWylq2Wd0JdAukd6h+mag0YAAAA="
+          }
+        ],
+        [
+          {
+            "s": 1,
+            "x": 600,
+            "y": 620,
+            "rot": 0,
+            "color": "#921518",
+            "finish": "Emboss",
+            "depth": 1,
+            "stitch": 6,
+            "style": "Satin",
+            "kind": "Stag"
+          },
+          {
+            "s": 1,
+            "x": 600,
+            "y": 620,
+            "rot": 0,
+            "color": "#921518",
+            "finish": "Emboss",
+            "depth": 2,
+            "stitch": 6,
+            "style": "Satin",
+            "kind": "Photo",
+            "photo": "data:image/webp;base64,UklGRlgCAABXRUJQVlA4WAoAAAAgAAAAFwAAEQAASUNDUMgBAAAAAAHIAAAAAAQwAABtbnRyUkdCIFhZWiAH4AABAAEAAAAAAABhY3NwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAA9tYAAQAAAADTLQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAlkZXNjAAAA8AAAACRyWFlaAAABFAAAABRnWFlaAAABKAAAABRiWFlaAAABPAAAABR3dHB0AAABUAAAABRyVFJDAAABZAAAAChnVFJDAAABZAAAAChiVFJDAAABZAAAAChjcHJ0AAABjAAAADxtbHVjAAAAAAAAAAEAAAAMZW5VUwAAAAgAAAAcAHMAUgBHAEJYWVogAAAAAAAAb6IAADj1AAADkFhZWiAAAAAAAABimQAAt4UAABjaWFlaIAAAAAAAACSgAAAPhAAAts9YWVogAAAAAAAA9tYAAQAAAADTLXBhcmEAAAAAAAQAAAACZmYAAPKnAAANWQAAE9AAAApbAAAAAAAAAABtbHVjAAAAAAAAAAEAAAAMZW5VUwAAACAAAAAcAEcAbwBvAGcAbABlACAASQBuAGMALgAgADIAMAAxADZWUDggagAAANAEAJ0BKhgAEgA+tUacSacjoqEwCADgFoliAL84GewofJy7pdAGE2W2EyCGPOYAAP7QMDpSN2UdABGxZZ28o3xTyorb9zbCkjmdbHn8I+r4nhneitnudWylq2Wd0JdAukd6h+mag0YAAAA="
+          }
+        ]
+      ],
+      "gift": "https://example.org/gift",
+      "giftWin": true
+    }
   }
 }
