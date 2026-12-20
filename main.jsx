@@ -121,7 +121,7 @@ const previousStarter = {
   ],
 };
 const starterPrompt = "Play to unlock your gift";
-const initial = {
+const gameStarter = {
   ...previousStarter,
   m: 2,
   pages: [
@@ -135,6 +135,29 @@ const initial = {
       { ...base, kind: "Reindeer run", s: .9, starterGame: true },
       { ...base, ...type, font: "Minimal", size: 32, y: 1125,
         text: starterPrompt, starterPrompt: true, depth: 1 },
+    ],
+  ],
+};
+const greeting = {
+  ...base, ...type, font: "Exposure VAR", size: 48, line: 1.12,
+  depth: 1, autoInk: true,
+};
+const initial = {
+  ...gameStarter,
+  pages: [
+    [
+      gameStarter.pages[0][0],
+      { ...greeting, text: "to my dearest friend", size: 58, y: 1105, curve: -55 },
+    ],
+    [
+      { ...greeting, text: "<3", y: 310 },
+      { ...greeting, y: 550, text: [
+        "I hope you are having a",
+        "magical time of the year.",
+        "I miss you a lot and I’m so",
+        "excited to see you achieve",
+        "greatness in the new year.",
+      ].join("\n") },
     ],
   ],
 };
@@ -196,7 +219,7 @@ if (!recipient && start !== initial) {
     ],
   };
   const saved = JSON.stringify(start);
-  if (saved === JSON.stringify(legacy) || saved === JSON.stringify(previousStarter)) start = initial;
+  if ([legacy, previousStarter, gameStarter].some(card => saved === JSON.stringify(card))) start = initial;
 }
 // Retire Cotton in local drafts while preserving previously shared cards.
 if (!recipient && start?.m === 1) {
@@ -339,7 +362,11 @@ function App() {
   const [loadingPhoto, setLoadingPhoto] = use(false);
   const [photoError, setPhotoError] = use("");
   const currentPhotoTarget = useRef();
-  currentPhotoTarget.current = {add,side,preview,putPrint};
+  const replacement = useRef(null);
+  function choosePhoto(layer = null) {
+    replacement.current = layer;
+    photoInput.current?.click();
+  }
   function putPrint(photo) {
     if (printIndex < 0) layers([...list, {...base,kind:"Photo",photo,framed:true,depth:2}]);
     else change({pages: pages.map((page, face) => face !== printFace ? page :
@@ -347,6 +374,8 @@ function App() {
     reset();
   }
   async function upload(event) {
+    const replacing = replacement.current;
+    replacement.current = null;
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
@@ -355,9 +384,14 @@ function App() {
     try {
       const photo = await importPhoto(file);
       const target = currentPhotoTarget.current;
-      if (target.side === side && !target.preview) {
+      if (target.side === side && !target.preview && target.material === m &&
+          (!replacing || target.obj === replacing)) {
         if (target.material === 4) target.putPrint(photo);
-        else target.add({...base,kind:"Photo",photo,framed:true,depth:2});
+        else if (replacing) target.edit({photo});
+        else target.add({
+          ...base, kind: "Photo", photo, framed: true, depth: 2,
+          ...(side === 1 && target.hasGreeting ? {y: 1000, s: .74} : {}),
+        });
       }
       else setPhotoError("The card changed. Please choose the photo again.");
     } catch {
@@ -382,7 +416,7 @@ function App() {
   // A single Polaroid backs both faces. Preserve distinct photos on two-sided designs.
   const printFace = m === 4 && !list.some(o => o.kind === "Photo") ? 1 - side : side;
   const printIndex = m === 4 ? pages[printFace].findLastIndex(o => o.kind === "Photo") : -1;
-  currentPhotoTarget.current.material = m;
+
   const carved = m === 5 && doc.carved === true;
   const stockKey = carved ? carvedStock : m;
   const metal = m === 2;
@@ -482,8 +516,11 @@ function App() {
     choose("Select");
     show("Edit");
   }
+  const hasGreeting = pages[1].length === 2 && pages[1].every((o,i) =>
+    o.text === initial.pages[1][i].text && o.y === initial.pages[1][i].y);
+  currentPhotoTarget.current = {add,side,preview,putPrint,material:m,obj,edit,hasGreeting};
   const gameSide = side === 0 && list.length &&
-    (!pages[1].length || pages[1].some(o => o.starterGame)) ? 1 : side;
+    (!pages[1].length || hasGreeting || pages[1].some(o => o.starterGame)) ? 1 : side;
   const starterIndex = pages[gameSide].findIndex(o => o.starterGame);
   function addGame(kind) {
     fx("select");
@@ -495,7 +532,9 @@ function App() {
       show("Edit");
       return;
     }
-    const game = { ...base, kind, s: 0.9 };
+    const game = hasGreeting && gameSide === 1
+      ? { ...base, kind, y: 1035, s: .78 }
+      : { ...base, kind, s: 0.9 };
     change({ pages: pages.map((items, i) => i === gameSide ? [...items, game] : items) });
     go(gameSide);
     select(pages[gameSide].length);
@@ -1408,7 +1447,7 @@ function App() {
                 className="instant-print"
                 aria-label={preview ? "Polaroid photo" : "Replace photo"}
                 disabled={preview || loadingPhoto}
-                onClick={() => photoInput.current?.click()}
+                onClick={() => choosePhoto()}
                 onKeyDown={e => {
                   if (e.key==="Delete" || e.key==="Backspace") {
                     e.preventDefault();
@@ -1500,6 +1539,11 @@ function App() {
                 duplicate={isGame(obj) ? undefined : () => add({ ...obj, x: obj.x + 45, y: obj.y + 45 })}
                 remove={() => remove(sel)}
               >
+                {obj.kind === "Photo" && (
+                  <IconButton label="Replace photo" disabled={loadingPhoto} onClick={() => choosePhoto(obj)}>
+                    <I.ImagePlus />
+                  </IconButton>
+                )}
                 {isGame(obj) ? (
                   <IconButton label="Play game" onClick={() => show("Play")}><I.Play /></IconButton>
                 ) : !obj.pts && !(obj.kind==="Photo" && m===7) && finishDetails}
@@ -1539,7 +1583,7 @@ function App() {
                           if (printIndex >= 0) {
                             fx("expand");
                             reset("Select", "Upload photo");
-                          } else photoInput.current.click();
+                          } else choosePhoto();
                           return;
                         }
                         const opens = ["Decorate", "Games"].includes(t);
@@ -1581,7 +1625,7 @@ function App() {
               <MenuList className="gift-actions" aria-label="Photo actions">
                 <MenuItem icon={<I.Camera />} onSelect={() => {
                   reset();
-                  photoInput.current.click();
+                  choosePhoto();
                 }}>Replace photo</MenuItem>
                 <MenuItem icon={<I.Trash2 />} onSelect={() => {
                   remove(printIndex, printFace);
