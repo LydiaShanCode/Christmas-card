@@ -1,5 +1,4 @@
 import { noise } from "./pearl";
-export const eyelet = { x: 300, y: 42, r: 6.5 };
 
 // The same edge defines the mesh, cast shadow, and banks of the carving.
 const shoulder = "C348 6 347 78 422 78 C470 78 481 46 504 46";
@@ -233,19 +232,6 @@ export function carving() {
     );
     c.restore();
   }
-  // One shallow concentric cut around the polished opening.
-  const { x, y, r } = eyelet;
-  const outer = r + 7;
-  const bevel = c.createRadialGradient(x, y, r - 1, x, y, outer);
-  bevel.addColorStop(0, "#222");
-  bevel.addColorStop(.36, "#555");
-  bevel.addColorStop(.5, "#555");
-  bevel.addColorStop(.74, "#282828");
-  bevel.addColorStop(1, "#555");
-  c.fillStyle = bevel;
-  c.beginPath();
-  c.arc(x, y, outer, 0, Math.PI * 2);
-  c.fill();
   // Smooth the relief before computing normals, keeping the outline crisp.
   c.save();
   c.resetTransform();
@@ -293,8 +279,7 @@ export function carving() {
     }
   }
   c.putImageData(image, 0, 0);
-  const mask = `radial-gradient(ellipse ${r / 6}% ${r / 7.5}% at ${x / 6}% ${y / 7.5}%, transparent 90%, black 110%)`;
-  cached = { rim, outline, canvas, mask };
+  cached = { rim, outline, canvas };
   return cached;
 }
 
@@ -323,9 +308,5 @@ export function carvedStill() {
     a[i + 2] = tone;
   }
   ctx.putImageData(img, 0, 0);
-  ctx.globalCompositeOperation = "destination-out";
-  ctx.beginPath();
-  ctx.arc(eyelet.x * 2, eyelet.y * 2, eyelet.r * 2, 0, Math.PI * 2);
-  ctx.fill();
   return still;
 }

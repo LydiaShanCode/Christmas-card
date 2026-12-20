@@ -1,4 +1,4 @@
-import { carving, eyelet } from "./cartouche";
+import { carving } from "./cartouche";
 import { projectCard, sheetGeometry, sheetVertex, sheetFragment } from "./sheet";
 import {
   BufferGeometry,
@@ -161,9 +161,6 @@ const fragmentShader =
     float pool=grain.a;
     n.xy+=uneven*(.055+.15*pool);
     #ifdef CARVED
-      // Both sides share shell coordinates, so the opening foreshortens on turns.
-      vec2 hole=st*vec2(600.,750.)-vec2(${eyelet.x}.0,${eyelet.y}.0);
-      if(length(hole)<${eyelet.r.toFixed(3)}) discard;
       vec2 dx=vec2(1.5/1200.,0.), dy=vec2(0.,1.5/1500.);
       vec2 gradient=vec2(texture2D(carvingMap,st+dx).r-texture2D(carvingMap,st-dx).r,
                          texture2D(carvingMap,st+dy).r-texture2D(carvingMap,st-dy).r);

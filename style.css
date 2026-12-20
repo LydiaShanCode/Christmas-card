@@ -489,7 +489,6 @@ input[type="color"] {
   transform: translateZ(-2px);
 }
 .shell-edge {
-  mask-image: var(--pearl-mask, none);
   position: absolute;
   inset: 0;
   pointer-events: none;

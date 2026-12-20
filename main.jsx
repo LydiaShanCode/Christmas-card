@@ -1355,7 +1355,6 @@ function App() {
               "--paper": palette[m],
               "--edge-x": (0.12 - .48 * lightX) + "%",
               "--edge-y": (1.05 + .32 * lightY) + "%",
-              "--pearl-mask": carved ? carving().mask : undefined,
               "--pearl-outline": carved ? carving().outline : m === 5 ? pearlOutline : undefined,
               translate: preview ? undefined : `${pan[0]}px ${pan[1]}px`,
               scale: preview ? undefined : String(zoom),
