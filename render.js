@@ -1,4 +1,5 @@
-import {photoMask,printPhotos,photoBounds} from "./photo";
+import { carvedStill } from "./cartouche";
+import {drawInserts,photoMask,printPhotos,photoBounds} from "./photo";
 import { variantFamily } from "./variants";
 import { brushPen, paintBrush } from "./brush";
 import { inkDensity, inkGrey, vellumStock } from "./vellum";
@@ -500,12 +501,13 @@ export function render(
   if (m === 4 || m === 7) c.clearRect(0, 0, W, H);
   if (!pearl && !metal) {
     const stock =
-      m === 5 ? pearlSurface(W, H, light, rise) : surface(m, palette[m]);
+      m === 5 && state.carved ? carvedStill() : m === 5 ? pearlSurface(W, H, light, rise) : surface(m, palette[m]);
     c.drawImage(stock, 0, 0, W, H);
   }
   if (metal && state.format && state.format !== "Die-cut")
     cornerStuds(metal);
   const time = progress < 1 ? timeline(pages[side], progress) : null;
+  const inserts = metal || m === 5 ? photos.filter(o => o.framed) : [];
   if(m===7 && photos.length) printPhotos(c,photos,time,cardstockPulp);
   let img = pearl
       ? { width: W, height: H }
@@ -569,13 +571,14 @@ export function render(
       if (!paperLetters.has(o)) paperLetters.set(o, { ...o, extraStroke: .007 });
       o = paperLetters.get(o);
     }
+    const illustration = tonal(o.kind) && !o.framed;
     function collectDie(alpha, indices) {
       dies.push({
-        samples: dieHeights(img, o, f, alpha, indices, replay, tonal(o.kind)),
+        samples: dieHeights(img, o, f, alpha, indices, replay, illustration),
         strength: opacity * press * (paperText ? 1.85 : 1),
         // A tonal die includes a broad swell underneath its fine hatching.
         // Compare its height in the same units as a solid vector die.
-        profile: tonal(o.kind) ? 4.84 / 1.65 : 1,
+        profile: illustration ? 4.84 / 1.65 : 1,
       });
     }
     if (relief && !replay && hasDie(o, f)) {
@@ -686,7 +689,11 @@ export function render(
     if (indices) for (let i of indices) alpha[i] = 0;
   }
   if (pearl) {
-    pearl.update(mergeRelief(dies, W, H, false, true), light, rise);
+    if (inserts.length) {
+      c.clearRect(0, 0, W, H);
+      drawInserts(c, inserts, time);
+    }
+    pearl.update(mergeRelief(dies, W, H, false, true), light, rise, inserts.length > 0);
     return;
   }
   if (metal && !dies.length) gpu?.captureMetal([], d);
@@ -701,5 +708,6 @@ export function render(
     else shadePaper(d, points, light, rise, 1, 1);
   }
   c.putImageData(img, 0, 0);
+  if (inserts.length) drawInserts(c, inserts, time);
   gpu?.update(null,light,rise);
 }

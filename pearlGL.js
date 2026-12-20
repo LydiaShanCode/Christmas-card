@@ -1,3 +1,4 @@
+import { carving } from "./cartouche";
 import { projectCard, sheetGeometry, sheetVertex, sheetFragment } from "./sheet";
 import {
   BufferGeometry,
@@ -19,13 +20,13 @@ import { rim, noise } from "./pearl";
 
 // A closed pillow shell. Rings bunch up at the rolled perimeter. Both faces
 // share the equator, so there is never a gap when the card is edge-on.
-function shellGeometry() {
+function shellGeometry(border) {
   const positions = [],
     uv = [],
     indices = [],
     faces = [];
   const shadowPoints = [];
-  const segments = 192,
+  const segments = border ? border.length : 192,
     rings = 80;
   for (let k = -rings; k <= rings; k++) {
     const radius = Math.cos(((k / rings) * Math.PI) / 2);
@@ -35,21 +36,21 @@ function shellGeometry() {
         dy = Math.sin(angle);
       let near = 0,
         far = 0.75;
-      for (let n = 0; n < 16; n++) {
+      for (let n = 0; !border && n < 16; n++) {
         const r = (near + far) / 2;
         if (rim(0.5 + dx * r, 0.5 + dy * r) > 0) near = r;
         else far = r;
       }
-      const x = radius * near * dx,
-        y = radius * near * dy;
-      const edge = Math.max(0, rim(0.5 + x, 0.5 + y));
+      const x = radius * (border ? border[i][0] - .5 : near * dx),
+        y = radius * (border ? border[i][1] - .5 : near * dy);
+      const edge = border ? (1-radius)*2 : Math.max(0, rim(0.5 + x, 0.5 + y));
       const swell = Math.sqrt(1 - Math.exp(-edge * 22));
       const uneven =
         0.002 * noise(4 * x + 11, 5 * y + 9) + 0.0007 * noise(10 * x, 13 * y);
       const z =
         k === 0
           ? 0
-          : Math.sign(k) * swell * (0.056 - 0.048 * (x * x + y * y) + uneven);
+          : Math.sign(k) * swell * (border ? .015 + uneven : 0.056 - 0.048 * (x * x + y * y) + uneven);
       positions.push(x, -y * 1.25, z);
       // Keep a sparse copy of both domes so the edge-on shadow has thickness.
       if (k % 8 === 0 && i % 3 === 0) shadowPoints.push([x, -y * 1.25, z]);
@@ -139,7 +140,10 @@ const vertexShader =
 const fragmentShader =
   shared +
   `
-  uniform sampler2D shell;
+  uniform sampler2D shell, inserts;
+  #ifdef CARVED
+    uniform sampler2D carvingMap;
+  #endif
   uniform vec2 tilt;
   uniform mat3 normalMatrix;
   void main(){
@@ -148,6 +152,12 @@ const fragmentShader =
     vec2 uneven=grain.rg-.5;
     float pool=grain.a;
     n.xy+=uneven*(.055+.15*pool);
+    #ifdef CARVED
+      vec2 dx=vec2(2./1200.,0.), dy=vec2(0.,2./1500.);
+      vec2 gradient=vec2(texture2D(carvingMap,st+dx).r-texture2D(carvingMap,st-dx).r,
+                         texture2D(carvingMap,st+dy).r-texture2D(carvingMap,st-dy).r);
+      n.xy+=vec2(-1.,1.)*gradient*1.35;
+    #endif
     vec3 baseN=normalize(normalMatrix*n);
     vec4 cut=texture2D(cuts,st);
     vec2 slope=(cut.rg*255.-128.)/60.;
@@ -186,11 +196,19 @@ const fragmentShader =
     colour-=front*depth*vec3(.064,.072,.09);
     colour+=wall*dot(normalCut,L)*.155;
     colour+=.025*(grain.r-.5);
+    #ifdef CARVED
+      float crest=texture2D(carvingMap,st).r-.333;
+      colour+=vec3(.025,.012,-.024)+crest*.065+.020*cos(phase+vec3(.2,2.,4.));
+      colour-=.09*key;
+      colour+=.11*dot(normalize(n).xy,L.xy);
+    #endif
+    vec4 photo=texture2D(inserts,st);
+    colour=mix(colour,photo.rgb+.08*(colour-.88),photo.a*front);
     gl_FragColor=vec4(colour,1.);
   }
 `;
 
-export function createCard(canvas, fail, stockId, artwork) {
+export function createCard(canvas, fail, stockId, artwork, carved = false) {
   const gl = canvas.getContext("webgl2", { alpha: true, antialias: true });
   if (!gl) return null;
   const renderer = new WebGLRenderer({
@@ -234,7 +252,13 @@ export function createCard(canvas, fail, stockId, artwork) {
   const tilt = new Vector2(),
     placement = new Vector4(-5000, 0, 1, 1),
     spin = new Vector2(1, 0);
+  const border = carved ? carving() : null;
+  const carvingMap = border ? new CanvasTexture(border.canvas) : null;
+  if (carvingMap) carvingMap.flipY = false;
+  let inserts;
   const uniforms = {
+    inserts: { value: empty },
+    carvingMap: { value: carvingMap },
     bend: { value: 0 },
     pose: { value: new Vector4(0, 0, 0, 0) },
     paddingScale: { value: 1 },
@@ -248,6 +272,7 @@ export function createCard(canvas, fail, stockId, artwork) {
     spin: { value: spin },
   };
   const material = new ShaderMaterial({
+    defines: carved ? { CARVED: 1 } : {},
     uniforms,
     vertexShader: pearl ? vertexShader : sheetVertex,
     fragmentShader: pearl ? fragmentShader : sheetFragment,
@@ -255,7 +280,7 @@ export function createCard(canvas, fail, stockId, artwork) {
     side: pearl ? DoubleSide : FrontSide,
   });
   const mesh = new Mesh(
-    pearl ? shellGeometry() : sheetGeometry(stockId),
+    pearl ? shellGeometry(border?.rim) : sheetGeometry(stockId),
     material,
   );
   scene.add(mesh);
@@ -281,13 +306,19 @@ export function createCard(canvas, fail, stockId, artwork) {
       }
       cuts.needsUpdate = true;
     },
-    update(points, x, y) {
+    update(points, x, y, hasPhotos = false) {
       if (!pearl) {
         tilt.set(x, y);
         stock.needsUpdate = true;
         draw();
         return;
       }
+      if (hasPhotos) {
+        inserts ??= new CanvasTexture(artwork);
+        inserts.flipY = false;
+        inserts.needsUpdate = true;
+      }
+      uniforms.inserts.value = hasPhotos ? inserts : empty;
       tilt.set(x, y);
       new Uint32Array(bytes.buffer).fill(0x8080);
       for (let i = 0; i < points.length; i += 5) {
@@ -336,6 +367,8 @@ export function createCard(canvas, fail, stockId, artwork) {
       canvas.removeEventListener("webglcontextlost", fail);
       for (const obj of [
         game,
+        inserts,
+        carvingMap,
         empty,
         cuts,
         stock,

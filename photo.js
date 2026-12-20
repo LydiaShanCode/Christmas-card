@@ -50,11 +50,42 @@ export async function preparePhoto(src) {
   }
   c.putImageData(image, 0, 0);
   riso.putImageData(print, 0, 0);
-  pictures.set(src, { w, h, die: c.canvas, riso: riso.canvas });
+  pictures.set(src, { w, h, original: img, die: c.canvas, riso: riso.canvas });
 }
+// Leave space around a centered square print for the carved corner leaves.
+const mountScale = .9;
+const rails = [[6, 5], [21, 12]];
+const [outerGap, outerWeight] = rails[rails.length - 1];
+
 export function photoMask(c, o) {
   const p = pictures.get(o.photo);
-  if (p) c.drawImage(p.die, -p.w / 2, -p.h / 2);
+  if (!p) return;
+  // Keep the original tonal die for previously shared photos.
+  if (!o.framed) {
+    c.drawImage(p.die, -p.w / 2, -p.h / 2);
+    return;
+  }
+  c.scale(mountScale, mountScale);
+  for (const [gap, weight] of rails) {
+    c.beginPath();
+    c.roundRect(-p.w/2-gap, -p.h/2-gap, p.w+2*gap, p.h+2*gap, gap*.72);
+    c.lineWidth = weight;
+    c.stroke();
+  }
+}
+
+export function drawInserts(ctx, photos, time) {
+  for (const o of photos) {
+    const p = pictures.get(o.photo);
+    if (!p) continue;
+    ctx.save();
+    ctx.translate(o.x, o.y);
+    ctx.rotate(o.rot * Math.PI / 180);
+    ctx.scale(o.s * mountScale, o.s * mountScale);
+    ctx.globalAlpha = .96 * (time ? time(o) : 1);
+    ctx.drawImage(p.original, -p.w/2, -p.h/2, p.w, p.h);
+    ctx.restore();
+  }
 }
 let press, tooth;
 export function printPhotos(card, photos, time, pulp) {
@@ -92,7 +123,9 @@ function placePhoto(ctx, o, opacity) {
   ctx.drawImage(riso, -p.w / 2, -p.h / 2);
   ctx.restore();
 }
-export function photoBounds(o) {
+export function photoBounds(o, material) {
   const { w, h } = pictures.get(o.photo) || { w: 720, h: 720 };
-  return { x: 0, y: 0, w, h };
+  if (!o.framed || (material !== 2 && material !== 5)) return { x: 0, y: 0, w, h };
+  const border = 2 * outerGap + outerWeight;
+  return { x: 0, y: 0, w: (w + border) * mountScale, h: (h + border) * mountScale };
 }

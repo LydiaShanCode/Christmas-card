@@ -1,3 +1,4 @@
+import { carving, carvedStill } from "./cartouche";
 import { GiftEditor, GiftReward } from "./GiftCard";
 import {importPhoto, preparePhoto} from "./photo";
 import { Stamp } from "./Stamp";
@@ -231,7 +232,9 @@ function Icon({ title, icon: C, active, onClick, disabled }) {
     </IconButton>
   );
 }
-const stockOrder = [7, 2, 5, 4];
+const carvedStock = "Carved pearl";
+const stockOrder = [7, 2, 5, carvedStock, 4];
+const stockName = index => index === carvedStock ? carvedStock : materials[index];
 const decorKinds = ["Stag", ...engravedKinds, "Border"];
 
 function decoration(kind) {
@@ -272,6 +275,9 @@ function DecorGrid({ m, palette, ready, children }) {
 }
 
 function Sample({ m, color }) {
+  if (m === carvedStock) return <canvas width="144" height="180"
+    style={{clipPath: carving().outline}}
+    ref={el => el?.getContext("2d").drawImage(carvedStill(),0,0,144,180)} />;
   return (
     <canvas
       width="180"
@@ -335,9 +341,9 @@ function App() {
   const currentPhotoTarget = useRef();
   currentPhotoTarget.current = {add,side,preview,putPrint};
   function putPrint(photo) {
-    if (printIndex < 0) layers([...list, {...base,kind:"Photo",photo,depth:2}]);
+    if (printIndex < 0) layers([...list, {...base,kind:"Photo",photo,framed:true,depth:2}]);
     else change({pages: pages.map((page, face) => face !== printFace ? page :
-      page.map((item, i) => i === printIndex ? {...item, photo} : item))});
+      page.map((item, i) => i === printIndex ? {...item, photo, framed:true} : item))});
     reset();
   }
   async function upload(event) {
@@ -351,7 +357,7 @@ function App() {
       const target = currentPhotoTarget.current;
       if (target.side === side && !target.preview) {
         if (target.material === 4) target.putPrint(photo);
-        else target.add({...base,kind:"Photo",photo,depth:2});
+        else target.add({...base,kind:"Photo",photo,framed:true,depth:2});
       }
       else setPhotoError("The card changed. Please choose the photo again.");
     } catch {
@@ -377,29 +383,31 @@ function App() {
   const printFace = m === 4 && !list.some(o => o.kind === "Photo") ? 1 - side : side;
   const printIndex = m === 4 ? pages[printFace].findLastIndex(o => o.kind === "Photo") : -1;
   currentPhotoTarget.current.material = m;
+  const carved = m === 5 && doc.carved === true;
+  const stockKey = carved ? carvedStock : m;
   const metal = m === 2;
   // A pending renderer must never expose the untextured CSS card or 2D canvas.
   // A resolved null renderer is a genuine fallback (including context loss).
   const usesGPU = [2, 4, 5, 7].includes(m);
-  const renderTarget = usesGPU ? (gpu?.stockId === m ? gpu : null) : m;
+  const renderTarget = usesGPU ? (gpu?.stockId === stockKey ? gpu : null) : m;
   const pearl = renderTarget?.renderer ?? null;
   const canPaint = assetsReady && renderTarget !== null;
   const ready = canPaint && painted === renderTarget;
   useEffect(() => {
     if (!usesGPU) return;
     let dead = false, renderer;
-    const fallback = () => { if (!dead) setGPU({ stockId: m, renderer: null }); };
+    const fallback = () => { if (!dead) setGPU({ stockId: stockKey, renderer: null }); };
     import("./pearlGL").then(({createCard}) => {
       if (dead) return;
-      renderer = createCard(shellCanvas.current, fallback,m,cv.current);
-      setGPU({ stockId: m, renderer });
+      renderer = createCard(shellCanvas.current, fallback,m,cv.current,carved);
+      setGPU({ stockId: stockKey, renderer });
     }).catch(fallback);
     return () => {
       dead = true;
       renderer?.dispose();
       setGPU(null);
     };
-  }, [m]);
+  }, [stockKey]);
   const finish = finishFor(target, m);
   const sensor = useDeviceTilt(stage > 0 || (!preview && tool !== "Select"));
   const [lightX, lightY] = lighting(0, tilt, sensor.offset);
@@ -1203,7 +1211,9 @@ function App() {
     <Icon key={title} {...{ title, icon, active, disabled }} onClick={fn} />
   );
   function material(index) {
-    if (m === index) return;
+    if (stockKey === index) return;
+    const ornate = index === carvedStock;
+    if (ornate) index = 5;
     fx("material");
     const color = palette[index];
     const [r, g, b] = color
@@ -1212,7 +1222,7 @@ function App() {
       .map((x) => parseInt(x, 16));
     const ink = r * 0.2126 + g * 0.7152 + b * 0.0722 < 128 ? "#faedcd" : red;
     change({
-      m: index,
+      m: index, carved: ornate || undefined,
 
       pages: pages.map((page) =>
         page.map((o) =>
@@ -1343,7 +1353,7 @@ function App() {
               "--paper": palette[m],
               "--edge-x": (0.12 - .48 * lightX) + "%",
               "--edge-y": (1.05 + .32 * lightY) + "%",
-              "--pearl-outline": m === 5 ? pearlOutline : undefined,
+              "--pearl-outline": carved ? carving().outline : m === 5 ? pearlOutline : undefined,
               translate: preview ? undefined : `${pan[0]}px ${pan[1]}px`,
               scale: preview ? undefined : String(zoom),
               transform:
@@ -1408,7 +1418,7 @@ function App() {
                 <span><img draggable={false} alt="" src={pages[printFace][printIndex].photo} /></span>
               </Pressable>
             )}
-            <canvas key={m} ref={shellCanvas} width={900} height={1125}
+            <canvas key={stockKey} ref={shellCanvas} width={900} height={1125}
                   className="pearl-surface" aria-hidden="true" />
                 {m===5 && <>
                 <span aria-hidden="true" className="shell-shadow" />
@@ -1421,7 +1431,7 @@ function App() {
                     fx={fx}
                     pearl={pearl}
                     key={layer.kind + side + "-" + i + "-" + preview + "-" + (panel === "Play")}
-                    layer={layer}
+                    layer={carved && layer.starterGame ? { ...layer, s: layer.s * .82 } : layer}
                     material={m}
                     color={palette[m]}
                     light={lightX}
@@ -1551,11 +1561,11 @@ function App() {
                     className="material-trigger"
                     title="Material"
                     onClick={() => { fx("expand"); reset("Select", "Material"); }}
-                    aria-label={"Material: " + materials[m]}
+                    aria-label={"Material: " + stockName(stockKey)}
                   >
                     <span className="stock-fan" aria-hidden="true">
-                      {[...stockOrder.filter((j) => j !== m), m].map((j) => (
-                        <span key={j} data-stock={materials[j]}>
+                      {[...stockOrder.filter((j) => j !== stockKey && j !== carvedStock).slice(-3), stockKey].map((j) => (
+                        <span key={j} data-stock={stockName(j)}>
                           <Sample m={j} color={palette[j]} />
                         </span>
                       ))}
@@ -1593,14 +1603,14 @@ function App() {
                   <MenuItem
                     key={j}
                     role="menuitemradio"
-                    aria-checked={m === j}
+                    aria-checked={stockKey === j}
                     icon={<Sample m={j} color={palette[j]} />}
                     onSelect={() => {
                       material(j);
                       reset();
                     }}
                   >
-                    {materials[j]}
+                    {stockName(j)}
                   </MenuItem>
                 ))}
                 {sensor.supported && (
