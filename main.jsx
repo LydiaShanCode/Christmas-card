@@ -45,6 +45,7 @@ import {
   materials,
   colors,
   fonts,
+  fontFamily,
   render,
   surface,
   hit,
@@ -142,7 +143,7 @@ const greeting = {
   ...base, ...type, font: "Exposure VAR", size: 48, line: 1.12,
   depth: 1, autoInk: true,
 };
-const initial = {
+const friendStarter = {
   ...gameStarter,
   pages: [
     [
@@ -161,6 +162,39 @@ const initial = {
     ],
   ],
 };
+const [stag, dedication] = friendStarter.pages[0];
+const frontStarter = {
+  ...friendStarter,
+  pages: [
+    [stag, {
+      ...dedication,
+      variant: { expo: -25, italic: false, label: "-25" },
+      marks: "1".repeat(dedication.text.length),
+      size: 60, spacing: -2, line: 1.5, curve: -58,
+    }],
+    friendStarter.pages[1],
+  ],
+};
+// Center the dedication as one block. Leave space below it for an optional insert.
+const initial = {
+  ...frontStarter,
+  pages: [
+    frontStarter.pages[0],
+    friendStarter.pages[1].map((o, i) => ({
+      ...o, size: 40, line: 1.05, x: W / 2, y: H / 2 + (i ? 35 : -145),
+    })),
+  ],
+};
+function defaultBack(items, offset = 0) {
+  return items.length === 2 && items.every((o, i) => {
+    const source = initial.pages[1][i];
+    return o.text === source.text && o.x === source.x && o.y === source.y + offset &&
+      o.size === source.size && o.s === source.s && o.rot === source.rot;
+  });
+}
+function shiftBack(items, dy) {
+  return items.map(o => ({ ...o, y: o.y + dy }));
+}
 function giftURL(value) {
   if (typeof value !== "string") return null;
   try {
@@ -219,7 +253,7 @@ if (!recipient && start !== initial) {
     ],
   };
   const saved = JSON.stringify(start);
-  if ([legacy, previousStarter, gameStarter].some(card => saved === JSON.stringify(card))) start = initial;
+  if ([legacy, previousStarter, gameStarter, friendStarter, frontStarter].some(card => saved === JSON.stringify(card))) start = initial;
 }
 // Retire Cotton in local drafts while preserving previously shared cards.
 if (!recipient && start?.m === 1) {
@@ -502,7 +536,12 @@ function App() {
       fx("remove");
       change({
         pages: pages.map((page, index) =>
-          index === face ? page.filter((_, j) => j !== i) : page,
+          {
+            if (index !== face) return page;
+            const rest = page.filter((_, j) => j !== i);
+            return face === 1 && (item.kind === "Photo" || isGame(item)) && defaultBack(rest, -270)
+              ? shiftBack(rest, 270) : rest;
+          },
         ),
       });
       select(-1);
@@ -511,13 +550,13 @@ function App() {
   }
   function add(o) {
     fx("select");
-    layers([...list, o]);
+    const relocate = side === 1 && hasGreeting && o.kind === "Photo";
+    layers([...(relocate ? shiftBack(list, -270) : list), o]);
     select(list.length);
     choose("Select");
     show("Edit");
   }
-  const hasGreeting = pages[1].length === 2 && pages[1].every((o,i) =>
-    o.text === initial.pages[1][i].text && o.y === initial.pages[1][i].y);
+  const hasGreeting = defaultBack(pages[1]);
   currentPhotoTarget.current = {add,side,preview,putPrint,material:m,obj,edit,hasGreeting};
   const gameSide = side === 0 && list.length &&
     (!pages[1].length || hasGreeting || pages[1].some(o => o.starterGame)) ? 1 : side;
@@ -535,7 +574,10 @@ function App() {
     const game = hasGreeting && gameSide === 1
       ? { ...base, kind, y: 1035, s: .78 }
       : { ...base, kind, s: 0.9 };
-    change({ pages: pages.map((items, i) => i === gameSide ? [...items, game] : items) });
+    change({ pages: pages.map((items, i) => {
+      if (i !== gameSide) return items;
+      return [...(hasGreeting && i === 1 ? shiftBack(items, -270) : items), game];
+    }) });
     go(gameSide);
     select(pages[gameSide].length);
     show("Edit");
@@ -596,6 +638,8 @@ function App() {
   useEffect(() => {
     Promise.allSettled([
       ...pages.flat().filter(o=>o.kind==="Photo").map(o=>preparePhoto(o.photo)),
+      ...pages.flat().filter(o => o.font === "Exposure VAR" && o.variant?.expo)
+        .map(o => document.fonts.load('100px ' + fontFamily(o.font, o.variant))),
       stagReady,
       plateReady,
       document.fonts.load('italic 100px "Exposure VAR"'),
