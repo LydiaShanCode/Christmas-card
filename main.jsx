@@ -1,6 +1,6 @@
 import { carving, carvedStill } from "./cartouche";
 import { GiftEditor, GiftReward } from "./GiftCard";
-import {importPhoto, preparePhoto} from "./photo";
+import {importPhoto, preparePhoto, sharePhoto} from "./photo";
 import { Stamp } from "./Stamp";
 import { pearlTurn, metalTurnMs } from "./pearlTurn";
 import { flushSync } from "react-dom";
@@ -1084,6 +1084,8 @@ function App() {
     if (!payload.giftWin) {
       payload.pages = pages.map(items => items.filter(o => !o.starterPrompt || o.text !== starterPrompt));
     }
+    // Links carry a lighter copy of each photo so messaging apps keep them whole.
+    payload.pages = payload.pages.map(items => items.map(o => o.photo ? {...o, photo: sharePhoto(o.photo)} : o));
     return location.href.split("#")[0] + cardHash(payload);
   }
   async function shareCard() {

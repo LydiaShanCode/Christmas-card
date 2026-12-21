@@ -2,6 +2,14 @@ import { screenPrint } from "./riso.js";
 
 // Only the resized image travels with a card. Re-encoding drops camera metadata.
 const pictures = new Map();
+// Shared links carry a smaller copy. The riso screen print hides the
+// difference, and a short link survives messaging apps.
+const shareSize = 400,
+  shareQuality = 0.65;
+const shared = new Map();
+export function sharePhoto(src) {
+  return shared.get(src) || src;
+}
 function canvas(w, h) {
   const el = document.createElement("canvas");
   el.width = w;
@@ -26,12 +34,26 @@ export async function importPhoto(file) {
 }
 
 export async function preparePhoto(src) {
-  if (typeof src !== "string" || !src.startsWith("data:image/jpeg;base64,"))
+  if (typeof src !== "string" || !/^data:image\/(jpeg|webp);base64,/.test(src))
     throw Error("Invalid photo");
   if (pictures.has(src)) return;
   const img = new Image();
   img.src = src;
   await img.decode();
+  const fit = shareSize / Math.max(img.width, img.height);
+  if (fit < 1) {
+    const small = canvas(
+      Math.max(1, Math.round(img.width * fit)),
+      Math.max(1, Math.round(img.height * fit)),
+    );
+    small.imageSmoothingQuality = "high";
+    small.drawImage(img, 0, 0, small.canvas.width, small.canvas.height);
+    // WebP is about a third smaller. Fall back to JPEG where it can't be encoded.
+    let copy = small.canvas.toDataURL("image/webp", shareQuality);
+    if (!copy.startsWith("data:image/webp;base64,"))
+      copy = small.canvas.toDataURL("image/jpeg", shareQuality);
+    if (copy.length < src.length) shared.set(src, copy);
+  }
   const scale = 720 / Math.max(img.width, img.height);
   const w = Math.max(1, Math.round(img.width * scale)),
     h = Math.max(1, Math.round(img.height * scale));
