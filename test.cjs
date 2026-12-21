@@ -36,7 +36,18 @@ async function flow(p, b) {
     .evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
   console.log(
     await p.evaluate(
-      () => JSON.parse(localStorage.imprint).pages[1][0].pts.length,
+      async () => {
+        const cards = await new Promise((resolve) => {
+          const request = indexedDB.open("imprint-cards");
+          request.onsuccess = () => {
+            const db = request.result;
+            const all = db.transaction("cards").objectStore("cards").getAll();
+            all.onsuccess = () => resolve(all.result);
+            db.close();
+          };
+        });
+        return cards[0].doc.pages[1][0].pts.length;
+      },
     ),
   );
   await p.click("[title=Card]");

@@ -65,10 +65,17 @@
   .b-switch__thumb, .b-avatar, .b-badge, .b-kbd, .b-card:not([data-elevation='medium']) {
     box-shadow: var(--shadow-low);
   }
-  .b-button[data-variant='primary']:not(:focus-visible),
-  .b-button[data-variant='danger']:not(:focus-visible) {
-    box-shadow: inset 1px 1px 1px #ffffff42, inset -1px -1px 1px #20201e38,
-      0 1px 1px #20201e40, 1px 3px 5px light-dark(#3636342b, #0008);
+  :scope :is(.b-button[data-variant='secondary'], .b-tabs__tab[data-active] > .b-selection,
+    .b-card, .b-menu, .b-kbd) {
+    border-color: transparent;
+  }
+  .b-slider::-webkit-slider-thumb {
+    border-color: transparent;
+    box-shadow: var(--shadow-low);
+  }
+  .b-slider::-moz-range-thumb {
+    border-color: transparent;
+    box-shadow: var(--shadow-low);
   }
   .b-button:not(.b-button--icon) {
     padding-inline: 1.15em;
@@ -102,10 +109,6 @@
   .b-menu svg.lucide,
   .b-input svg.lucide {
     stroke-width: 1.6;
-  }
-  .b-menu,
-  .b-card {
-    border-color: var(--border-default);
   }
   .b-button,
   .b-label,

@@ -2,6 +2,10 @@
 
 A Christmas card studio built with React, Vite and the Base design system. Draw, edit text and illustrations, change materials, then preview the card and its envelope.
 
+## Product briefs
+
+- [Short links for shared cards](docs/short-links.md) — proposed sharing flow, privacy, compatibility and rollout.
+
 ![Imprint showing a red stag on ivory linen](previews/studio.jpg)
 
 ## Run locally

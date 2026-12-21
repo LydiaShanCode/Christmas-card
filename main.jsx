@@ -1,3 +1,5 @@
+import { MyCards, CardStack } from "./MyCards";
+import { newDraft, resumeDraft, saveDraft } from "./drafts";
 import { carving, carvedStill } from "./cartouche";
 import { GiftEditor, GiftReward } from "./GiftCard";
 import {importPhoto, preparePhoto} from "./photo";
@@ -176,13 +178,27 @@ const frontStarter = {
   ],
 };
 // Center the dedication as one block. Leave space below it for an optional insert.
-const initial = {
+const centeredStarter = {
   ...frontStarter,
   pages: [
     frontStarter.pages[0],
     friendStarter.pages[1].map((o, i) => ({
       ...o, size: 40, line: 1.05, x: W / 2, y: H / 2 + (i ? 35 : -145),
     })),
+  ],
+};
+const [heart, note] = centeredStarter.pages[1];
+const initial = {
+  ...centeredStarter,
+  pages: [
+    centeredStarter.pages[0],
+    [heart, { ...note, text: [
+      "I hope you are having a",
+      "magical time of the year.",
+      "I miss you alot and I'm so",
+      "excited to see you achieve",
+      "greatness in the new year",
+    ].join("\n") }],
   ],
 };
 function defaultBack(items, offset = 0) {
@@ -253,7 +269,7 @@ if (!recipient && start !== initial) {
     ],
   };
   const saved = JSON.stringify(start);
-  if ([legacy, previousStarter, gameStarter, friendStarter, frontStarter].some(card => saved === JSON.stringify(card))) start = initial;
+  if ([legacy, previousStarter, gameStarter, friendStarter, frontStarter, centeredStarter].some(card => saved === JSON.stringify(card))) start = initial;
 }
 // Retire Cotton in local drafts while preserving previously shared cards.
 if (!recipient && start?.m === 1) {
@@ -345,7 +361,51 @@ function Sample({ m, color }) {
     />
   );
 }
-function App() {
+function App({draft, open}) {
+  const current = useRef(draft);
+  const [library, showLibrary] = use(false);
+  const [thumbnail, setThumbnail] = use(draft.cover);
+  const [creating, setCreating] = use(false);
+  const [started, setStarted] = use(!draft.starter);
+  function keepCard() {
+    current.current.starter = false;
+    setStarted(true);
+    if (cover.current) {
+      current.current.cover = cover.current.toDataURL("image/webp", .8);
+      setThumbnail(current.current.cover);
+    }
+  }
+  async function makeCard() {
+    setCreating(true);
+    try {
+      keepCard();
+      await saveDraft(current.current);
+      const next = newDraft(initial);
+      await saveDraft(next, true);
+      open(next);
+    } catch {
+      setCreating(false);
+      M("Couldn’t save this card. Copy the link before leaving.");
+    }
+  }
+  const [title, setTitle] = use(draft.name);
+  const cover = useRef(null);
+  const lastFront = useRef(null);
+  const thumbnailTimer = useRef();
+  useEffect(() => () => clearTimeout(thumbnailTimer.current), []);
+  const save = (activate = false) => {
+    saveDraft(current.current, activate).then(() => {
+      A(true);
+      if (activate) {
+        try { localStorage.removeItem("imprint"); } catch {}
+      }
+    }, () => A(false));
+  };
+  function rememberLink(url) {
+    keepCard();
+    current.current = {...current.current, url: doc.gift ? undefined : url, edited:false};
+    save();
+  }
   const mobile = React.useSyncExternalStore(watchScreen, () => narrowScreen.matches);
   const [appearance] = use(() => {
     try {
@@ -370,7 +430,7 @@ function App() {
     return () => media.removeEventListener("change", apply);
   }, [appearance]);
 
-  let [doc, set] = use(start),
+  let [doc, set] = use(draft.doc),
     [side, page] = use(0),
     [gpu, setGPU] = use(null),
     [sel, select] = use(-1),
@@ -651,15 +711,17 @@ function App() {
       setAssetsReady(true);
     });
   }, []);
-  useEffect(() => {
-    if (!recipient)
-      try {
-        // Gift links can contain redemption codes. Keep them out of local drafts.
-        localStorage.imprint = JSON.stringify({...doc, gift: undefined});
-        A(true);
-      } catch {
-        A(false);
-      }
+  React.useLayoutEffect(() => {
+    if (recipient) return;
+    const before = current.current;
+    if (before.doc === doc) return save(true);
+    current.current = {
+      ...before, starter:false, doc, updated: Date.now(), edited: true,
+      needsGift: !!doc.gift || (!before.doc.gift && before.needsGift),
+      url: doc.gift ? undefined : before.url,
+    };
+    setStarted(true);
+    save();
   }, [doc]);
   useEffect(() => {
     hovered.current = null;
@@ -690,6 +752,17 @@ function App() {
       const live =
         !stage && !reduced.matches && progress === 1 ? reaction.current : null;
       render(cv.current, doc, side, lightX, progress, lightY, live, pearl);
+      if (!recipient && !side && progress === 1 && lastFront.current !== doc) {
+        const canvas = cover.current ??= document.createElement("canvas");
+        canvas.width = 144;
+        canvas.height = 180;
+        canvas.getContext("2d").drawImage(pearl ? shellCanvas.current : cv.current, 0, 0, 144, 180);
+        lastFront.current = doc;
+        clearTimeout(thumbnailTimer.current);
+        thumbnailTimer.current = setTimeout(() => {
+          setThumbnail(canvas.toDataURL("image/webp", .8));
+        }, 120);
+      }
       let wait = Infinity;
       if (live) {
         const now = performance.now();
@@ -758,7 +831,7 @@ function App() {
   }, [preview]);
   useEffect(() => {
     function key(e) {
-      if (giftOrigin) return;
+      if (giftOrigin || e.target.closest?.("dialog")) return;
       if (e.key === "Escape") {
         if (preview && !recipient) exit();
         else {
@@ -1086,25 +1159,13 @@ function App() {
     }
     return location.href.split("#")[0] + cardHash(payload);
   }
-  async function shareCard() {
+  async function copyLink() {
     const url = cardLink();
-    // Native share sheets may copy every supplied field together.
-    const data = { url };
     M("");
-    if (navigator.share) {
-      try {
-        if (!navigator.canShare || navigator.canShare(data)) {
-          await navigator.share(data);
-          return;
-        }
-      } catch (error) {
-        if (error.name === "AbortError") return;
-      }
-    }
-    // A pasted address must be a standalone URL, even with a share message.
     U(url);
     try {
       await navigator.clipboard.writeText(url);
+      rememberLink(url);
       M("Copied");
       fx("copy");
     } catch {
@@ -1337,7 +1398,10 @@ function App() {
     <main className="ql-grain">
       {!preview && (
         <header>
-          <span className="watermark ql-deboss">Christmas Card</span>
+          <div className="row library-entry">
+            <span className="watermark ql-deboss">Christmas Card</span>
+            {title !== "Untitled card" && <span className="draft-title">{title}</span>}
+          </div>
           <div className="row">
             {btn("Sound", sound ? I.Volume2 : I.VolumeX, () => {
               S(!sound);
@@ -1353,6 +1417,11 @@ function App() {
           </div>
         </header>
       )}
+      {!preview && started && !library && <CardStack current={current} thumbnail={thumbnail}
+        manage={()=>{keepCard();showLibrary(true);}} open={open} create={makeCard} />}
+      {library && <MyCards current={current} blank={{...initial, pages:[[],[]]}}
+        open={open} close={()=>showLibrary(false)}
+        rename={name=>{current.current.name=name; setTitle(name);}}/>}
       <section
         onAnimationEnd={event => {
           if (stage !== 3 || event.animationName !== "lift-letter") return;
@@ -1372,9 +1441,14 @@ function App() {
         >
           {mailing && stage === 5 && (
             <div className="delivery">
-              <Button onClick={shareCard} variant="secondary" icon={msg === "Copied" ? <I.Check /> : <I.Share />}>
-                {msg === "Copied" ? "Link copied" : "Share card"}
-              </Button>
+              <div className="row">
+                <Button onClick={copyLink} icon={msg === "Copied" ? <I.Check/> : <I.Link2/>}>
+                  {msg === "Copied" ? "Link copied" : "Copy link"}
+                </Button>
+                <Button disabled={creating} onClick={makeCard} icon={<I.Plus/>}>Make new card</Button>
+              </div>
+              <small>Save this link so you don't lose it</small>
+              {msg.startsWith("Couldn’t") && <small role="alert">{msg}</small>}
               {msg === "Select and copy" && (
                 <Input readOnly autoFocus aria-label="Card link"
                   value={link} onFocus={e => e.target.select()} />
@@ -1751,9 +1825,9 @@ function App() {
               </DecorGrid>
             )}
           </ToolDock>
-          {(!saved || sensor.message) && (
+          {(!saved || sensor.message || (current.current.needsGift && !doc.gift)) && (
             <small role="status" className="editor-warning">
-              {!saved ? "Storage full" : sensor.message}
+              {!saved ? "Draft not saved. Copy the link before leaving." : sensor.message || "Reattach your gift link before sharing."}
             </small>
           )}
         </>
@@ -1805,6 +1879,17 @@ function App() {
     </main>
   );
 }
+function Studio() {
+  const [draft, open] = use(null);
+  useEffect(() => {
+    resumeDraft(start).then(card => {
+      card.starter ??= !card.url && !card.edited && card.name === "Untitled card" &&
+        JSON.stringify(card.doc) === JSON.stringify(initial);
+      open(card);
+    }, () => open(newDraft(start)));
+  }, []);
+  return draft && <App key={draft.id} draft={draft} open={open}/>;
+}
 createRoot(document.getElementById("root")).render(
-  invalidLink ? <p role="alert">This card couldn’t be opened. Check the full link or ask the sender to share it again.</p> : <App />
+  invalidLink ? <p role="alert">This card couldn’t be opened. Check the full link or ask the sender to share it again.</p> : recipient ? <App draft={{doc:start}}/> : <Studio/>
 );

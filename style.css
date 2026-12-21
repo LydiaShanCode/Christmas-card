@@ -377,12 +377,12 @@ input[type="color"] {
   .row {
     gap: 1px;
   }
-  header .b-button:not(.b-button--icon) {
+  header > :not(.library-entry) .b-button:not(.b-button--icon) {
     padding: 0 8px;
     margin: 0;
     gap: 0;
   }
-  header .b-button:has(svg) .b-button__label,
+  header > :not(.library-entry) .b-button:has(svg) .b-button__label,
   header .b-button__trailing {
     display: none;
   }

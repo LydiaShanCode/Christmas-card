@@ -52,10 +52,11 @@
   --radius-control-recessed: calc(var(--radius-control) + var(--ql-inset-compensation));
   --radius-surface-recessed: calc(var(--radius-surface) + var(--ql-inset-compensation));
   --ql-inset: inset 0 1px 4px light-dark(#35353319, #0005), 0 1px 1px var(--ql-rim);
+  /* Diffuse relief without a painted rim. */
   --shadow-low:
-    inset 1px 1px 1px var(--ql-rim), inset -1px -1px 1px light-dark(#3838361a, #0006),
-    -1px -2px 3px light-dark(#fffffdbd, #ffffff0d),
-    0 1px 1px light-dark(#36363433, #0008), 1px 3px 5px light-dark(#36363421, #0006);
+    -1px -2px 4px light-dark(#fffffd88, #ffffff0a),
+    0 2px 4px -1px light-dark(#36363430, #0009),
+    1px 4px 8px -2px light-dark(#36363419, #0005);
   --shadow-medium: var(--shadow-low), 2px 8px 18px -5px light-dark(#2b2b292b, #0009);
   --shadow-high: var(--shadow-medium), 2px 18px 38px -14px light-dark(#30302e36, #000a);
   --font-editorial: 'Iowan Old Style', 'Baskerville', 'Times New Roman', serif;
