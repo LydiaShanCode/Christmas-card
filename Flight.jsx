@@ -402,3 +402,27 @@ export function CardGame({ layer, pearl, material, color, light, rise, enabled, 
     </div>
   );
 }
+
+// A keepsake shows the opening artwork, without interactive controls.
+export function gameArtwork(layer, material, color, pearl) {
+  const canvas=document.createElement("canvas");
+  canvas.width=2*width;
+  canvas.height=2*height;
+  const ctx=canvas.getContext("2d");
+  const finish=gameFinish(ctx,material,color,0,0,{...layer,W,H,pearl});
+  const stamp=material===4?die:material===5?engravedDie:embossedDie;
+  ctx.save();
+  ctx.scale(2,2);
+  if(layer.kind==="Reindeer run"){
+    ctx.translate(0,32);
+    runnerArt(stamp)(ctx,fresh());
+  }else{
+    ctx.translate(gutter,46);
+    ctx.scale(playScale,playScale);
+    if(layer.kind==="Cookie Invasion")cookieArt(stamp)(ctx,freshCookies());
+    else snowballArt(stamp)(ctx,freshSnowball());
+  }
+  ctx.restore();
+  finish();
+  return canvas;
+}

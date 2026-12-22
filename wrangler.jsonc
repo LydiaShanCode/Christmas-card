@@ -1,0 +1,6 @@
+{
+  "name": "christmascard",
+  "pages_build_output_dir": "./dist",
+  "compatibility_date": "2026-01-01",
+  "r2_buckets": [{ "binding": "CARDS", "bucket_name": "christmas-card-snapshots" }]
+}

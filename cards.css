@@ -286,3 +286,40 @@
     padding-inline: 6px;
   }
 }
+.link-status,
+.link-status > div {
+  display: grid;
+  place-items: center;
+  gap: 16px;
+  text-align: center;
+  color: var(--text-secondary);
+}
+.link-status > div {
+  width: min(340px, 85vw);
+}
+.link-status img {
+  width: 100%;
+}
+.keepsake {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  right: var(--edge);
+  left: var(--edge);
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: var(--text-secondary);
+}
+.keepsake small {
+  font: var(--text-mini);
+}
+@media (max-width: 760px) {
+  .keepsake .b-button {
+    min-height: 44px;
+  }
+  .keepsake {
+    gap: 8px;
+  }
+}

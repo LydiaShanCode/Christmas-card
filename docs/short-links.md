@@ -1,6 +1,25 @@
 # Short links for shared Christmas cards
 
-**Status** — Proposed. No storage provisioned or production changes made.
+## Cloudflare Pages rollout
+
+Both hostnames serve the same build. Copy link on christmas-card.lydiashan.com uses VITE_RECIPIENT_ORIGIN for both /c/ links and legacy #card= links. Other hosts stay on their own origin. Only photos require an upload. Each browser calls /api/cards on its own origin. The Pages Function reads and writes encrypted bytes through the private CARDS binding.
+
+1. Create a private R2 Standard bucket matching wrangler.jsonc and configure lifecycle deletion after 367 days. The function rejects reads after one calendar year. Monitor storage and write usage. Local burst counters reset per isolate and do not cap total costs.
+2. Cloudflare assigned https://christmascard-37z.pages.dev to the christmascard project. Run npm run build:pages for this project. Use Node 22.13 or newer. Build with VITE_RECIPIENT_ORIGIN set to the assigned HTTPS origin without a trailing slash, then deploy dist from the repo root so functions/api/cards.js is included. Use a separate bucket if enabling remote previews.
+3. Verify a photo round trip on the Pages address. Add christmas-card.lydiashan.com under Pages custom domains and follow its DNS instructions for that subdomain only. Verify both types of copied links in a second browser. Keep previous deployments accessible for older links. Local drafts remain on their original browser origin.
+4. Run node scripts/check-worker.mjs for storage simulation. For local integration, run npm run build, then npx wrangler pages dev dist --ip 127.0.0.1 --port 8793 and in another terminal CHECK_PAGES=1 npm run test:short. No Cloudflare credentials are needed for emulated storage.
+
+## Local implementation
+
+- Run Node 22.13 or newer. The development server stores encrypted cards at `~/.imprint/cards.sqlite`. Preview builds use an in-memory database for tests. Localhost links work only on the originating computer while the server is running.
+- Copy link encrypts the compressed card and photos together. The URL fragment holds the key. Treat a complete link as private, especially when a gift is attached. New links expire one calendar year after creation. Reusing a link preserves its expiry. The service rejects expired reads immediately and removes expired rows hourly and at startup.
+- Recipients can record both faces in their browser. Video export shows the artwork and a static game pose. It omits gift redemption URLs and interactive behavior. Older self-contained links retain their original behavior.
+- The service limits stored payloads to 1 GiB total and 4 MiB per upload, with 16 MiB decoded per short link. When full it refuses new uploads. Backups and filesystem overhead require additional space.
+- For self-hosting, set `CARD_DB` to a private absolute file path on persistent disk and run `npm run start:links`. The service binds to loopback port 8787. Forward only `/api/cards` over HTTPS, preserving query strings and binary bodies. Configure per-client limits at the proxy. The server limits uploads to 15 per minute per connecting address, which a reverse proxy may share across visitors.
+- Vercel deployments keep the original long-link writer until `CARD_SERVER_ORIGIN` points to a persistent HTTPS service. Set `VITE_SHORT_LINKS=off` to disable new short links without disabling reads. Keep the storage service online for all issued links.
+- Check with `npm run build`, `npm run test:short`, `node scripts/check-drafts.mjs` and `npm run test:links`. Set `CHECK_VIDEO=1` for the optional browser recording test.
+
+## Original product brief
 
 **Goal** — A recipient can open the complete card from one short URL, even when it contains photos. Keep the sealed-envelope preview, the opening animation and every existing link.
 

@@ -15,7 +15,7 @@ const volume = {
   material: 0.17,
 };
 const patch = definePatch({
-  name: "Imprint",
+  name: "Christmas Card",
   sounds: {
     tap: soft.sounds.tap,
     expand: soft.sounds.expand,

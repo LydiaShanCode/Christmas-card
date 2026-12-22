@@ -276,7 +276,7 @@ const fragmentShader =
   }
 `;
 
-export function createCard(canvas, fail, stockId, artwork, carved = false) {
+export function createCard(canvas, fail, stockId, artwork, carved = false, exportSize) {
   const gl = canvas.getContext("webgl2", { alpha: true, antialias: true });
   if (!gl) return null;
   const renderer = new WebGLRenderer({
@@ -293,7 +293,7 @@ export function createCard(canvas, fail, stockId, artwork, carved = false) {
     );
     fail();
   };
-  const size = Math.min(
+  const size = exportSize ?? Math.min(
     1000,
     Math.max(
       480,

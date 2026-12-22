@@ -1,0 +1,100 @@
+import { preview } from "vite";
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+import { seal, unseal } from "../shortLinks.js";
+import { openStore } from "../server/database.js";
+import { readFileSync } from "node:fs";
+const fixture = JSON.parse(readFileSync("compatibility/cards.json"))["2-0"]
+  .expected;
+const photo =
+  "data:image/jpeg;base64," +
+  readFileSync("public/sealed-envelope.jpg").toString("base64");
+const sample = {
+  ...fixture,
+  gift: "https://example.org/test-redeem",
+  giftWin: true,
+};
+sample.pages[0].push({
+  ...fixture.pages[0][0],
+  kind: "Photo",
+  photo,
+  x: 600,
+  y: 440,
+  s: 0.5,
+  rot: 0,
+  framed: true,
+  depth: 2,
+});
+const { body, fragment } = await seal(sample);
+assert.deepEqual(await unseal(body, fragment), sample);
+assert.equal(Buffer.from(body).includes("test-redeem"), false);
+for (const { expected } of Object.values(
+  JSON.parse(readFileSync("compatibility/cards.json")),
+)) {
+  const sealed = await seal(expected);
+  assert.deepEqual(await unseal(sealed.body, sealed.fragment), expected);
+}
+const changed = body.slice();
+changed[changed.length - 1] ^= 1;
+await assert.rejects(unseal(changed, fragment));
+const db = openStore(":memory:");
+const expiry = db.write("test", body);
+assert.equal(db.write("test", body), expiry);
+const now = Date.now;
+Date.now = () => expiry;
+assert.equal(db.read("test"), undefined);
+Date.now = now;
+db.close();
+const server = process.env.CHECK_PAGES ? null : await preview({ preview: { host: "127.0.0.1", port: 0 } });
+const origin = server ? server.resolvedUrls.local[0] : "http://127.0.0.1:8793/";
+const b = await chromium.launch({ args: ["--enable-unsafe-swiftshader"] });
+try {
+  const response = await fetch(origin + "api/cards", {
+    method: "POST",
+    headers: { "Content-Type": "application/octet-stream" },
+    body,
+  });
+  assert.equal(response.status, 200);
+  const saved = await response.json();
+  const { id } = saved;
+  const retry = await fetch(origin + "api/cards", {
+    method: "POST", headers: { "Content-Type": "application/octet-stream" }, body,
+  });
+  assert.deepEqual(await retry.json(), saved);
+  const link = origin + "c/" + id + "#" + fragment;
+  assert.ok(link.length < 120);
+  console.log(body.length, "encrypted bytes", link.length, "URL characters");
+  const page = await b.newPage({
+    viewport: { width: 390, height: 844 },
+    reducedMotion: "reduce",
+  });
+  const errors = [];
+  page.on("pageerror", (e) => {
+    console.log(e.message);
+    errors.push(e.message);
+  });
+  await page.route("**/api/cards?*", (route) => route.abort(), { times: 1 });
+  await page.goto(link);
+  await page.getByRole("button", { name: "Retry" }).click();
+  await page.getByRole("button", { name: "Open card" }).waitFor();
+  await page.reload();
+  await page.getByRole("button", { name: "Open card" }).click();
+  await page.getByText(/Link expires/).waitFor();
+  await page.screenshot({ path: "/tmp/short-open.jpg" });
+  if (process.env.CHECK_VIDEO) {
+    const download = page.waitForEvent("download", { timeout: 50000 });
+    await page.getByRole("button", { name: "Download video" }).click();
+    const file = await download;
+    await file.saveAs("/tmp/short-" + file.suggestedFilename());
+    console.log(file.suggestedFilename());
+  }
+  await page.goto(origin + "c/" + id);
+  await page.reload();
+  await page.getByRole("alert").waitFor();
+  assert.equal(await page.locator(".editor-tools").count(), 0);
+  assert.deepEqual(errors, []);
+  console.log("Short links passed");
+} finally {
+  await b.close();
+  await server?.close();
+}

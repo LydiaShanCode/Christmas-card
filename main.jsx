@@ -36,6 +36,8 @@ import * as I from "lucide-react";
 import "@fontsource/great-vibes/latin.css";
 import "@fontsource/pinyon-script/latin.css";
 import "@fontsource/caveat/latin.css";
+import { seal, publish, loadShort, recipientOrigin } from "./shortLinks";
+import { Keepsake } from "./Keepsake";
 import { cardHash, readCard, migrateLegacy } from "./sharedCard.js";
 import {
   clearMasks,
@@ -188,7 +190,7 @@ const centeredStarter = {
   ],
 };
 const [heart, note] = centeredStarter.pages[1];
-const initial = {
+const previousGreeting = {
   ...centeredStarter,
   pages: [
     centeredStarter.pages[0],
@@ -199,6 +201,16 @@ const initial = {
       "excited to see you achieve",
       "greatness in the new year",
     ].join("\n") }],
+  ],
+};
+function textDefaults(side) {
+  return { font: "Exposure VAR", size: side === 0 ? 60 : 40, spacing: -2 };
+}
+const initial = {
+  ...previousGreeting,
+  pages: [
+    previousGreeting.pages[0].map(o => o.text ? { ...o, ...textDefaults(0) } : o),
+    previousGreeting.pages[1].map(o => ({ ...o, ...textDefaults(1) })),
   ],
 };
 function defaultBack(items, offset = 0) {
@@ -221,10 +233,12 @@ function giftURL(value) {
   }
 }
 
-const recipient = location.hash.startsWith("#card=");
+const useShortLinks = import.meta.env.VITE_SHORT_LINKS !== "off";
+const short = /^\/c(?:\/|$)/.test(location.pathname);
+const recipient = short || location.hash.startsWith("#card=");
 let start = initial, invalidLink = false;
 try {
-  start = recipient ? readCard(location.hash) : JSON.parse(localStorage.imprint) ?? initial;
+  start = short ? initial : recipient ? readCard(location.hash) : JSON.parse(localStorage.imprint) ?? initial;
 } catch {
   invalidLink = recipient;
 }
@@ -269,7 +283,7 @@ if (!recipient && start !== initial) {
     ],
   };
   const saved = JSON.stringify(start);
-  if ([legacy, previousStarter, gameStarter, friendStarter, frontStarter, centeredStarter].some(card => saved === JSON.stringify(card))) start = initial;
+  if ([legacy, previousStarter, gameStarter, friendStarter, frontStarter, centeredStarter, previousGreeting].some(card => saved === JSON.stringify(card))) start = initial;
 }
 // Retire Cotton in local drafts while preserving previously shared cards.
 if (!recipient && start?.m === 1) {
@@ -401,9 +415,9 @@ function App({draft, open}) {
       }
     }, () => A(false));
   };
-  function rememberLink(url) {
+  function rememberLink(url,expires) {
     keepCard();
-    current.current = {...current.current, url: doc.gift ? undefined : url, edited:false};
+    current.current = {...current.current, url: doc.gift ? undefined : url, expires, edited:false};
     save();
   }
   const mobile = React.useSyncExternalStore(watchScreen, () => narrowScreen.matches);
@@ -805,6 +819,8 @@ function App({draft, open}) {
     };
   }, [doc, side, canPaint, lightX, lightY, replayID, preview, stage, renderTarget]);
   function exit() {
+    sending.current?.abort();
+    sending.current = null;
     U("");
     M("");
     E(0);
@@ -949,7 +965,7 @@ function App({draft, open}) {
         ...type,
         x,
         y,
-        size: 96,
+        ...textDefaults(side),
         text: "Your text",
       });
       return;
@@ -1150,26 +1166,66 @@ function App({draft, open}) {
     reset();
     fx("collapse");
   }
-  function cardLink() {
+  const sending = useRef(null);
+  const snapshot = useRef(null);
+  function cardPayload() {
     const payload = { ...doc, initials: undefined, gift: destination?.href,
       giftWin: destination && hasGame && doc.giftWin !== false ? true : undefined };
     // Never promise a locked gift when the sender hasn't attached one.
     if (!payload.giftWin) {
       payload.pages = pages.map(items => items.filter(o => !o.starterPrompt || o.text !== starterPrompt));
     }
-    return location.href.split("#")[0] + cardHash(payload);
+    return payload;
+  }
+  const storePhotoCard = useShortLinks && pages.some(face => face.some(item => item.kind === "Photo"));
+  async function linkForCard(signal) {
+    if (!storePhotoCard) return {url:recipientOrigin()+"/"+cardHash(cardPayload())};
+    const last = current.current;
+    if (!last.edited && last.url?.startsWith(recipientOrigin()+"/c/") && last.expires>Date.now()) return last;
+    if (snapshot.current?.doc !== doc || snapshot.current.expires <= Date.now()) {
+      snapshot.current = {doc, ...await seal(cardPayload())};
+    }
+    const next = snapshot.current;
+    if (!next.url) Object.assign(next, await publish(next,signal));
+    return next;
   }
   async function copyLink() {
-    const url = cardLink();
-    M("");
-    U(url);
+    if (sending.current) return;
+    const controller = new AbortController();
+    sending.current = controller;
+    const timer = setTimeout(()=>controller.abort(),20000);
+    M("Preparing…");
+    const prepared = linkForCard(controller.signal).then(result=>{
+      if (controller.signal.aborted || current.current.doc!==doc) throw Error("Cancelled");
+      return result;
+    });
     try {
-      await navigator.clipboard.writeText(url);
-      rememberLink(url);
-      M("Copied");
-      fx("copy");
-    } catch {
-      M("Select and copy");
+      // Safari requires clipboard access during the original click.
+      let copied;
+      if (window.ClipboardItem && navigator.clipboard?.write) {
+        const text = prepared.then(({url})=>new Blob([url],{type:"text/plain"}));
+        text.catch(()=>{});
+        try {
+          copied = navigator.clipboard.write([new ClipboardItem({"text/plain":text})]).then(()=>true,()=>false);
+        } catch {}
+      }
+      const {url,expires} = await prepared;
+      clearTimeout(timer);
+      rememberLink(url,expires);
+      U(url);
+      let ok=await copied;
+      if (!ok && !controller.signal.aborted) {
+        try {await navigator.clipboard.writeText(url);ok=true;} catch {}
+      }
+      if (sending.current===controller) {
+        M(ok?"Copied":"Select and copy");
+        if(ok)fx("copy");
+      }
+    } catch(error) {
+      if (sending.current===controller) M(error instanceof RangeError ? "Too large" : "Retry");
+    } finally {
+      clearTimeout(timer);
+      if (sending.current===controller) sending.current=null;
     }
   }
   const mailing = preview && !recipient;
@@ -1419,7 +1475,7 @@ function App({draft, open}) {
       )}
       {!preview && started && !library && <CardStack current={current} thumbnail={thumbnail}
         manage={()=>{keepCard();showLibrary(true);}} open={open} create={makeCard} />}
-      {library && <MyCards current={current} blank={{...initial, pages:[[],[]]}}
+      {library && <MyCards current={current} template={initial}
         open={open} close={()=>showLibrary(false)}
         rename={name=>{current.current.name=name; setTitle(name);}}/>}
       <section
@@ -1442,12 +1498,17 @@ function App({draft, open}) {
           {mailing && stage === 5 && (
             <div className="delivery">
               <div className="row">
-                <Button onClick={copyLink} icon={msg === "Copied" ? <I.Check/> : <I.Link2/>}>
-                  {msg === "Copied" ? "Link copied" : "Copy link"}
+                <Button disabled={msg==="Preparing…"} onClick={copyLink} icon={msg === "Copied" ? <I.Check/> : <I.Link2/>}>
+                  {msg === "Copied" ? "Link copied" : ["Retry","Preparing…"].includes(msg) ? msg : "Copy link"}
                 </Button>
-                <Button disabled={creating} onClick={makeCard} icon={<I.Plus/>}>Make new card</Button>
+                <Button disabled={creating || msg==="Preparing…"} onClick={makeCard} icon={<I.Plus/>}>Make new card</Button>
               </div>
-              <small>Save this link so you don't lose it</small>
+              <small role="status">
+                {!storePhotoCard ? "Save this link so you don't lose it" : msg==="Retry" ? "Couldn’t save the card. Check your connection and retry."
+                  : msg==="Too large" ? "This card is too large. Go back and remove a photo."
+                  : msg==="Copied" || msg==="Select and copy" ? "Save this link so you don't lose it. Expires "+new Date(current.current.expires).toLocaleDateString(undefined,{dateStyle:"medium"})+"."
+                  : "Copying saves an encrypted card for one year. Anyone with the link can open it."}
+              </small>
               {msg.startsWith("Couldn’t") && <small role="alert">{msg}</small>}
               {msg === "Select and copy" && (
                 <Input readOnly autoFocus aria-label="Card link"
@@ -1832,6 +1893,7 @@ function App({draft, open}) {
           )}
         </>
       )}
+      {short && !stage && !reward && <Keepsake doc={doc} expires={draft.expires} ready={ready}/>}
       {mailing && (
         <>
           <div className="exitMail">
@@ -1883,6 +1945,9 @@ function Studio() {
   const [draft, open] = use(null);
   useEffect(() => {
     resumeDraft(start).then(card => {
+      if (!card.url && !card.edited && [previousGreeting, centeredStarter].some(
+        template => JSON.stringify(card.doc) === JSON.stringify(template)
+      )) card.doc = initial;
       card.starter ??= !card.url && !card.edited && card.name === "Untitled card" &&
         JSON.stringify(card.doc) === JSON.stringify(initial);
       open(card);
@@ -1890,6 +1955,24 @@ function Studio() {
   }, []);
   return draft && <App key={draft.id} draft={draft} open={open}/>;
 }
+// A fragment-only navigation can replace a key without changing the pathname.
+if (recipient) window.addEventListener("hashchange", () => location.reload());
+function SharedCard() {
+  const [result, show] = use(null);
+  useEffect(()=>{
+    const controller=new AbortController();
+    const timer=setTimeout(()=>controller.abort(),20000);
+    loadShort(location,controller.signal).then(show,()=>show(false)).finally(()=>clearTimeout(timer));
+    return ()=>{controller.abort();clearTimeout(timer);};
+  },[]);
+  if (result) return <App draft={result}/>;
+  return <main className="ql-grain link-status">
+    {result===null ? <div role="status"><img src="/sealed-envelope.jpg" alt=""/>Opening your card…</div> :
+      <div role="alert">This card couldn’t be opened. Check the complete link. Shared cards expire after one year.
+        <Button onClick={()=>location.reload()}>Retry</Button>
+      </div>}
+  </main>;
+}
 createRoot(document.getElementById("root")).render(
-  invalidLink ? <p role="alert">This card couldn’t be opened. Check the full link or ask the sender to share it again.</p> : recipient ? <App draft={{doc:start}}/> : <Studio/>
+  short ? <SharedCard/> : invalidLink ? <p role="alert">This card couldn’t be opened. Check the full link or ask the sender to share it again.</p> : recipient ? <App draft={{doc:start}}/> : <Studio/>
 );

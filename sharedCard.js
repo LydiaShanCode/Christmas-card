@@ -2,10 +2,14 @@ import { strToU8, strFromU8, zlibSync, unzlibSync } from "fflate";
 
 const currentVersion = 1;
 
+export function compressCard(card, limit = Infinity) {
+  const data = strToU8(JSON.stringify({ ...card, _v: currentVersion }));
+  if (data.length > limit) throw new RangeError("Card too large");
+  return zlibSync(data);
+}
+
 export function cardHash(card) {
-  const bytes = zlibSync(
-    strToU8(JSON.stringify({ ...card, _v: currentVersion })),
-  );
+  const bytes = compressCard(card);
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
   return "#card=" + btoa(binary);
@@ -14,7 +18,11 @@ export function cardHash(card) {
 export function readCard(hash) {
   if (!hash.startsWith("#card=")) throw Error("Invalid card link");
   const bytes = Uint8Array.from(atob(hash.slice(6)), (c) => c.charCodeAt(0));
-  const { _v = 0, ...card } = JSON.parse(strFromU8(unzlibSync(bytes)));
+  return parseCard(strFromU8(unzlibSync(bytes)));
+}
+
+export function parseCard(json) {
+  const { _v = 0, ...card } = JSON.parse(json);
   if (
     !Array.isArray(card.palette) ||
     !Array.isArray(card.pages) ||

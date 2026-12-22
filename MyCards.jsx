@@ -13,7 +13,7 @@ import { Button, Card, IconButton, Input, Pressable } from "./base";
 import { designOnly, listDrafts, newDraft, saveDraft } from "./drafts";
 import "./cards.css";
 
-export function MyCards({ current, blank, open, close, rename }) {
+export function MyCards({ current, template, open, close, rename }) {
   const dialog = useRef(null);
   const [cards, setCards] = useState([]);
   const [action, setAction] = useState(null);
@@ -50,7 +50,7 @@ export function MyCards({ current, blank, open, close, rename }) {
       if (type === "Delete") {
         const next =
           card.id === active.id
-            ? (cards.find((c) => c.id !== card.id) ?? newDraft(blank))
+            ? (cards.find((c) => c.id !== card.id) ?? newDraft(template))
             : active;
         await saveDraft(next, true, card.id);
         if (next.id !== active.id) return open(next);
@@ -64,7 +64,7 @@ export function MyCards({ current, blank, open, close, rename }) {
         const next =
           selected ??
           newDraft(
-            card ? designOnly(card.doc) : blank,
+            card ? designOnly(card.doc) : template,
             name.trim() || undefined,
           );
         if (next.id === active.id) return close();
@@ -201,7 +201,7 @@ export function MyCards({ current, blank, open, close, rename }) {
                       )}
                       {card.url && (
                         <small>
-                          {card.edited
+                          {card.expires <= Date.now() ? "Link expired" : card.edited
                             ? "Edited since last link"
                             : "Link created"}
                         </small>
@@ -230,7 +230,7 @@ export function MyCards({ current, blank, open, close, rename }) {
                     >
                       <Trash2 />
                     </IconButton>
-                    {card.url && (
+                    {card.url && (!card.expires || card.expires > Date.now()) && (
                       <Button
                         variant="ghost"
                         size="sm"
