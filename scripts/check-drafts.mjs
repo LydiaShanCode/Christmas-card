@@ -19,9 +19,13 @@ try {
     await p.waitForSelector(".card.ready");
   };
   const errors = [];
-  p.on("pageerror", (e) => errors.push(e.message));
+  p.on("pageerror", (e) => {
+    console.log(e.stack);
+    errors.push(e.message);
+  });
   await p.goto(server.resolvedUrls.local[0]);
   await p.waitForSelector(".card.ready");
+  assert.equal(await p.locator(".card.ready.pearl").count(), 1);
   assert.equal(await p.locator(".pile").count(), 0);
   await click("Send");
   await click("Copy link");
@@ -43,7 +47,10 @@ try {
   await click("Copy link");
   await p.getByText("Link copied").waitFor();
   const link = await p.evaluate(() => navigator.clipboard.readText());
+  assert.ok(new URL(link).hash.startsWith("#card="));
   const doc = readCard(new URL(link).hash);
+  assert.equal(doc.m, 5);
+  assert.equal(doc.carved, true);
   assert.ok(doc.pages.flat().some((o) => o.kind === "Stag"));
   assert.ok(doc.pages.flat().every((o) => !o.text && !o.photo && !o.pts));
   assert.ok(!JSON.stringify(doc).includes("Sarah"));
@@ -81,6 +88,7 @@ try {
   await p.fill("dialog input", "Blank");
   await click("Create card");
   await ready("Blank");
+  assert.equal(await p.locator(".card.ready.pearl").count(), 1);
   await click("My cards");
   await click("Manage cards");
   await click("Delete Blank");

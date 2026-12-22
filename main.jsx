@@ -206,13 +206,14 @@ const previousGreeting = {
 function textDefaults(side) {
   return { font: "Exposure VAR", size: side === 0 ? 60 : 40, spacing: -2 };
 }
-const initial = {
+const metalStarter = {
   ...previousGreeting,
   pages: [
     previousGreeting.pages[0].map(o => o.text ? { ...o, ...textDefaults(0) } : o),
     previousGreeting.pages[1].map(o => ({ ...o, ...textDefaults(1) })),
   ],
 };
+const initial = { ...metalStarter, m: 5, carved: true };
 function defaultBack(items, offset = 0) {
   return items.length === 2 && items.every((o, i) => {
     const source = initial.pages[1][i];
@@ -246,7 +247,7 @@ try {
 if (!recipient && start !== initial) {
   const legacy = {
     name: "Untitled card",
-    ...initial,
+    ...metalStarter,
     m: 1,
     format: "Folded",
     pop: "Tree",
@@ -283,7 +284,7 @@ if (!recipient && start !== initial) {
     ],
   };
   const saved = JSON.stringify(start);
-  if ([legacy, previousStarter, gameStarter, friendStarter, frontStarter, centeredStarter, previousGreeting].some(card => saved === JSON.stringify(card))) start = initial;
+  if ([legacy, previousStarter, gameStarter, friendStarter, frontStarter, centeredStarter, previousGreeting, metalStarter].some(card => saved === JSON.stringify(card))) start = initial;
 }
 // Retire Cotton in local drafts while preserving previously shared cards.
 if (!recipient && start?.m === 1) {
@@ -1945,7 +1946,7 @@ function Studio() {
   const [draft, open] = use(null);
   useEffect(() => {
     resumeDraft(start).then(card => {
-      if (!card.url && !card.edited && [previousGreeting, centeredStarter].some(
+      if (!card.url && !card.edited && [previousGreeting, centeredStarter, metalStarter].some(
         template => JSON.stringify(card.doc) === JSON.stringify(template)
       )) card.doc = initial;
       card.starter ??= !card.url && !card.edited && card.name === "Untitled card" &&
