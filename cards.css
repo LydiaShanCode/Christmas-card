@@ -323,11 +323,19 @@ main section.preview:has(.keepsake) .holder {
   gap: 12px;
   z-index: 5;
 }
-/* Let the paper show through both letterpress actions. */
+main .keepsake .b-button:not(.b-button--icon) {
+  min-width: 156px;
+  height: 46px;
+  border-radius: 999px;
+  font-size: 15px;
+}
+/* Let the paper show through the letterpress actions. */
 main :is(.keepsake, .delivery) .b-button--icon[data-variant="secondary"] {
   width: 46px;
   height: 46px;
   border-radius: 50%;
+}
+main :is(.keepsake, .delivery) .b-button[data-variant="secondary"] {
   background: transparent;
   border-color: transparent;
   color: light-dark(var(--carbon), var(--porcelain));
@@ -340,12 +348,12 @@ main :is(.keepsake, .delivery) .b-button--icon svg:is(.lucide, .b-motion-icon) {
   stroke-width: 2;
   color: inherit;
 }
-main :is(.keepsake, .delivery) .b-button--icon:focus-visible {
+main :is(.keepsake, .delivery) .b-button:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 3px;
 }
 @media (hover: hover) {
-  main :is(.keepsake, .delivery) .b-button--icon:hover:not(:disabled) {
+  main :is(.keepsake, .delivery) .b-button:hover:not(:disabled) {
     box-shadow: var(--ql-inset);
   }
 }
@@ -354,10 +362,6 @@ main :is(.keepsake, .delivery) .b-button--icon:focus-visible {
   top: calc(100% + 6px);
 }
 main :is(.delivery, .keepsake) small {
-  color: light-dark(#585853, var(--chalk));
+  color: light-dark(#706f6a, #dce2d9);
   font: var(--text-mini);
 }
-@media (prefers-reduced-motion: no-preference) {
-  .video-spinner { animation: video-turn 1s linear infinite; }
-}
-@keyframes video-turn { to { transform: rotate(1turn); } }

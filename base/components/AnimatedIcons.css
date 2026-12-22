@@ -2,6 +2,9 @@
 .b-share-joint { transform: translate(12px, 3.5px); }
 .b-share-joint path:first-child { transform: rotate(135deg); }
 .b-share-joint path:last-child { transform: rotate(45deg); }
+.b-share[data-send="true"][data-done="false"] .b-share-joint { transform: translate(21px, 3px); }
+.b-share[data-send="true"][data-done="false"] .b-share-joint path:first-child { transform: rotate(159.9deg); }
+.b-share[data-send="true"][data-done="false"] .b-share-joint path:last-child { transform: rotate(110.1deg); }
 .b-share[data-done="true"] .b-share-base { opacity: 0; }
 .b-share[data-done="true"] .b-share-joint { transform: translate(9.5px, 17px); }
 .b-share[data-done="true"] .b-share-joint path:first-child { transform: rotate(225deg); }

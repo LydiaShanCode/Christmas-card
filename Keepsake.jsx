@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
-import { LoaderCircle, RefreshCw } from "lucide-react";
-import { AnimatedIcon, IconButton, IconSwap } from "./base";
+import { RotateCcw } from "lucide-react";
+import { AnimatedIcon, Button, IconButton } from "./base";
 import { W, H, render } from "./render";
 import { isGame } from "./games";
 import { gameArtwork } from "./Flight";
@@ -158,7 +158,7 @@ async function record(doc, motif) {
     gpu?.dispose();
   }
 }
-export function Keepsake({ doc, motif, ready }) {
+export function Keepsake({ doc, motif, ready, onReplay }) {
   const [busy, setBusy] = useState(false);
   const [failed, fail] = useState(false);
   const [video, setVideo] = useState(null);
@@ -166,7 +166,7 @@ export function Keepsake({ doc, motif, ready }) {
     ? "Creating video…"
     : failed
       ? "Retry download"
-      : "Download video";
+      : "Save as video";
   useEffect(
     () => () => {
       if (video) URL.revokeObjectURL(video.url);
@@ -199,24 +199,19 @@ export function Keepsake({ doc, motif, ready }) {
   }
   return (
     <div className="keepsake">
+      <IconButton variant="secondary" label="Replay" title="Replay" disabled={busy} onClick={onReplay}>
+        <RotateCcw />
+      </IconButton>
+      {window.MediaRecorder && HTMLCanvasElement.prototype.captureStream && (
+        <Button variant="secondary" disabled={!ready || busy} aria-busy={busy}
+          onClick={download}>
+          {label}
+        </Button>
+      )}
       <IconButton variant="secondary" label="Make your own" title="Make your own"
         onClick={() => location.assign("/")}>
         <AnimatedIcon name="add-card" />
       </IconButton>
-      {window.MediaRecorder && HTMLCanvasElement.prototype.captureStream && (
-        <IconButton
-          variant="secondary"
-          label={label}
-          title={label}
-          disabled={!ready || busy}
-          aria-busy={busy}
-          onClick={download}
-        >
-          <IconSwap active={busy}
-            from={failed ? <RefreshCw /> : <AnimatedIcon name="download-card" />}
-            to={<LoaderCircle className={busy ? "video-spinner" : ""} />} />
-        </IconButton>
-      )}
       {failed && <small role="alert">Download failed. Try again.</small>}
     </div>
   );

@@ -175,6 +175,27 @@
 .gift-carrier .recipient-gift:disabled {
   transform: rotate(8deg);
 }
+/* Stay behind the letter and above the lining, then slip under the pocket. */
+.sending-gift {
+  z-index: 1;
+  transform-origin: 87% 78%;
+  translate: 0 -44%;
+}
+.sending-gift .gift-peek {
+  animation: none;
+  transform: rotate(8deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .packing .sending-gift {
+    animation: pack-insert 680ms both;
+  }
+}
+@keyframes pack-insert {
+  0%, 8% { translate: 0 -44%; rotate: 0deg; }
+  36% { translate: 2% -54%; rotate: -6deg; }
+  68% { translate: -9% -54%; rotate: 25deg; }
+  100% { translate: -37% -28%; rotate: 82deg; }
+}
 .unwrapping .gift-carrier {
   animation: trail-letter var(--reveal);
 }

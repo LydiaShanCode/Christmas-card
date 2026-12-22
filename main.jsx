@@ -1199,7 +1199,7 @@ function App({draft, open}) {
     if (msg === "Retry") return "Couldn’t save the card. Check your connection and retry.";
     if (msg === "Too large") return "This card is too large. Go back and remove a photo.";
     if (storePhotoCard && msg !== "Select and copy")
-      return "Copying saves an encrypted card for one year. Anyone with the link can open it.";
+      return "Cards saved for a year";
     return <>
       Save this link so you don't lose it
       {storePhotoCard && " · Expires " + new Date(current.current.expires).toLocaleDateString(undefined, {dateStyle: "medium"})}
@@ -1283,9 +1283,20 @@ function App({draft, open}) {
     const timing = {duration: 570, easing: "cubic-bezier(.32,0,.18,1)"};
     // Keep the card in front until the envelope has cleared its lower edge.
     const moves = [card.animate([
-      { transform: `translate(${dx}px,${dy}px) scale(${from.card.width/to.width})`, zIndex: 3 },
-      { transform: "translate(0,0) scale(1)", zIndex: 3 },
+      { transform: `translate(${dx}px,${dy}px) scale(${from.card.width/to.width})`, zIndex: 4 },
+      { transform: "translate(0,0) scale(1)", zIndex: 4 },
     ], timing)];
+    const insert = holder.querySelector(".sending-gift");
+    if (insert && from.gift) {
+      const target = insert.firstElementChild.getBoundingClientRect();
+      const x = from.gift.x - target.x + (from.gift.width - target.width) / 2;
+      const y = from.gift.y - target.y + (from.gift.height - target.height) / 2;
+      // Scale from the gift's own center, including the editor's pan and zoom.
+      moves.push(insert.animate([
+        { transform: `translate(${x}px,${y}px) scale(${from.gift.width / target.width})`, zIndex: 3 },
+        { transform: "translate(0,0) scale(1)", zIndex: 3 },
+      ], { ...timing, duration: timing.duration - 55, delay: 55, fill: "backwards" }));
+    }
     const center = holder.getBoundingClientRect();
     const offsetX = from.x - center.x - center.width/2;
     const offsetY = from.y - center.y - center.height/2;
@@ -1317,7 +1328,19 @@ function App({draft, open}) {
     [motif, ready, stage === 1 || sealed],
   );
   const revealRect = useRef(null);
+  const replayOpening = useRef(false);
+  function replayLetter() {
+    go(0);
+    replayOpening.current = true;
+    E(1);
+  }
+  useEffect(() => {
+    if (stage !== 1 || !ready || !replayOpening.current) return;
+    const timer = setTimeout(openLetter, 700);
+    return () => clearTimeout(timer);
+  }, [stage, ready]);
   function openLetter() {
+    replayOpening.current = false;
     E(matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 3);
     fx("stamp");
   }
@@ -1355,6 +1378,7 @@ function App({draft, open}) {
     const matrix = new DOMMatrix(getComputedStyle(envelope).transform);
     shareOrigin.current = {
       card: card.getBoundingClientRect(),
+      gift: destination && giftTarget.current?.getBoundingClientRect(),
       x: box.x + box.width/2, y: box.y + box.height/2,
       angle: Math.atan2(matrix.b, matrix.a),
       width: envelope.offsetWidth * Math.hypot(matrix.a,matrix.b),
@@ -1517,7 +1541,7 @@ function App({draft, open}) {
                 <IconButton variant="secondary" label="Copy link" title="Copy link"
                   disabled={msg === "Preparing…"} aria-busy={msg === "Preparing…"} onClick={copyLink}>
                   <IconSwap active={msg === "Copied"}
-                    from={<AnimatedIcon name="share" />} to={<AnimatedIcon name="check" />} />
+                    from={<AnimatedIcon name="send" />} to={<AnimatedIcon name="check" />} />
                 </IconButton>
                 <IconButton variant="secondary" label="Make new card" title="Make new card"
                   disabled={creating || msg==="Preparing…"} onClick={makeCard}>
@@ -1564,6 +1588,11 @@ function App({draft, open}) {
               </>
             )}
           </div>
+          {mailing && destination && (stage === 2 || stage === 4) && (
+            <div className="gift-carrier sending-gift" aria-hidden="true">
+              <div className="gift-peek" />
+            </div>
+          )}
           {recipient && destination && (stage === 3 || !stage) && (
             <div className="gift-carrier">
               <Pressable ref={giftTarget} className="gift-peek recipient-gift"
@@ -1748,7 +1777,7 @@ function App({draft, open}) {
               <div key={g} className={g} />
             ))}
           </div>
-          {recipient && !stage && !reward && <Keepsake doc={doc} motif={motif} ready={ready}/>}
+          {recipient && !stage && !reward && <Keepsake onReplay={replayLetter} doc={doc} motif={motif} ready={ready}/>}
           {locked && !stage && (
             <Pressable className="flip-hint" onClick={flipCard}>Click to flip card</Pressable>
           )}

@@ -79,10 +79,16 @@ try {
   await page.getByRole("button", { name: "Open card" }).waitFor();
   await page.reload();
   await page.getByRole("button", { name: "Open card" }).click();
-  const downloadButton = page.getByRole("button", { name: "Download video" });
+  const downloadButton = page.getByRole("button", { name: "Save as video" });
   await downloadButton.waitFor();
   assert.equal(await page.getByRole("button", { name: "Make your own" }).getAttribute("data-variant"), "secondary");
-  assert.equal(await downloadButton.innerText(), "");
+  const replay = page.getByRole("button", { name: "Replay", exact: true });
+  await replay.click();
+  await page.getByRole("button", { name: "Open card" }).waitFor();
+  await downloadButton.waitFor();
+  assert.deepEqual(await page.locator(".keepsake button").evaluateAll(buttons =>
+    buttons.map(button => button.getAttribute("aria-label") || button.innerText)
+  ), ["Replay", "Save as video", "Make your own"]);
   assert.equal(await downloadButton.getAttribute("data-variant"), "secondary");
   assert.equal(await page.locator(".keepsake small").count(), 0);
   const actions = await page.locator(".keepsake").boundingBox();
@@ -92,7 +98,7 @@ try {
   await page.screenshot({ path: "/tmp/short-open.jpg" });
   if (process.env.CHECK_VIDEO) {
     const download = page.waitForEvent("download", { timeout: 50000 });
-    await page.getByRole("button", { name: "Download video" }).click();
+    await page.getByRole("button", { name: "Save as video" }).click();
     const file = await download;
     await file.saveAs("/tmp/short-" + file.suggestedFilename());
     console.log(file.suggestedFilename());

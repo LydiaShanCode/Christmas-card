@@ -669,7 +669,9 @@ nav.editor-tools {
   pointer-events: none;
   border-radius: inherit;
   transform-origin: center bottom;
-
+  --bg-raised: light-dark(#eeede9, #343e32);
+  --cast: 0 1px 3px #37291a1a, 0 4px 14px #37291a14;
+  border-color: light-dark(#51483824, #ffffff36);
 }
 nav.editor-tools[data-page] {
   padding: 8px 12px;
