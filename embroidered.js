@@ -133,6 +133,10 @@ export function uptake(tooth) {
   return Math.max(.09, Math.min(.995, .95 - .037*tooth - .16*Math.max(0,tooth-1.8)));
 }
 
+export function usesTexturedInk(doc) {
+  return doc.m === 7 && (doc.embroidered === true || doc.scalloped === true);
+}
+
 export function gamePrinter(ctx, placement) {
   const {width, height} = ctx.canvas;
   const paper = document.createElement("canvas");

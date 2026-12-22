@@ -64,7 +64,7 @@ export function vellumStock(ctx, image) {
     data[i] = 245 + fibre;
     data[i+1] = 244 + fibre;
     data[i+2] = 239 + fibre;
-    data[i+3] = 157 + fibre*1.55 + pulp*1.15;
+    data[i+3] = 184 + fibre*1.55 + pulp*1.15;
   }
   ctx.putImageData(image, 0, 0);
   let seed = 372;

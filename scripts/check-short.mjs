@@ -66,6 +66,7 @@ try {
   console.log(body.length, "encrypted bytes", link.length, "URL characters");
   const page = await b.newPage({
     viewport: { width: 390, height: 844 },
+    hasTouch: true,
     reducedMotion: "reduce",
   });
   const errors = [];
@@ -94,6 +95,12 @@ try {
   const actions = await page.locator(".keepsake").boundingBox();
   const card = await page.locator(".card.ready").boundingBox();
   assert.ok(actions.y > card.y + card.height && actions.y + actions.height <= 844);
+  assert.ok(844 - actions.y - actions.height <= 25, "Mobile actions stay at the bottom");
+  const buttons = await page.locator(".keepsake button").evaluateAll(items =>
+    items.map(item => item.getBoundingClientRect().toJSON()));
+  assert.equal(buttons[1].left - buttons[0].right, 12);
+  assert.equal(buttons[2].left - buttons[1].right, 12);
+  assert.ok(buttons[1].width < 156, "Mobile video button hugs its label");
   assert.ok(Math.abs(actions.x + actions.width / 2 - 195) < 1);
   await page.screenshot({ path: "/tmp/short-open.jpg" });
   if (process.env.CHECK_VIDEO) {

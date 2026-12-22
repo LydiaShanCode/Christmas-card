@@ -348,7 +348,7 @@ export function createCard(canvas, fail, stockId, artwork, carved = false, expor
     side: pearl ? DoubleSide : FrontSide,
   });
   const mesh = new Mesh(
-    pearl ? shellGeometry(border?.rim) : sheetGeometry(stockId),
+    pearl || border ? shellGeometry(border?.rim) : sheetGeometry(stockId),
     material,
   );
   scene.add(mesh);

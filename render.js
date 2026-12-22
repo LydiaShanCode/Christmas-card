@@ -1,6 +1,6 @@
 import { cutScallops, embossScallops } from "./scalloped";
 import { cutLace, uptake } from "./embroidered";
-import { carvedStill } from "./cartouche";
+import { carvedStill, carving } from "./cartouche";
 import {drawInserts,photoMask,printPhotos,photoBounds} from "./photo";
 import { variantFamily } from "./variants";
 import { brushPen, paintBrush } from "./brush";
@@ -509,7 +509,8 @@ export function render(
       m === 5 && state.carved ? carvedStill() : m === 5 ? pearlSurface(W, H, light, rise) : surface(m, palette[m]);
     c.drawImage(stock, 0, 0, W, H);
   }
-  if (metal && state.format && state.format !== "Die-cut")
+  if (metal && state.ornateMetal && !gpu) stampMetal(metal, metalScrolls(), 1, 1);
+  if (metal && !state.ornateMetal && state.format && state.format !== "Die-cut")
     cornerStuds(metal);
   const time = progress < 1 ? timeline(pages[side], progress, automatic) : null;
   const inserts = metal || m === 5 ? photos.filter(o => o.framed) : [];
@@ -718,4 +719,34 @@ export function render(
   else if (m === 7 && state.embroidered && !state.sample) cutLace(c);
   if (inserts.length) drawInserts(c, inserts, time);
   gpu?.update(null,light,rise);
+}
+
+// Static renderer for browsers without WebGL. Sample the same die as the shader.
+let scrolls;
+function metalScrolls() {
+  if (scrolls) return scrolls;
+  const a = carving().canvas.getContext("2d").getImageData(0,0,W,H).data;
+  const points = [];
+  const stride = W*8;
+  for (let i=stride; i<a.length-stride; i+=4) {
+    const x = (a[i+8]-a[i-8])/180;
+    const y = (a[i+stride]-a[i-stride])/180;
+    if (x || y || a[i+1]) points.push(i/4,x,y,a[i+1]*.31,0);
+  }
+  return scrolls = Float32Array.from(points);
+}
+
+let metalSample;
+export function metalPreview(color) {
+  if (metalSample?.color !== color) {
+    const c = canvas(W, H);
+    const stock = makeMetal(c, color, 0, 0);
+    stampMetal(stock, metalScrolls(), 1, 1);
+    c.putImageData(stock.image, 0, 0);
+    const small = canvas(144, 180);
+    small.imageSmoothingQuality = "high";
+    small.drawImage(c.canvas, 0, 0, 144, 180);
+    metalSample = {color, image: small.canvas};
+  }
+  return metalSample.image;
 }

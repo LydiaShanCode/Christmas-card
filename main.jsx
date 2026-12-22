@@ -1,5 +1,5 @@
 import { scallopedStock, scallopPreview } from "./scalloped";
-import { embroideredStock, lacePlate } from "./embroidered";
+import { embroideredStock, lacePlate, usesTexturedInk } from "./embroidered";
 import { MyCards, CardStack } from "./MyCards";
 import { newDraft, resumeDraft, saveDraft } from "./drafts";
 import { carving, carvedStill } from "./cartouche";
@@ -45,6 +45,7 @@ import { Keepsake } from "./Keepsake";
 import { cardHash, readCard, migrateLegacy } from "./sharedCard.js";
 import {
   clearMasks,
+  metalPreview,
   finishFor,
   stagReady,
   plateReady,
@@ -216,7 +217,8 @@ const metalStarter = {
     previousGreeting.pages[1].map(o => ({ ...o, ...textDefaults(1) })),
   ],
 };
-const initial = { ...metalStarter, m: 5, carved: true };
+const carvedStarter = { ...metalStarter, m: 5, carved: true };
+const initial = { ...metalStarter, m: 7, scalloped: true };
 function defaultBack(items, offset = 0) {
   return items.length === 2 && items.every((o, i) => {
     const source = initial.pages[1][i];
@@ -287,7 +289,7 @@ if (!recipient && start !== initial) {
     ],
   };
   const saved = JSON.stringify(start);
-  if ([legacy, previousStarter, gameStarter, friendStarter, frontStarter, centeredStarter, previousGreeting, metalStarter].some(card => saved === JSON.stringify(card))) start = initial;
+  if ([legacy, previousStarter, gameStarter, friendStarter, frontStarter, centeredStarter, previousGreeting, metalStarter, carvedStarter].some(card => saved === JSON.stringify(card))) start = initial;
 }
 // Retire Cotton in local drafts while preserving previously shared cards.
 if (!recipient && start?.m === 1) {
@@ -323,8 +325,9 @@ function Icon({ title, icon: C, active, onClick, disabled }) {
     </IconButton>
   );
 }
+// Archived cards still need a distinct renderer and thumbnail.
 const carvedStock = "Carved pearl";
-const stockOrder = [7, scallopedStock, embroideredStock, 2, 5, carvedStock, 4];
+const stockOrder = [7, scallopedStock, embroideredStock, 2, 5, 4];
 const stockName = index => typeof index === "string" ? index : materials[index];
 const decorKinds = ["Stag", ...engravedKinds, "Border"];
 
@@ -335,13 +338,13 @@ function decoration(kind) {
 }
 
 let lastPreview;
-function DecorGrid({ embroidered, m, palette, ready, children }) {
+function DecorGrid({ texturedInk, m, palette, ready, children }) {
   const grid = useRef(null);
   React.useLayoutEffect(() => {
     if (!ready) return;
     // Render one sheet so every sample shares a single material and lighting pass.
     const color = palette[m];
-    if (lastPreview?.m !== m || lastPreview.embroidered !== embroidered || lastPreview.color !== color) {
+    if (lastPreview?.m !== m || lastPreview.texturedInk !== texturedInk || lastPreview.color !== color) {
       const sheet = document.createElement("canvas");
       sheet.width = W;
       sheet.height = H;
@@ -352,8 +355,8 @@ function DecorGrid({ embroidered, m, palette, ready, children }) {
         s: kind === "Stag" ? 0.27 : kind === "Bow" ? 0.67 : kind === "Border" ? 1 : 0.68,
         thumbnail: true,
       }));
-      render(sheet, { m, embroidered, sample: true, palette, pages: [layers] }, 0);
-      lastPreview = { embroidered, m, color, sheet };
+      render(sheet, { m, embroidered: texturedInk, sample: true, palette, pages: [layers] }, 0);
+      lastPreview = { texturedInk, m, color, sheet };
     }
     grid.current.querySelectorAll("canvas").forEach((tile, i) => {
       const ctx = tile.getContext("2d");
@@ -361,11 +364,11 @@ function DecorGrid({ embroidered, m, palette, ready, children }) {
       ctx.drawImage(lastPreview.sheet, (i % 4) * 300 + 30, Math.floor(i / 4) * 200 + 20,
         240, 160, 0, 0, 240, 160);
     });
-  }, [m, embroidered, palette, ready]);
+  }, [m, texturedInk, palette, ready]);
   return <div className="grid decor-grid" ref={grid}>{children}</div>;
 }
 
-function Sample({ m, color }) {
+function Sample({ m, color, stacked = false }) {
   if (m === scallopedStock) return <canvas width="180" height="140" ref={el => {
     if (!el) return;
     const ctx = el.getContext("2d");
@@ -386,6 +389,9 @@ function Sample({ m, color }) {
     ctx.fillRect(0,0,180,140);
     ctx.globalCompositeOperation = "source-over";
   }} />;
+  if (m === 2 && !stacked) return <canvas width="144" height="180"
+    style={{clipPath: carving().outline}}
+    ref={el => el?.getContext("2d").drawImage(metalPreview(color),0,0,144,180)} />;
   if (m === carvedStock) return <canvas width="144" height="180"
     style={{clipPath: carving().outline}}
     ref={el => el?.getContext("2d").drawImage(carvedStill(),0,0,144,180)} />;
@@ -550,6 +556,7 @@ function App({draft, open}) {
   const printIndex = m === 4 ? pages[printFace].findLastIndex(o => o.kind === "Photo") : -1;
 
   const carved = m === 5 && doc.carved === true;
+  const ornateMetal = m === 2 && doc.ornateMetal === true;
   const embroidered = m === 7 && doc.embroidered === true;
   const scalloped = m === 7 && doc.scalloped === true;
   const stockKey = scalloped ? scallopedStock : embroidered ? embroideredStock : carved ? carvedStock : m;
@@ -557,25 +564,26 @@ function App({draft, open}) {
   // A pending renderer must never expose the untextured CSS card or 2D canvas.
   // A resolved null renderer is a genuine fallback (including context loss).
   const usesGPU = [2, 4, 5, 7].includes(m);
-  const renderTarget = usesGPU ? (gpu?.stockId === stockKey ? gpu : null) : m;
+  const rendererKey = ornateMetal ? "repousse" : stockKey;
+  const renderTarget = usesGPU ? (gpu?.stockId === rendererKey ? gpu : null) : m;
   const pearl = renderTarget?.renderer ?? null;
   const canPaint = assetsReady && renderTarget !== null;
   const ready = canPaint && painted === renderTarget;
   useEffect(() => {
     if (!usesGPU) return;
     let dead = false, renderer;
-    const fallback = () => { if (!dead) setGPU({ stockId: stockKey, renderer: null }); };
+    const fallback = () => { if (!dead) setGPU({ stockId: rendererKey, renderer: null }); };
     import("./pearlGL").then(({createCard}) => {
       if (dead) return;
-      renderer = createCard(shellCanvas.current, fallback,m,cv.current,carved);
-      setGPU({ stockId: stockKey, renderer });
+      renderer = createCard(shellCanvas.current, fallback,m,cv.current,carved || ornateMetal);
+      setGPU({ stockId: rendererKey, renderer });
     }).catch(fallback);
     return () => {
       dead = true;
       renderer?.dispose();
       setGPU(null);
     };
-  }, [stockKey]);
+  }, [rendererKey]);
   const finish = finishFor(target, m, embroidered, scalloped);
   const sensor = useDeviceTilt(stage > 0 || (!preview && tool !== "Select"));
   useHoverTilt(cv, pearl, turning, ready && !stage && !giftOrigin && !reward &&
@@ -1477,12 +1485,10 @@ function App({draft, open}) {
     <Icon key={title} {...{ title, icon, active, disabled }} onClick={fn} />
   );
   function material(index) {
-    if (stockKey === index) return;
-    const ornate = index === carvedStock;
+    if (stockKey === index && !(metal && !ornateMetal)) return;
     const lace = index === embroideredStock;
     const scalloped = index === scallopedStock;
     if (lace || scalloped) index = 7;
-    if (ornate) index = 5;
     fx("material");
     const color = palette[index];
     const [r, g, b] = color
@@ -1491,7 +1497,7 @@ function App({draft, open}) {
       .map((x) => parseInt(x, 16));
     const ink = r * 0.2126 + g * 0.7152 + b * 0.0722 < 128 ? "#faedcd" : red;
     change({
-      m: index, carved: ornate || undefined, embroidered: lace || undefined,
+      m: index, ornateMetal: index === 2 || undefined, carved: undefined, embroidered: lace || undefined,
       scalloped: scalloped || undefined,
 
       pages: pages.map((page) =>
@@ -1650,14 +1656,14 @@ function App({draft, open}) {
             className={
               "card " + (pearl ? "pearl-gl " : "") +
               doc.format +
-              (metal ? " metal" : m === 5 ? " pearl" : m === 4 ? " vellum" : m === 7 ? " cardstock" : "") +
+              (ornateMetal ? " metal repousse" : metal ? " metal" : m === 5 ? " pearl" : m === 4 ? " vellum" : m === 7 ? " cardstock" : "") +
               (ready ? " ready" : "")
             }
             style={{
               "--paper": palette[m],
               "--edge-x": (0.12 - .48 * lightX) + "%",
               "--edge-y": (1.05 + .32 * lightY) + "%",
-              "--pearl-outline": carved ? carving().outline : m === 5 ? pearlOutline : undefined,
+              "--pearl-outline": carved || ornateMetal ? carving().outline : m === 5 ? pearlOutline : undefined,
               translate: preview ? undefined : `${pan[0]}px ${pan[1]}px`,
               scale: preview ? undefined : String(zoom),
               transform:
@@ -1722,9 +1728,9 @@ function App({draft, open}) {
                 <span><img draggable={false} alt="" src={pages[printFace][printIndex].photo} /></span>
               </Pressable>
             )}
-            <canvas key={stockKey} ref={shellCanvas} width={900} height={1125}
+            <canvas key={rendererKey} ref={shellCanvas} width={900} height={1125}
                   className="pearl-surface" aria-hidden="true" />
-                {m===5 && <>
+                {(m===5 || ornateMetal) && <>
                 <span aria-hidden="true" className="shell-shadow" />
                 <span aria-hidden="true" className="shell-edge" />
               </>}
@@ -1735,8 +1741,8 @@ function App({draft, open}) {
                     fx={fx}
                     pearl={pearl}
                     key={layer.kind + side + "-" + i + "-" + preview + "-" + (panel === "Play")}
-                    layer={carved && layer.starterGame ? { ...layer, s: layer.s * .82 } : layer}
-                    material={m} embroidered={embroidered}
+                    layer={(carved || ornateMetal) && layer.starterGame ? { ...layer, s: layer.s * .82 } : layer}
+                    material={m} texturedInk={usesTexturedInk(doc)}
                     color={palette[m]}
                     light={lightX}
                     rise={lightY}
@@ -1874,9 +1880,9 @@ function App({draft, open}) {
                     aria-label={"Material: " + stockName(stockKey)}
                   >
                     <span className="stock-fan" aria-hidden="true">
-                      {[...stockOrder.filter((j) => j !== stockKey && j !== carvedStock).slice(-3), stockKey].map((j) => (
+                      {[...stockOrder.filter((j) => j !== stockKey).slice(-3), stockKey].map((j) => (
                         <span key={j} data-stock={stockName(j)}>
-                          <Sample m={j} color={palette[j === scallopedStock ? 7 : j]} />
+                          <Sample m={j} stacked={j !== stockKey || !ornateMetal} color={palette[j === scallopedStock ? 7 : j]} />
                         </span>
                       ))}
                     </span>
@@ -1950,7 +1956,7 @@ function App({draft, open}) {
                     onClick={() => addGame(kind)}
                     disabled={starterIndex < 0 && pages[gameSide].some(isGame)}
                   >
-                    <GameSample embroidered={embroidered} kind={kind} material={m} color={palette[m]} />
+                    <GameSample texturedInk={usesTexturedInk(doc)} kind={kind} material={m} color={palette[m]} />
                     {kind}
                     {gameSide !== side ? " · back" : ""}
                   </Button>
@@ -1958,7 +1964,7 @@ function App({draft, open}) {
               </div>
             )}
             {panel === "Decorate" && (
-              <DecorGrid embroidered={embroidered || scalloped} m={m} palette={palette} ready={ready}>
+              <DecorGrid texturedInk={usesTexturedInk(doc)} m={m} palette={palette} ready={ready}>
                 {decorKinds.map((kind) => (
                   <Button
                     key={kind}
@@ -2033,6 +2039,11 @@ function Studio() {
       if (!card.url && !card.edited && [previousGreeting, centeredStarter, metalStarter].some(
         template => JSON.stringify(card.doc) === JSON.stringify(template)
       )) card.doc = initial;
+      if (card.starter !== false && !card.url && !card.edited &&
+          card.name === "Untitled card" && JSON.stringify(card.doc) === JSON.stringify(carvedStarter)) {
+        card.doc = initial;
+        delete card.cover;
+      }
       card.starter ??= !card.url && !card.edited && card.name === "Untitled card" &&
         JSON.stringify(card.doc) === JSON.stringify(initial);
       open(card);

@@ -1,3 +1,4 @@
+import { usesTexturedInk } from "./embroidered";
 import React, { useState, useEffect } from "react";
 import { RotateCcw } from "lucide-react";
 import { AnimatedIcon, Button, IconButton } from "./base";
@@ -24,7 +25,7 @@ async function record(doc, motif) {
   parent.append(surface);
   const { m, pages } = doc;
   const gpu = [2, 4, 5, 7].includes(m)
-    ? createCard(surface, () => {}, m, art, doc.carved, 560)
+    ? createCard(surface, () => {}, m, art, m === 2 ? doc.ornateMetal : doc.carved, 560)
     : null;
   let stream;
   try {
@@ -53,7 +54,7 @@ async function record(doc, motif) {
         gpu?.game(null);
         render(art, doc, side, 0, 1, 0, null, gpu);
         for (const layer of pages[side].filter(isGame)) {
-          const game = gameArtwork(layer, m, doc.palette[m], gpu, m === 7 && doc.embroidered);
+          const game = gameArtwork(layer, m, doc.palette[m], gpu, usesTexturedInk(doc));
           if (!gpu) {
             const c = art.getContext("2d");
             c.save();
@@ -198,7 +199,7 @@ export function Keepsake({ doc, motif, ready, onReplay }) {
     }
   }
   return (
-    <div className="keepsake">
+    <div className="keepsake" role="group" aria-label="Card actions">
       <IconButton variant="secondary" label="Replay" title="Replay" disabled={busy} onClick={onReplay}>
         <RotateCcw />
       </IconButton>

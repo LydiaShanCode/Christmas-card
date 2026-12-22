@@ -1051,7 +1051,6 @@ nav.editor-tools[data-page] {
   }
   header .watermark { white-space: nowrap; font-size: clamp(12px, 3.8vw, 15px); }
   header .b-button--icon[aria-label="Send"] { position: relative; margin-inline: 5px; }
-  header .b-button--icon[aria-label="Send"] svg { color: var(--icon-faint); }
   header .b-button--icon[aria-label="Send"]::after {
     content: "";
     position: absolute;
@@ -1209,3 +1208,8 @@ nav.editor-tools[data-page] {
   filter: drop-shadow(.6px 1px 1px #22222218);
 }
 .card.cardstock::after { content: none; }
+
+/* The repoussé mesh owns its silhouette, including during a flip. */
+.card.metal.repousse { background: transparent; box-shadow: none; }
+.card.metal.repousse::before, .card.metal.repousse::after { content: none; }
+.card.metal.repousse > canvas:first-child { clip-path: var(--pearl-outline); }

@@ -335,10 +335,14 @@ main :is(.keepsake, .delivery) .b-button--icon[data-variant="secondary"] {
   height: 46px;
   border-radius: 50%;
 }
+main header .b-button[aria-label="Send"],
+main :is(.keepsake, .delivery) .b-button[data-variant="secondary"] {
+  color: light-dark(#686660, #dedfd7);
+}
+main header .b-button[aria-label="Send"] svg { color: inherit; }
 main :is(.keepsake, .delivery) .b-button[data-variant="secondary"] {
   background: transparent;
   border-color: transparent;
-  color: light-dark(var(--carbon), var(--porcelain));
   --shadow-low: inset 1px 1px 1px light-dark(#fff9, #ffffff36),
     inset -1px -1px 1px #25180b12, 0 1px 2px #25180b1a, 1px 3px 5px #47361b0e;
 }
@@ -364,4 +368,39 @@ main :is(.keepsake, .delivery) .b-button:focus-visible {
 main :is(.delivery, .keepsake) small {
   color: light-dark(#706f6a, #dce2d9);
   font: var(--text-mini);
+}
+
+/* The card has perspective, so a fixed child would anchor to the card.
+   Measure from its center to the bottom of the preview instead. */
+@media (pointer: coarse) and (max-width: 760px), (pointer: coarse) and (max-height: 540px) {
+  main section.preview:not(.mailing):has(.keepsake) {
+    container-type: size;
+    --bar-pad: clamp(12px, 2.5dvh, 24px);
+    --action-height: 48px;
+    --alert-height: 0px;
+    bottom: calc(var(--hint-height) + var(--action-height) + 2 * var(--bar-pad)
+      + var(--alert-height) + env(safe-area-inset-bottom));
+  }
+  main section.preview:not(.mailing):has(.keepsake [role="alert"]) {
+    --alert-height: 24px;
+  }
+  main section.preview:has(.keepsake) .holder {
+    max-width: min(69vw, calc((100cqh - 20px) / 1.42));
+  }
+  .keepsake {
+    top: calc(50% + 50cqh + var(--hint-height) + var(--bar-pad) + var(--alert-height));
+  }
+  main .keepsake .b-button:not(.b-button--icon) {
+    min-width: 0;
+    padding-inline: 20px;
+    height: var(--action-height);
+  }
+  main .keepsake .b-button--icon[data-variant="secondary"] {
+    width: var(--action-height);
+    height: var(--action-height);
+  }
+  .keepsake small {
+    top: auto;
+    bottom: calc(100% + 8px);
+  }
 }

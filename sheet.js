@@ -87,6 +87,10 @@ export const projectCard = `
 `;
 
 export const sheetVertex = `
+ #ifdef CARVED
+ uniform sampler2D carvingMap;
+ attribute float faceSign;
+ #endif
  uniform float bend, paddingScale;
  uniform vec4 pose;
  varying vec2 st;
@@ -94,6 +98,9 @@ export const sheetVertex = `
  void main(){
    st=uv;
    vec3 p=position;
+   #ifdef CARVED
+     p.z+=faceSign*(texture2D(carvingMap,st).r-1./3.)*.006;
+   #endif
    p.z+=bend*(p.x*p.x-.125)+pose.w*p.x*p.y;
    vec2 slopes=vec2(2.*bend*p.x+pose.w*p.y,pose.w*p.x);
    N=normalize(normalMatrix*vec3(normal.xy-slopes*normal.z,normal.z));
@@ -108,6 +115,9 @@ export const sheetVertex = `
 
 export const sheetFragment = `
  uniform sampler2D shell, game, cuts;
+ #ifdef CARVED
+ uniform sampler2D carvingMap;
+ #endif
  uniform vec4 placement;
  uniform vec2 spin, tilt;
  uniform float turn;
@@ -127,6 +137,21 @@ export const sheetFragment = `
    float diffuse=dot(n,light)-light.z;
    float edge=1.-abs(n.z);
    if(stockId==2){
+     #ifdef CARVED
+       // Read both the edge of the stamp and the broad curve of each leaf.
+       vec2 dx=vec2(2./1200.,0.), dy=vec2(0.,2./1500.);
+       vec2 slope=vec2(texture2D(carvingMap,st+dx).r-texture2D(carvingMap,st-dx).r,
+                       texture2D(carvingMap,st+dy).r-texture2D(carvingMap,st-dy).r);
+       vec2 roll=vec2(texture2D(carvingMap,st+4.*dx).r-texture2D(carvingMap,st-4.*dx).r,
+                      texture2D(carvingMap,st+4.*dy).r-texture2D(carvingMap,st-4.*dy).r);
+       vec2 stamp=texture2D(carvingMap,st).rg;
+       vec2 gradient=1.25*slope+.36*roll;
+       vec3 raised=normalize(n-axisX*gradient.x+axisY*gradient.y);
+       vec3 halfRay=normalize(light+normalize(eye));
+       float glimmer=pow(max(0.,dot(raised,halfRay)),52.)-pow(max(0.,dot(n,halfRay)),52.);
+       paper.rgb+=.34*dot(raised-n,light)+.2*glimmer-.19*stamp.g;
+       n=raised;
+     #endif
      vec3 reflected=reflect(vec3(0.,0.,-1.),n);
      float window=reflected.x-light.x+.34*(st.x-.5)+.09*(st.y-.5);
      float sheen=exp(-9.*window*window);

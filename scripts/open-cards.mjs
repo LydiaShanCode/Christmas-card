@@ -1,3 +1,4 @@
+import { cardHash } from "../sharedCard.js";
 import { preview } from "vite";
 import { chromium } from "playwright";
 import { readFileSync } from "node:fs";
@@ -10,6 +11,7 @@ try {
   browser = await chromium.launch();
   for (const [name, { hash }] of Object.entries({
     ...cards,
+    carved: { hash: cardHash({ ...cards["5-0"].expected, carved: true }) },
     broken: { hash: "#card=broken" },
   })) {
     const page = await browser.newPage({ reducedMotion: "reduce" });
@@ -28,6 +30,7 @@ try {
         .click();
       await page.waitForSelector(".card.ready");
       await page.waitForSelector(".flight canvas");
+      if (name === "carved") await page.waitForSelector(".card.ready.pearl");
     }
     assert.doesNotMatch(
       await page.locator("body").innerText(),
