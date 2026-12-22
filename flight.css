@@ -70,6 +70,7 @@
     0 .7px .6px #ffffffa6;
   pointer-events: none;
 }
+.flight[data-stock="embroidered"]::before { content: none; }
 .game-strip {
   position: absolute;
   inset: 0 4.3% auto;

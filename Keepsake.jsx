@@ -53,7 +53,7 @@ async function record(doc, motif) {
         gpu?.game(null);
         render(art, doc, side, 0, 1, 0, null, gpu);
         for (const layer of pages[side].filter(isGame)) {
-          const game = gameArtwork(layer, m, doc.palette[m], gpu);
+          const game = gameArtwork(layer, m, doc.palette[m], gpu, m === 7 && doc.embroidered);
           if (!gpu) {
             const c = art.getContext("2d");
             c.save();

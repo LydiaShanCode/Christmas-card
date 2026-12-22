@@ -1,3 +1,5 @@
+import { scallopedStock, scallopPreview } from "./scalloped";
+import { embroideredStock, lacePlate } from "./embroidered";
 import { MyCards, CardStack } from "./MyCards";
 import { newDraft, resumeDraft, saveDraft } from "./drafts";
 import { carving, carvedStill } from "./cartouche";
@@ -322,8 +324,8 @@ function Icon({ title, icon: C, active, onClick, disabled }) {
   );
 }
 const carvedStock = "Carved pearl";
-const stockOrder = [7, 2, 5, carvedStock, 4];
-const stockName = index => index === carvedStock ? carvedStock : materials[index];
+const stockOrder = [7, scallopedStock, embroideredStock, 2, 5, carvedStock, 4];
+const stockName = index => typeof index === "string" ? index : materials[index];
 const decorKinds = ["Stag", ...engravedKinds, "Border"];
 
 function decoration(kind) {
@@ -333,13 +335,13 @@ function decoration(kind) {
 }
 
 let lastPreview;
-function DecorGrid({ m, palette, ready, children }) {
+function DecorGrid({ embroidered, m, palette, ready, children }) {
   const grid = useRef(null);
   React.useLayoutEffect(() => {
     if (!ready) return;
     // Render one sheet so every sample shares a single material and lighting pass.
     const color = palette[m];
-    if (lastPreview?.m !== m || lastPreview.color !== color) {
+    if (lastPreview?.m !== m || lastPreview.embroidered !== embroidered || lastPreview.color !== color) {
       const sheet = document.createElement("canvas");
       sheet.width = W;
       sheet.height = H;
@@ -350,8 +352,8 @@ function DecorGrid({ m, palette, ready, children }) {
         s: kind === "Stag" ? 0.27 : kind === "Bow" ? 0.67 : kind === "Border" ? 1 : 0.68,
         thumbnail: true,
       }));
-      render(sheet, { m, palette, pages: [layers] }, 0);
-      lastPreview = { m, color, sheet };
+      render(sheet, { m, embroidered, sample: true, palette, pages: [layers] }, 0);
+      lastPreview = { embroidered, m, color, sheet };
     }
     grid.current.querySelectorAll("canvas").forEach((tile, i) => {
       const ctx = tile.getContext("2d");
@@ -359,11 +361,31 @@ function DecorGrid({ m, palette, ready, children }) {
       ctx.drawImage(lastPreview.sheet, (i % 4) * 300 + 30, Math.floor(i / 4) * 200 + 20,
         240, 160, 0, 0, 240, 160);
     });
-  }, [m, palette, ready]);
+  }, [m, embroidered, palette, ready]);
   return <div className="grid decor-grid" ref={grid}>{children}</div>;
 }
 
 function Sample({ m, color }) {
+  if (m === scallopedStock) return <canvas width="180" height="140" ref={el => {
+    if (!el) return;
+    const ctx = el.getContext("2d");
+    ctx.save();
+    ctx.clearRect(0, 0, 180, 140);
+    ctx.imageSmoothingQuality = "high";
+    ctx.scale(.33, .33);
+    ctx.drawImage(scallopPreview(surface(7, color)), 0, 0);
+    ctx.restore();
+  }} />;
+  if (m === embroideredStock) return <canvas width="180" height="140" ref={el => {
+    if (!el) return;
+    const ctx = el.getContext("2d");
+    ctx.clearRect(0,0,180,140);
+    ctx.drawImage(lacePlate(),0,0,540,420,0,0,180,140);
+    ctx.globalCompositeOperation = "source-in";
+    ctx.fillStyle = "#fffcf5";
+    ctx.fillRect(0,0,180,140);
+    ctx.globalCompositeOperation = "source-over";
+  }} />;
   if (m === carvedStock) return <canvas width="144" height="180"
     style={{clipPath: carving().outline}}
     ref={el => el?.getContext("2d").drawImage(carvedStill(),0,0,144,180)} />;
@@ -528,7 +550,9 @@ function App({draft, open}) {
   const printIndex = m === 4 ? pages[printFace].findLastIndex(o => o.kind === "Photo") : -1;
 
   const carved = m === 5 && doc.carved === true;
-  const stockKey = carved ? carvedStock : m;
+  const embroidered = m === 7 && doc.embroidered === true;
+  const scalloped = m === 7 && doc.scalloped === true;
+  const stockKey = scalloped ? scallopedStock : embroidered ? embroideredStock : carved ? carvedStock : m;
   const metal = m === 2;
   // A pending renderer must never expose the untextured CSS card or 2D canvas.
   // A resolved null renderer is a genuine fallback (including context loss).
@@ -552,7 +576,7 @@ function App({draft, open}) {
       setGPU(null);
     };
   }, [stockKey]);
-  const finish = finishFor(target, m);
+  const finish = finishFor(target, m, embroidered, scalloped);
   const sensor = useDeviceTilt(stage > 0 || (!preview && tool !== "Select"));
   useHoverTilt(cv, pearl, turning, ready && !stage && !giftOrigin && !reward &&
     (preview || (tool === "Select" && (!panel || panel === "Material"))));
@@ -648,8 +672,8 @@ function App({draft, open}) {
       return;
     }
     const game = hasGreeting && gameSide === 1
-      ? { ...base, kind, y: 1035, s: .78 }
-      : { ...base, kind, s: 0.9 };
+      ? { ...base, kind, y: 1035, s: embroidered ? .65 : .78 }
+      : { ...base, kind, s: embroidered ? .65 : 0.9 };
     change({ pages: pages.map((items, i) => {
       if (i !== gameSide) return items;
       return [...(hasGreeting && i === 1 ? shiftBack(items, -270) : items), game];
@@ -1455,6 +1479,9 @@ function App({draft, open}) {
   function material(index) {
     if (stockKey === index) return;
     const ornate = index === carvedStock;
+    const lace = index === embroideredStock;
+    const scalloped = index === scallopedStock;
+    if (lace || scalloped) index = 7;
     if (ornate) index = 5;
     fx("material");
     const color = palette[index];
@@ -1464,12 +1491,20 @@ function App({draft, open}) {
       .map((x) => parseInt(x, 16));
     const ink = r * 0.2126 + g * 0.7152 + b * 0.0722 < 128 ? "#faedcd" : red;
     change({
-      m: index, carved: ornate || undefined,
+      m: index, carved: ornate || undefined, embroidered: lace || undefined,
+      scalloped: scalloped || undefined,
 
       pages: pages.map((page) =>
-        page.map((o) =>
-          o.autoInk && ink !== o.color ? { ...o, color: ink } : o,
-        ),
+        page.map((o) => {
+          if (isGame(o)) {
+            if (lace && o.s > .65) return { ...o, fullScale: o.s, s: .65 };
+            if (!lace && o.fullScale) {
+              const { fullScale, ...game } = o;
+              return o.s === .65 ? { ...game, s: fullScale } : game;
+            }
+          }
+          return o.autoInk && ink !== o.color ? { ...o, color: ink } : o;
+        }),
       ),
     });
   }
@@ -1480,7 +1515,7 @@ function App({draft, open}) {
     const choices = ["Auto", "Fade"];
     if (layer.animation === "Mixed") choices.unshift("Mixed");
     if (layer.text != null) choices.push("Write on");
-    if (finishFor(layer, m) === "Emboss") choices.push("Press");
+    if (finishFor(layer, m, embroidered, scalloped) === "Emboss") choices.push("Press");
     return options(
       label,
       choices.includes(layer.animation) ? layer.animation : "Auto",
@@ -1499,6 +1534,10 @@ function App({draft, open}) {
             {title !== "Untitled card" && <span className="draft-title">{title}</span>}
           </div>
           <div className="row">
+            {mobile && <>
+              {btn("Undo", I.Undo2, () => undo(history, future), false, !history.length)}
+              {btn("Redo", I.Redo2, () => undo(future, history), false, !future.length)}
+            </>}
             {btn("Sound", sound ? I.Volume2 : I.VolumeX, () => {
               S(!sound);
               if (!sound) play("enabled");
@@ -1513,7 +1552,7 @@ function App({draft, open}) {
           </div>
         </header>
       )}
-      {!preview && started && !library && <CardStack current={current} thumbnail={thumbnail}
+      {!preview && started && !library && !(mobile && panel === "Material") && <CardStack current={current} thumbnail={thumbnail}
         manage={()=>{keepCard();showLibrary(true);}} open={open} create={makeCard} />}
       {library && <MyCards current={current} template={initial}
         open={open} close={()=>showLibrary(false)}
@@ -1697,7 +1736,7 @@ function App({draft, open}) {
                     pearl={pearl}
                     key={layer.kind + side + "-" + i + "-" + preview + "-" + (panel === "Play")}
                     layer={carved && layer.starterGame ? { ...layer, s: layer.s * .82 } : layer}
-                    material={m}
+                    material={m} embroidered={embroidered}
                     color={palette[m]}
                     light={lightX}
                     rise={lightY}
@@ -1738,8 +1777,8 @@ function App({draft, open}) {
                 }
                 details={
                   <>
-                    {m === 7 && options(
-                      "Finish", obj.cardstockInk ? "Black ink" : "Embossed",
+                    {m === 7 && !embroidered && options(
+                      "Finish", finish === "Ink" ? "Black ink" : "Embossed",
                       ["Embossed", "Black ink"],
                       value => edit({
                         cardstockInk: value === "Black ink",
@@ -1837,7 +1876,7 @@ function App({draft, open}) {
                     <span className="stock-fan" aria-hidden="true">
                       {[...stockOrder.filter((j) => j !== stockKey && j !== carvedStock).slice(-3), stockKey].map((j) => (
                         <span key={j} data-stock={stockName(j)}>
-                          <Sample m={j} color={palette[j]} />
+                          <Sample m={j} color={palette[j === scallopedStock ? 7 : j]} />
                         </span>
                       ))}
                     </span>
@@ -1874,14 +1913,15 @@ function App({draft, open}) {
                   <MenuItem
                     key={j}
                     role="menuitemradio"
+                    aria-label={stockName(j)}
                     aria-checked={stockKey === j}
-                    icon={<Sample m={j} color={palette[j]} />}
+                    icon={<Sample m={j} color={palette[j === scallopedStock ? 7 : j]} />}
                     onSelect={() => {
                       material(j);
                       reset();
                     }}
                   >
-                    {stockName(j)}
+                    {stockName(j).replace(" cardstock", "")}
                   </MenuItem>
                 ))}
                 {sensor.supported && (
@@ -1910,7 +1950,7 @@ function App({draft, open}) {
                     onClick={() => addGame(kind)}
                     disabled={starterIndex < 0 && pages[gameSide].some(isGame)}
                   >
-                    <GameSample kind={kind} material={m} color={palette[m]} />
+                    <GameSample embroidered={embroidered} kind={kind} material={m} color={palette[m]} />
                     {kind}
                     {gameSide !== side ? " · back" : ""}
                   </Button>
@@ -1918,7 +1958,7 @@ function App({draft, open}) {
               </div>
             )}
             {panel === "Decorate" && (
-              <DecorGrid m={m} palette={palette} ready={ready}>
+              <DecorGrid embroidered={embroidered || scalloped} m={m} palette={palette} ready={ready}>
                 {decorKinds.map((kind) => (
                   <Button
                     key={kind}

@@ -94,6 +94,26 @@ try {
   await click("Delete Blank");
   await click("Delete");
   await ready("Hanna");
+  await p.setViewportSize({ width: 390, height: 844 });
+  const undo = p.getByRole("button", { name: "Undo", exact: true });
+  const redo = p.getByRole("button", { name: "Redo", exact: true });
+  const stock = p.locator(".material-trigger");
+  const original = await stock.getAttribute("aria-label");
+  await stock.click();
+  await p.getByRole("menuitemradio", { name: "Scalloped cardstock" }).click();
+  await p.waitForSelector(".card.ready.cardstock");
+  assert.ok(await redo.isDisabled());
+  await undo.click();
+  assert.equal(await stock.getAttribute("aria-label"), original);
+  await redo.click();
+  await p.waitForSelector(".card.ready.cardstock");
+  assert.equal(await stock.getAttribute("aria-label"), "Material: Scalloped cardstock");
+  assert.ok(await redo.isDisabled());
+  await click("Send");
+  await click("Copy link");
+  await p.getByText("Link copied").waitFor();
+  const scalloped = await p.evaluate(() => navigator.clipboard.readText());
+  assert.equal(readCard(new URL(scalloped).hash).scalloped, true);
   assert.deepEqual(errors, []);
   console.log("Draft collection and share snapshots passed");
 } finally {

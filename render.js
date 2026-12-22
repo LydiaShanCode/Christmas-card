@@ -1,3 +1,5 @@
+import { cutScallops, embossScallops } from "./scalloped";
+import { cutLace, uptake } from "./embroidered";
 import { carvedStill } from "./cartouche";
 import {drawInserts,photoMask,printPhotos,photoBounds} from "./photo";
 import { variantFamily } from "./variants";
@@ -19,7 +21,9 @@ import {
   cornerStuds,
 } from "./metal";
 // Resolve the finish at render time so changing stock also updates saved layers.
-export function finishFor(layer, m) {
+export function finishFor(layer, m, embroidered = false, scalloped = false) {
+  if (m === 7 && scalloped && (layer.text == null || layer.cardstockInk !== false)) return "Ink";
+  if (m === 7 && embroidered) return "Ink";
   if (m === 4) return "Ink";
   if (m === 5) return "Engrave";
   if (m === 7 && layer.text != null && layer.cardstockInk) return "Ink";
@@ -553,10 +557,10 @@ export function render(
       (!animated(o) &&
         !o.pts &&
         o.text == null &&
-        ["Emboss", "Deboss", "Engrave"].includes(finishFor(o, m)))
+        ["Emboss", "Deboss", "Engrave"].includes(finishFor(o, m, state.embroidered, state.scalloped)))
         ? t
         : 1;
-    let f = finishFor(o, m),
+    let f = finishFor(o, m, state.embroidered, state.scalloped),
       thread = f === "Embroidery",
       dip = ["Deboss", "Engrave"].includes(f),
       ink = print
@@ -620,7 +624,7 @@ export function render(
       if (m === 7 && f === "Ink") {
         // Anchor ink uptake to the same fibres as the sheet, even during write-on.
         const tooth = cardstockPulp[i >> 2];
-        const density = Math.min(.97, .88 - .018 * tooth - .035 * Math.max(0, tooth - 4));
+        const density = state.embroidered || state.scalloped ? uptake(tooth) : Math.min(.97, .88 - .018 * tooth - .035 * Math.max(0, tooth - 4));
         for (let k = i - 3; k < i; k++) d[k] *= 1 - a * density;
         continue;
       }
@@ -708,7 +712,10 @@ export function render(
     else if (m === 5) shadePearl(d, points, light, rise, 1, 1);
     else shadePaper(d, points, light, rise, 1, 1);
   }
+  if (m === 7 && state.scalloped) embossScallops(d, light, rise);
   c.putImageData(img, 0, 0);
+  if (m === 7 && state.scalloped) cutScallops(c);
+  else if (m === 7 && state.embroidered && !state.sample) cutLace(c);
   if (inserts.length) drawInserts(c, inserts, time);
   gpu?.update(null,light,rise);
 }

@@ -1,3 +1,4 @@
+import { gamePrinter } from "./embroidered";
 import { freshSnowball, advanceSnowball, snowballArt } from "./snowball";
 import { gameFinish, pressSprite } from "./gameRelief";
 import { runnerArt } from "./reindeer";
@@ -41,14 +42,14 @@ function die(path, detail = "", origin = 24, pressed = false) {
 }
 
 // Frame a pose from each game on the same paper used in the material picker.
-export function GameSample({ kind, material, color }) {
+export function GameSample({ kind, material, color, embroidered }) {
   const ref = useRef(null);
   React.useLayoutEffect(() => {
     const ctx = ref.current.getContext("2d");
 
     ctx.clearRect(0, 0, 240, 160);
     ctx.save();
-    const stamp = material === 4 ? die : material === 5 ? engravedDie : embossedDie;
+    const stamp = embroidered || material === 4 ? die : material === 5 ? engravedDie : embossedDie;
     function frame(x, y, scale) {
       ctx.translate(120, 80);
       ctx.scale(scale, scale);
@@ -67,14 +68,14 @@ export function GameSample({ kind, material, color }) {
       runnerArt(stamp)(ctx, state);
     }
     ctx.restore();
-    gameFinish(ctx, material, color)();
+    (embroidered ? gamePrinter(ctx) : gameFinish(ctx, material, color))();
     ctx.save();
     ctx.globalCompositeOperation = "destination-over";
     if (material === 7)
       ctx.drawImage(surface(material, color), (W - 240) / 2, (H - 160) / 2, 240, 160, 0, 0, 240, 160);
     else ctx.drawImage(surface(material, color, 240, 160), 0, 0);
     ctx.restore();
-  }, [kind, material, color]);
+  }, [kind, material, color, embroidered]);
   return <canvas ref={ref} width="240" height="160" aria-hidden="true" />;
 }
 
@@ -189,8 +190,8 @@ function drawReliefStrip(ctx, points, goal, cue) {
   ctx.restore();
 }
 
-export function CardGame({ layer, pearl, material, color, light, rise, enabled, testing, onWin, fx }) {
-  const ink = material === 4;
+export function CardGame({ layer, embroidered, pearl, material, color, light, rise, enabled, testing, onWin, fx }) {
+  const ink = embroidered || material === 4;
   const reliefStrip = material === 2 || material === 5 || material === 7;
   useEffect(() => () => pearl?.game(null), [pearl]);
   const cookies = layer.kind === "Cookie Invasion";
@@ -232,7 +233,8 @@ export function CardGame({ layer, pearl, material, color, light, rise, enabled, 
   useEffect(() => {
     const ctx = canvas.current.getContext("2d");
     const stamp = ink ? die : material === 5 ? engravedDie : embossedDie;
-    const finish = gameFinish(ctx, material, color, light, rise, {...layer, W, H, pearl});
+    const placement = {...layer, W, H, pearl};
+    const finish = embroidered ? gamePrinter(ctx, placement) : gameFinish(ctx, material, color, light, rise, placement);
     const draw = bounce ? snowballArt(stamp) : cookies ? cookieArt(stamp) : runnerArt(stamp);
     ctx.setTransform(2, 0, 0, 2, 0, 0);
     function paint(state) {
@@ -325,11 +327,11 @@ export function CardGame({ layer, pearl, material, color, light, rise, enabled, 
     }
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [pearl, material, color, light, rise, enabled, score, won, running, cookies, bounce, layer.x, layer.y, layer.s, layer.rot]);
+  }, [embroidered, pearl, material, color, light, rise, enabled, score, won, running, cookies, bounce, layer.x, layer.y, layer.s, layer.rot]);
   return (
     <div
       className={"flight" + (ink ? " printed" : "")}
-      data-stock={material}
+      data-stock={embroidered ? "embroidered" : material}
       style={{
         left: (layer.x / W) * 100 + "%",
         top: (layer.y / H) * 100 + "%",
@@ -404,13 +406,14 @@ export function CardGame({ layer, pearl, material, color, light, rise, enabled, 
 }
 
 // A keepsake shows the opening artwork, without interactive controls.
-export function gameArtwork(layer, material, color, pearl) {
+export function gameArtwork(layer, material, color, pearl, embroidered) {
   const canvas=document.createElement("canvas");
   canvas.width=2*width;
   canvas.height=2*height;
   const ctx=canvas.getContext("2d");
-  const finish=gameFinish(ctx,material,color,0,0,{...layer,W,H,pearl});
-  const stamp=material===4?die:material===5?engravedDie:embossedDie;
+  const placement = {...layer,W,H,pearl};
+  const finish = embroidered ? gamePrinter(ctx, placement) : gameFinish(ctx,material,color,0,0,placement);
+  const stamp=embroidered || material===4?die:material===5?engravedDie:embossedDie;
   ctx.save();
   ctx.scale(2,2);
   if(layer.kind==="Reindeer run"){
@@ -423,6 +426,12 @@ export function gameArtwork(layer, material, color, pearl) {
     else snowballArt(stamp)(ctx,freshSnowball());
   }
   ctx.restore();
+  if (embroidered) {
+    ctx.save();
+    ctx.scale(2,2);
+    drawReliefStrip(ctx, 0, 0, null);
+    ctx.restore();
+  }
   finish();
   return canvas;
 }

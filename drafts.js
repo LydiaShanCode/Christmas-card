@@ -71,6 +71,8 @@ export function listDrafts() {
 export function designOnly({
   m,
   carved,
+  embroidered,
+  scalloped,
   palette,
   orientation,
   format,
@@ -83,6 +85,8 @@ export function designOnly({
   return {
     m,
     carved,
+    embroidered,
+    scalloped,
     palette,
     orientation,
     format,

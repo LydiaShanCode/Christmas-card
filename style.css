@@ -826,6 +826,10 @@ nav.editor-tools[data-page] {
   .dock-choices .material-picker .b-menu__item {width: auto; flex: 1; min-width: 0;}
   nav.editor-tools[data-page="Material"] {width: min(380px, calc(100vw - 16px));}
   .dock-choices .material-picker { flex-wrap: wrap; }
+  .dock-choices .material-picker [role="menuitemradio"] {
+    flex: 0 0 calc(25% - 4px);
+    font-size: clamp(10px, 2.9vw, 12px);
+  }
   .dock-choices .material-picker [role="menuitemcheckbox"] {
     flex: 0 0 100%;
     flex-direction: row;
@@ -1040,8 +1044,13 @@ nav.editor-tools[data-page] {
 }
 
 @media (max-width: 760px) {
-  header .row:last-child { gap: 10px; }
-  header .b-button--icon[aria-label="Send"] { position: relative; }
+  header .row:last-child { gap: 0; flex-shrink: 0; }
+  header .row:last-child .b-button--icon:not([aria-label="Send"]) {
+    width: 44px;
+    height: 44px;
+  }
+  header .watermark { white-space: nowrap; font-size: clamp(12px, 3.8vw, 15px); }
+  header .b-button--icon[aria-label="Send"] { position: relative; margin-inline: 5px; }
   header .b-button--icon[aria-label="Send"] svg { color: var(--icon-faint); }
   header .b-button--icon[aria-label="Send"]::after {
     content: "";
