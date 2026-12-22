@@ -1,6 +1,6 @@
 import { usesTexturedInk } from "./embroidered";
 import React, { useState, useEffect } from "react";
-import { RotateCcw } from "lucide-react";
+import { Download, RotateCcw } from "lucide-react";
 import { AnimatedIcon, Button, IconButton } from "./base";
 import { W, H, render } from "./render";
 import { isGame } from "./games";
@@ -25,7 +25,7 @@ async function record(doc, motif) {
   parent.append(surface);
   const { m, pages } = doc;
   const gpu = [2, 4, 5, 7].includes(m)
-    ? createCard(surface, () => {}, m, art, m === 2 ? doc.ornateMetal : doc.carved, 560)
+    ? createCard(surface, () => {}, m, art, m === 2 ? doc.ornateMetal : doc.carved, 560, m === 7 && doc.scalloped)
     : null;
   let stream;
   try {
@@ -201,10 +201,15 @@ export function Keepsake({ doc, motif, ready, onReplay }) {
   return (
     <div className="keepsake" role="group" aria-label="Card actions">
       <IconButton variant="secondary" label="Replay" title="Replay" disabled={busy} onClick={onReplay}>
-        <RotateCcw />
+        <RotateCcw className="desktop-replay" />
+        <svg className="mobile-action" aria-hidden="true" viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M3 9l9-6 9 6v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z M3 9l9 6 9-6" />
+        </svg>
+        <span className="mobile-action">Replay</span>
       </IconButton>
       {window.MediaRecorder && HTMLCanvasElement.prototype.captureStream && (
-        <Button variant="secondary" disabled={!ready || busy} aria-busy={busy}
+        <Button variant="secondary" icon={<Download aria-hidden="true" />} disabled={!ready || busy} aria-busy={busy}
           onClick={download}>
           {label}
         </Button>
@@ -212,6 +217,7 @@ export function Keepsake({ doc, motif, ready, onReplay }) {
       <IconButton variant="secondary" label="Make your own" title="Make your own"
         onClick={() => location.assign("/")}>
         <AnimatedIcon name="add-card" />
+        <span className="mobile-action">Make your own</span>
       </IconButton>
       {failed && <small role="alert">Download failed. Try again.</small>}
     </div>

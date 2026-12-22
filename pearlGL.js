@@ -1,3 +1,4 @@
+import { scallopedRim } from "./scalloped";
 import { carving } from "./cartouche";
 import { projectCard, sheetGeometry, sheetVertex, sheetFragment } from "./sheet";
 import {
@@ -20,16 +21,16 @@ import { rim, noise } from "./pearl";
 
 // A closed pillow shell. Rings bunch up at the rolled perimeter. Both faces
 // share the equator, so there is never a gap when the card is edge-on.
-function shellGeometry(border) {
+function shellGeometry(border, paper = false) {
   const positions = [],
     uv = [],
     indices = [],
     faces = [];
   const shadowPoints = [];
   const segments = border ? border.length : 192,
-    rings = 80;
+    rings = paper ? 36 : 80;
   for (let k = -rings; k <= rings; k++) {
-    const radius = Math.cos(((k / rings) * Math.PI) / 2);
+    const radius = paper ? 1 - Math.max(0, Math.abs(k) - 1) / (rings - 1) : Math.cos(((k / rings) * Math.PI) / 2);
     for (let i = 0; i < segments; i++) {
       const angle = (i * 2 * Math.PI) / segments;
       const dx = Math.cos(angle),
@@ -47,7 +48,7 @@ function shellGeometry(border) {
       const swell = Math.sqrt(1 - Math.exp(-edge * 22));
       const uneven =
         0.002 * noise(4 * x + 11, 5 * y + 9) + 0.0007 * noise(10 * x, 13 * y);
-      const z =
+      const z = paper ? Math.sign(k) * .0025 :
         k === 0
           ? 0
           : Math.sign(k) * swell * (border ? .009 + uneven*.45 : 0.056 - 0.048 * (x * x + y * y) + uneven);
@@ -276,7 +277,7 @@ const fragmentShader =
   }
 `;
 
-export function createCard(canvas, fail, stockId, artwork, carved = false, exportSize) {
+export function createCard(canvas, fail, stockId, artwork, carved = false, exportSize, scalloped = false) {
   const gl = canvas.getContext("webgl2", { alpha: true, antialias: true });
   if (!gl) return null;
   const renderer = new WebGLRenderer({
@@ -340,7 +341,7 @@ export function createCard(canvas, fail, stockId, artwork, carved = false, expor
     spin: { value: spin },
   };
   const material = new ShaderMaterial({
-    defines: carved ? { CARVED: 1 } : {},
+    defines: carved ? { CARVED: 1 } : scalloped ? { SCALLOPED: 1 } : {},
     uniforms,
     vertexShader: pearl ? vertexShader : sheetVertex,
     fragmentShader: pearl ? fragmentShader : sheetFragment,
@@ -348,6 +349,7 @@ export function createCard(canvas, fail, stockId, artwork, carved = false, expor
     side: pearl ? DoubleSide : FrontSide,
   });
   const mesh = new Mesh(
+    scalloped ? shellGeometry(scallopedRim(), true) :
     pearl || border ? shellGeometry(border?.rim) : sheetGeometry(stockId),
     material,
   );

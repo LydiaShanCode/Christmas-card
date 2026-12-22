@@ -372,11 +372,15 @@ main :is(.delivery, .keepsake) small {
 
 /* The card has perspective, so a fixed child would anchor to the card.
    Measure from its center to the bottom of the preview instead. */
+.keepsake .mobile-action,
+.keepsake .b-button__icon {
+  display: none;
+}
 @media (pointer: coarse) and (max-width: 760px), (pointer: coarse) and (max-height: 540px) {
   main section.preview:not(.mailing):has(.keepsake) {
     container-type: size;
     --bar-pad: clamp(12px, 2.5dvh, 24px);
-    --action-height: 48px;
+    --action-height: 68px;
     --alert-height: 0px;
     bottom: calc(var(--hint-height) + var(--action-height) + 2 * var(--bar-pad)
       + var(--alert-height) + env(safe-area-inset-bottom));
@@ -389,15 +393,38 @@ main :is(.delivery, .keepsake) small {
   }
   .keepsake {
     top: calc(50% + 50cqh + var(--hint-height) + var(--bar-pad) + var(--alert-height));
+    --ql-stock: none;
+    --ql-bevel: none;
+    max-width: 94vw;
+    box-sizing: border-box;
+    padding: 6px 10px;
+    border-radius: 40px;
+    background: light-dark(#ffffffde, #203526dd);
+    box-shadow: inset 0 1px 1px #ffffff40, 0 3px 18px #20180b12;
   }
-  main .keepsake .b-button:not(.b-button--icon) {
+  .keepsake .desktop-replay { display: none; }
+  .keepsake .mobile-action,
+  .keepsake .b-button__icon { display: flex; margin: 0; color: inherit; }
+  main .keepsake .b-button[data-variant="secondary"] {
+    flex-direction: column;
+    gap: 4px;
+    width: min(96px, calc((94vw - 44px) / 3));
     min-width: 0;
-    padding-inline: 20px;
-    height: var(--action-height);
+    height: 56px;
+    padding: 0;
+    border-radius: 28px;
+    font: 500 clamp(10px, 3vw, 12px)/1.2 Inter, sans-serif;
+    color: light-dark(#494641, #f5f4ed);
+    box-shadow: none;
   }
-  main .keepsake .b-button--icon[data-variant="secondary"] {
-    width: var(--action-height);
-    height: var(--action-height);
+  main .keepsake .b-button[data-variant="secondary"]:active:not(:disabled) {
+    background: light-dark(#3325150c, #ffffff17);
+  }
+  main .keepsake .b-button[data-variant="secondary"] svg {
+    width: 23px;
+    height: 23px;
+    stroke-width: 1.85;
+    color: inherit;
   }
   .keepsake small {
     top: auto;

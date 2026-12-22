@@ -126,6 +126,14 @@ export const sheetFragment = `
  varying vec3 N, eye, axisX, axisY;
  void main(){
    vec4 paper=texture2D(shell,st);
+   #ifdef SCALLOPED
+     // The mesh defines the die-cut silhouette. Keep the thin wall opaque.
+     if(paper.a < .98) paper.rgb=mix(vec3(.95,.94,.92),paper.rgb,paper.a);
+     paper.a=1.;
+   #else
+     // Transparent lace holes must not hide the curled face behind them.
+     if(stockId==7 && paper.a < .01) discard;
+   #endif
    vec2 d=st*vec2(1200.,1500.)-placement.xy;
    vec2 q=mat2(spin.x,-spin.y,spin.y,spin.x)*d/placement.zw+.5;
    if(all(greaterThanEqual(q,vec2(0.))) && all(lessThanEqual(q,vec2(1.)))){

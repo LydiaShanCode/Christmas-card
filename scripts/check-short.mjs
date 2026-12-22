@@ -100,7 +100,10 @@ try {
     items.map(item => item.getBoundingClientRect().toJSON()));
   assert.equal(buttons[1].left - buttons[0].right, 12);
   assert.equal(buttons[2].left - buttons[1].right, 12);
-  assert.ok(buttons[1].width < 156, "Mobile video button hugs its label");
+  assert.ok(buttons.every(b => b.width === buttons[1].width && b.height >= 44));
+  assert.ok(Math.abs(buttons[1].x + buttons[1].width / 2 - (card.x + card.width / 2)) < 1);
+  assert.deepEqual(await page.locator(".keepsake button").allInnerTexts(), ["Replay", "Save as video", "Make your own"]);
+  assert.ok(await replay.locator("svg.mobile-action").isVisible());
   assert.ok(Math.abs(actions.x + actions.width / 2 - 195) < 1);
   await page.screenshot({ path: "/tmp/short-open.jpg" });
   if (process.env.CHECK_VIDEO) {

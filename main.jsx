@@ -575,7 +575,7 @@ function App({draft, open}) {
     const fallback = () => { if (!dead) setGPU({ stockId: rendererKey, renderer: null }); };
     import("./pearlGL").then(({createCard}) => {
       if (dead) return;
-      renderer = createCard(shellCanvas.current, fallback,m,cv.current,carved || ornateMetal);
+      renderer = createCard(shellCanvas.current, fallback,m,cv.current,carved || ornateMetal,undefined,scalloped);
       setGPU({ stockId: rendererKey, renderer });
     }).catch(fallback);
     return () => {
@@ -1215,7 +1215,7 @@ function App({draft, open}) {
   }
   const storePhotoCard = useShortLinks && pages.some(face => face.some(item => item.kind === "Photo"));
   async function linkForCard(signal) {
-    if (!storePhotoCard) return {url:recipientOrigin()+"/"+cardHash(cardPayload())};
+    if (!storePhotoCard) return {url:recipientOrigin()+"/open"+cardHash(cardPayload())};
     const last = current.current;
     if (!last.edited && last.url?.startsWith(recipientOrigin()+"/c/") && last.expires>Date.now()) return last;
     if (snapshot.current?.doc !== doc || snapshot.current.expires <= Date.now()) {

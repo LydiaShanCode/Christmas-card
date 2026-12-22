@@ -47,6 +47,7 @@ try {
   await click("Copy link");
   await p.getByText("Link copied").waitFor();
   const link = await p.evaluate(() => navigator.clipboard.readText());
+  assert.equal(new URL(link).pathname, "/open");
   assert.ok(new URL(link).hash.startsWith("#card="));
   const doc = readCard(new URL(link).hash);
   assert.equal(doc.m, 7);

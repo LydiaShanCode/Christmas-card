@@ -18,13 +18,20 @@ const assert = require("node:assert/strict");
         value: { writeText: async (text) => (window.copied = text) },
       });
     });
-    await p.goto("http://localhost:5187");
+    await p.goto(process.env.SITE || "http://localhost:5187");
     await p.waitForSelector(".card.ready");
     await click("Games");
     await click("Cookie Invasion · back");
     await click("Gift card");
     const gift = "https://example.org/gift?id=42#test";
-    await p.locator("#gift-link").fill(gift);
+    const field = p.locator("#gift-link");
+    assert.equal(await field.inputValue(), "https://");
+    await field.press("End");
+    await p.keyboard.insertText(gift.slice(8));
+    assert.equal(await field.inputValue(), gift);
+    await field.fill("https://");
+    await p.keyboard.insertText(gift);
+    assert.equal(await field.inputValue(), gift);
     const gate = p.getByRole("checkbox", { name: "Win to unlock" });
     assert.equal(await gate.getAttribute("aria-checked"), "true");
     const checkGlyph = async () => {
@@ -58,7 +65,7 @@ const assert = require("node:assert/strict");
       assert.ok(giftBox.x + giftBox.width > card.x + card.width + 12);
     }
     await click("Send");
-    await click("Share card");
+    await click("Copy link");
     const link = await p.evaluate(() => window.copied);
     // Exercise a loss first, then the last cookie on replay, using the real hit detection.
     await p.route("**/cookies.js*", async (route) => {

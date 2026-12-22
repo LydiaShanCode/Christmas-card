@@ -23,7 +23,7 @@ export function GiftEditor({
     input = useRef(),
     model = useRef(),
     frame = useRef();
-  const [draft, edit] = useState(value);
+  const [draft, edit] = useState(value || "https://");
   const [gated, setGated] = useState(requireWin);
   const [invalid, error] = useState(false);
   const [ready, setReady] = useState(false);
@@ -90,7 +90,8 @@ export function GiftEditor({
   }, [ready]);
   function submit(e) {
     e.preventDefault();
-    const url = validate(draft);
+    const link = draft.trim();
+    const url = validate(/^[a-z][a-z0-9+.-]*:/i.test(link) ? link : "https://" + link);
     if (!url) {
       error(true);
       input.current.focus();
@@ -150,7 +151,8 @@ export function GiftEditor({
               value={draft}
               invalid={invalid}
               onChange={(e) => {
-                edit(e.target.value);
+                // A full URL pasted after the prefilled scheme replaces that scheme.
+                edit(e.target.value.replace(/^https:\/\/\s*(?=[a-z][a-z0-9+.-]*:\/\/)/i, ""));
                 error(false);
               }}
               trailing={
