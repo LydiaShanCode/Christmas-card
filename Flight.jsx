@@ -209,7 +209,9 @@ export function CardGame({ layer, texturedInk, pearl, material, color, light, ri
   const [won, setWon] = useState(false);
   const [score, setScore] = useState(null);
   const [running, setRunning] = useState(false);
-  const play = (direction) => {
+  const keyboardPlay = useRef(false);
+  const play = (direction, keyboard = false) => {
+    keyboardPlay.current = keyboard;
     if (!enabled) return;
     if (!run.current) {
       run.current = score === null ? opening : start();
@@ -311,6 +313,9 @@ export function CardGame({ layer, texturedInk, pearl, material, color, light, ri
           }
           if (!active) {
             fx(run.current.won ? "enabled" : "collapse");
+            // Only transfer focus when the player is still using the game keyboard controls.
+            keyboardPlay.current = keyboardPlay.current && document.activeElement === canvas.current;
+            canvas.current.blur();
             setRunning(false);
             setScore(run.current.score);
             setWon(run.current.won);
@@ -371,12 +376,12 @@ export function CardGame({ layer, texturedInk, pearl, material, color, light, ri
           if (steers && score === null && ["ArrowLeft", "ArrowRight"].includes(e.key)) {
             e.preventDefault();
             const target = run.current?.target ?? width / 2;
-            play(Math.max(0, Math.min(width, target + (e.key === "ArrowLeft" ? -34 : 34))));
+            play(Math.max(0, Math.min(width, target + (e.key === "ArrowLeft" ? -34 : 34))), true);
             return;
           }
           if ([" ", "Enter", "ArrowUp"].includes(e.key)) {
             e.preventDefault();
-            if (!e.repeat && score === null) play();
+            if (!e.repeat && score === null) play(undefined, true);
           }
         }}
       />
@@ -396,7 +401,7 @@ export function CardGame({ layer, texturedInk, pearl, material, color, light, ri
       {score !== null && (
         <div className="flight-result">
           <span role="status" aria-label={layer.kind}>{won && "You won! "}Score {score}</span>
-          <Button autoFocus onClick={() => play()}>
+          <Button autoFocus={keyboardPlay.current} onClick={(e) => play(undefined, e.detail === 0)}>
             Play again
           </Button>
         </div>

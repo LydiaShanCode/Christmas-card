@@ -19,6 +19,10 @@
   white-space: nowrap;
 }
 .flight .flight-result .b-button[data-variant] {
+  /* The inset label supplies the visible surface inside the larger tap target. */
+  --ql-stock: none;
+  --ql-bevel: none;
+  --shadow-low: none;
   position: absolute;
   top: var(--replay-center, 83%);
   left: 50%;

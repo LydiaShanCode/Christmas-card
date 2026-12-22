@@ -5,6 +5,7 @@ const assert = require("node:assert/strict");
   try {
     const p = await browser.newPage({
       viewport: { width: 390, height: 844 },
+      hasTouch: true,
       reducedMotion: "reduce",
     });
     p.setDefaultTimeout(6500);
@@ -80,12 +81,19 @@ const assert = require("node:assert/strict");
     await p.goto(link);
     await click("Open card");
     await click("Click to flip card");
-    await p.locator(".flight canvas").click();
-    await p.getByText("Play again").waitFor();
+    await p.locator(".flight canvas").tap();
+    const replay = p.getByRole("button", {name:"Play again"});
+    await replay.waitFor();
+    assert.equal(await replay.evaluate(el => el === document.activeElement), false);
+    await replay.press("Enter");
+    await replay.waitFor();
+    assert.equal(await replay.evaluate(el => el === document.activeElement), true);
     assert.ok(await p.getByRole("button", {name:"Reveal gift card"}).isDisabled());
     assert.equal(await p.locator(".gift-reward").count(), 0);
     await p.evaluate(() => (window.retry = true));
-    await click("Play again");
+    await replay.tap();
+    await replay.waitFor();
+    assert.equal(await replay.evaluate(el => el === document.activeElement), false);
     await p.evaluate(() => { window.open = url => { window.openedGift = url; }; });
     await p.locator(".reward-link .gift-face").click();
     assert.equal(await p.evaluate(() => window.openedGift), gift);

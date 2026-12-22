@@ -23,17 +23,17 @@ const stock = execFileSync(
 // Hand-spaced degrees and pixel offsets, pivoting around the seal.
 const poses = [
   [0, 0, 0],
-  [-0.25, 0, -1],
-  [-0.85, -1, -3],
-  [-1.35, -2, -5],
-  [-1.25, -2, -5],
-  [-0.65, -1, -3],
-  [0.15, 0, -2],
-  [0.85, 1, -3],
-  [1.1, 1, -3],
-  [0.6, 1, -1],
-  [0.12, 0, 0],
-  [-0.14, 0, -1],
+  [-1.1, -1, -2],
+  [-3.1, -3, -6],
+  [-3.9, -4, -9],
+  [-3.5, -4, -8],
+  [-1.2, -1, -4],
+  [1.6, 2, -5],
+  [3.35, 3, -7],
+  [3.1, 3, -6],
+  [1.2, 1, -3],
+  [-0.85, -1, -1],
+  [-0.45, 0, -1],
   [0, 0, 0],
 ];
 const frames = poses.map(([degrees, dx, dy]) => {
@@ -42,10 +42,11 @@ const frames = poses.map(([degrees, dx, dy]) => {
   const angle = (degrees * Math.PI) / 180;
   const c = Math.cos(angle),
     s = Math.sin(angle);
-  for (let y = 42; y < 588; y++)
-    for (let x = 268; x < 932; x++) {
+  for (let y = 22; y < 608; y++)
+    for (let x = 250; x < 950; x++) {
       const u = 600 + c * (x - dx - 600) + s * (y - dy - 346);
       const v = 346 - s * (x - dx - 600) + c * (y - dy - 346);
+      if (v < 0 || v >= height - 1) continue;
       const a = u - Math.floor(u),
         b = v - Math.floor(v);
       const src = (Math.floor(v) * width + Math.floor(u)) * 3;
@@ -75,7 +76,7 @@ execFileSync(
     "-s",
     "1200x630",
     "-framerate",
-    "8",
+    "10",
     "-i",
     "pipe:0",
     "-filter_complex",
@@ -83,7 +84,7 @@ execFileSync(
     "-loop",
     "0",
     "-final_delay",
-    "135",
+    "40",
     "public/sealed-envelope.gif",
   ],
   { input: Buffer.concat(frames) },
