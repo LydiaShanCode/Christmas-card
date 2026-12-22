@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
-import { Download } from "lucide-react";
-import { Button } from "./base";
+import { LoaderCircle, RefreshCw } from "lucide-react";
+import { AnimatedIcon, IconButton, IconSwap } from "./base";
 import { W, H, render } from "./render";
 import { isGame } from "./games";
 import { gameArtwork } from "./Flight";
@@ -12,17 +12,19 @@ function canvas(w, h) {
   return el;
 }
 
-async function record(doc) {
+async function record(doc, motif) {
   const { createCard } = await import("./pearlGL");
   const output = canvas(864, 1080);
-  const ctx = output.getContext("2d");
+  const ctx = output.getContext("2d", { willReadFrequently: true });
+  const { receiptScene } = await import("./receiptScene");
+  const scene = await receiptScene(ctx, doc, motif);
   const art = canvas(W, H),
-    surface = canvas(864, 1080);
+    surface = canvas(560, 700);
   const parent = document.createElement("div");
   parent.append(surface);
   const { m, pages } = doc;
   const gpu = [2, 4, 5, 7].includes(m)
-    ? createCard(surface, () => {}, m, art, doc.carved, 864)
+    ? createCard(surface, () => {}, m, art, doc.carved, 560)
     : null;
   let stream;
   try {
@@ -38,8 +40,12 @@ async function record(doc) {
         } else photos.push(null);
       }
     let side = -1;
-    function draw(t) {
-      const progress = Math.min(1, Math.max(0, (t - 2.5) / 1.45));
+    // WebGL rendering can take longer than a capture frame. Prepare the turn
+    // before starting MediaRecorder, reusing the two resting poses for holds.
+    const poses = [];
+    const steps = 20;
+    for (let i = 0; i <= steps; i++) {
+      const progress = i / steps;
       const turn = Math.PI * (0.5 - 0.5 * Math.cos(progress * Math.PI));
       const next = turn >= Math.PI / 2 ? 1 : 0;
       if (side !== next) {
@@ -60,7 +66,7 @@ async function record(doc) {
         }
       }
       const angle = side ? Math.PI - turn : -turn;
-      gpu?.hoverLight(0.25 * Math.sin(t * 1.2), 0.12 * Math.cos(t));
+
       gpu?.rotate(angle, {
         drift: 0,
         rise: 0,
@@ -69,38 +75,40 @@ async function record(doc) {
         pitch: 0.055 * Math.sin(turn),
         roll: -0.045 * Math.sin(turn),
       });
-      ctx.fillStyle = "#f4f3f0";
-      ctx.fillRect(0, 0, 864, 1080);
-      ctx.save();
-      ctx.translate(432, 540);
-      ctx.shadowColor = "#30201432";
-      ctx.shadowOffsetY = 8;
-      ctx.shadowBlur = 20;
-      const photo = photos[side] || photos[1 - side];
-      if (photo) {
-        ctx.save();
-        ctx.translate(33, -18);
-        ctx.rotate(0.045);
-        ctx.fillStyle = "#fff";
-        ctx.fillRect(-366, -458, 732, 916);
-        ctx.shadowColor = "transparent";
-        const edge = Math.min(photo.width, photo.height);
-        ctx.drawImage(
-          photo,
-          (photo.width - edge) / 2,
-          (photo.height - edge) / 2,
-          edge,
-          edge,
-          -340,
-          -430,
-          680,
-          680,
-        );
-        ctx.restore();
-      }
-      if (!gpu) ctx.scale(Math.cos(angle), 1);
-      ctx.drawImage(gpu ? surface : art, -368, -460, 736, 920);
-      ctx.restore();
+      const pose = canvas(560, 700);
+      pose.getContext("2d", { willReadFrequently: true }).drawImage(gpu ? surface : art, 0, 0, 560, 700);
+      poses.push({ pose, side, angle });
+      if (i % 4 === 0) await new Promise(requestAnimationFrame);
+    }
+    function draw(t) {
+      const progress = Math.min(1, Math.max(0, (t - 5.75) / 1.25));
+      const { pose, side, angle } = poses[Math.round(progress * steps)];
+      scene(t, () => {
+        const photo = photos[side] || photos[1 - side];
+        if (photo) {
+          ctx.save();
+          ctx.translate(33, -18);
+          ctx.rotate(0.045);
+          ctx.fillStyle = "#fff";
+          ctx.fillRect(-366, -458, 732, 916);
+          ctx.shadowColor = "transparent";
+          const edge = Math.min(photo.width, photo.height);
+          ctx.drawImage(
+            photo,
+            (photo.width - edge) / 2,
+            (photo.height - edge) / 2,
+            edge,
+            edge,
+            -340,
+            -430,
+            680,
+            680,
+          );
+          ctx.restore();
+        }
+        if (!gpu) ctx.scale(Math.cos(angle), 1);
+        ctx.drawImage(pose, -368, -460, 736, 920);
+      });
     }
     draw(0);
     stream = output.captureStream(24);
@@ -130,11 +138,14 @@ async function record(doc) {
           : reject(Error("Empty recording"));
       recorder.start();
       const start = performance.now();
+      let previous = -1;
       function tick(now) {
         try {
           const t = (now - start) / 1000;
-          draw(t);
-          if (t < 8) frame = requestAnimationFrame(tick);
+          const index = Math.floor(t * 24);
+          if (index !== previous) draw(t);
+          previous = index;
+          if (t < 11) frame = requestAnimationFrame(tick);
           else recorder.stop();
         } catch (e) {
           reject(e);
@@ -147,10 +158,15 @@ async function record(doc) {
     gpu?.dispose();
   }
 }
-export function Keepsake({ doc, expires, ready }) {
+export function Keepsake({ doc, motif, ready }) {
   const [busy, setBusy] = useState(false);
   const [failed, fail] = useState(false);
   const [video, setVideo] = useState(null);
+  const label = busy
+    ? "Creating video…"
+    : failed
+      ? "Retry download"
+      : "Download video";
   useEffect(
     () => () => {
       if (video) URL.revokeObjectURL(video.url);
@@ -163,7 +179,7 @@ export function Keepsake({ doc, expires, ready }) {
     try {
       let file = video;
       if (!file) {
-        const blob = await record(doc);
+        const blob = await record(doc, motif);
         file = {
           url: URL.createObjectURL(blob),
           name:
@@ -183,27 +199,25 @@ export function Keepsake({ doc, expires, ready }) {
   }
   return (
     <div className="keepsake">
-      <small aria-live="polite">
-        {failed
-          ? "Couldn’t record the card. Try again."
-          : expires
-            ? "Link expires " +
-              new Date(expires).toLocaleDateString(undefined, {
-                dateStyle: "medium",
-              })
-            : "Link expires after one year"}
-      </small>
-      {window.MediaRecorder && HTMLCanvasElement.prototype.captureStream ? (
-        <Button
+      <IconButton variant="secondary" label="Make your own" title="Make your own"
+        onClick={() => location.assign("/")}>
+        <AnimatedIcon name="add-card" />
+      </IconButton>
+      {window.MediaRecorder && HTMLCanvasElement.prototype.captureStream && (
+        <IconButton
+          variant="secondary"
+          label={label}
+          title={label}
           disabled={!ready || busy}
+          aria-busy={busy}
           onClick={download}
-          icon={<Download />}
         >
-          {busy ? "Creating video…" : "Download video"}
-        </Button>
-      ) : (
-        <small>Video export is unavailable in this browser.</small>
+          <IconSwap active={busy}
+            from={failed ? <RefreshCw /> : <AnimatedIcon name="download-card" />}
+            to={<LoaderCircle className={busy ? "video-spinner" : ""} />} />
+        </IconButton>
       )}
+      {failed && <small role="alert">Download failed. Try again.</small>}
     </div>
   );
 }

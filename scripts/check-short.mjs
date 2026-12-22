@@ -79,7 +79,16 @@ try {
   await page.getByRole("button", { name: "Open card" }).waitFor();
   await page.reload();
   await page.getByRole("button", { name: "Open card" }).click();
-  await page.getByText(/Link expires/).waitFor();
+  const downloadButton = page.getByRole("button", { name: "Download video" });
+  await downloadButton.waitFor();
+  assert.equal(await page.getByRole("button", { name: "Make your own" }).getAttribute("data-variant"), "secondary");
+  assert.equal(await downloadButton.innerText(), "");
+  assert.equal(await downloadButton.getAttribute("data-variant"), "secondary");
+  assert.equal(await page.locator(".keepsake small").count(), 0);
+  const actions = await page.locator(".keepsake").boundingBox();
+  const card = await page.locator(".card.ready").boundingBox();
+  assert.ok(actions.y > card.y + card.height && actions.y + actions.height <= 844);
+  assert.ok(Math.abs(actions.x + actions.width / 2 - 195) < 1);
   await page.screenshot({ path: "/tmp/short-open.jpg" });
   if (process.env.CHECK_VIDEO) {
     const download = page.waitForEvent("download", { timeout: 50000 });
@@ -88,6 +97,9 @@ try {
     await file.saveAs("/tmp/short-" + file.suggestedFilename());
     console.log(file.suggestedFilename());
   }
+  await page.getByRole("button", { name: "Make your own" }).click();
+  await page.locator(".editor-tools").waitFor();
+  assert.equal(new URL(page.url()).pathname, "/");
   await page.goto(origin + "c/" + id);
   await page.reload();
   await page.getByRole("alert").waitFor();

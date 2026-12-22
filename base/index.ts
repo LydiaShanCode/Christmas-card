@@ -32,3 +32,5 @@ export { brands, BrandSwitcher, useBrand, type BrandName } from './brands/BrandS
 export { Dropdown, type DropdownProps } from './components/Dropdown'
 export { Pressable } from './components/Pressable'
 export { RichText, textRuns, type RichValue } from './components/RichText'
+
+export { AnimatedIcon, IconSwap, type AnimatedIconProps, type AnimatedIconName, type IconSwapProps } from './components/AnimatedIcons'

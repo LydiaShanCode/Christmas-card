@@ -492,6 +492,7 @@ export function render(
   rise = 0,
   reaction = null,
   gpu = null,
+  automatic = false,
 ) {
   const pearl = gpu?.stockId===5 ? gpu:null;
   let { m, palette, pages } = state,
@@ -506,7 +507,7 @@ export function render(
   }
   if (metal && state.format && state.format !== "Die-cut")
     cornerStuds(metal);
-  const time = progress < 1 ? timeline(pages[side], progress) : null;
+  const time = progress < 1 ? timeline(pages[side], progress, automatic) : null;
   const inserts = metal || m === 5 ? photos.filter(o => o.framed) : [];
   if(m===7 && photos.length) printPhotos(c,photos,time,cardstockPulp);
   let img = pearl

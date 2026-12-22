@@ -55,7 +55,7 @@ main,
   transform: translate(-50%, -50%);
   pointer-events: none;
   --lace: url("./round-lace.png") center / contain no-repeat;
-  background: #c9e3ff var(--lace);
+  background: light-dark(#c9e3ff, #94ac8b) var(--lace);
   background-blend-mode: multiply;
   -webkit-mask: var(--lace);
   mask: var(--lace);

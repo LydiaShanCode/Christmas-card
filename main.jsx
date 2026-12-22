@@ -17,7 +17,7 @@ import { ToolIcon } from "./ToolIcons";
 import { Selection, transformLayer } from "./Selection";
 import { Lettering } from "./Lettering";
 import { contact, interactive, nextUpdate, touchesHead } from "./reaction";
-import { animated, durations } from "./motion";
+import { autoAnimate, durations } from "./motion";
 import React, { useState as use, useEffect, useRef } from "react";
 import { useDeviceTilt, useHoverTilt, lighting } from "./orientation";
 import { createRoot } from "react-dom/client";
@@ -25,6 +25,8 @@ import {
   Button,
   Input,
   IconButton,
+  AnimatedIcon,
+  IconSwap,
   MenuList,
   MenuItem,
   Pressable,
@@ -89,7 +91,6 @@ const calligraphy = {
   width: 16,
   angle: 45,
   smooth: 75,
-  animation: "Draw on",
 };
 const previousStarter = {
   orientation: "portrait",
@@ -689,7 +690,8 @@ function App({draft, open}) {
   }
   const [replayID, restartReplay] = use(0);
   const [playing, setPlaying] = use(false);
-  const hasMotion = list.length > 0;
+  const hasMotion = list.some(autoAnimate);
+  const automatic = useRef(false);
   const playControl = (
     <Button
       icon={playing ? <I.Square /> : <I.Play />}
@@ -706,6 +708,7 @@ function App({draft, open}) {
   function replay() {
     reaction.current = new WeakMap();
     if (!preview && matchMedia("(max-width: 760px)").matches) reset();
+    automatic.current = false;
     replayStart.current = performance.now();
     setPlaying(true);
     restartReplay((id) => id + 1);
@@ -745,8 +748,8 @@ function App({draft, open}) {
       preview &&
       !stage &&
       hasMotion &&
-      (recipient || list.some(animated)) &&
       !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    automatic.current = autoplay;
     replayStart.current = autoplay ? performance.now() : null;
     setPlaying(autoplay);
   }, [doc, side, preview, stage, canPaint, hasMotion]);
@@ -766,7 +769,7 @@ function App({draft, open}) {
             );
       const live =
         !stage && !reduced.matches && progress === 1 ? reaction.current : null;
-      render(cv.current, doc, side, lightX, progress, lightY, live, pearl);
+      render(cv.current, doc, side, lightX, progress, lightY, live, pearl, automatic.current);
       if (!recipient && !side && progress === 1 && lastFront.current !== doc) {
         const canvas = cover.current ??= document.createElement("canvas");
         canvas.width = 144;
@@ -1190,6 +1193,18 @@ function App({draft, open}) {
     if (!next.url) Object.assign(next, await publish(next,signal));
     return next;
   }
+  function deliveryStatus() {
+    if (msg === "Copied") return "Link copied";
+    if (msg === "Preparing…") return msg;
+    if (msg === "Retry") return "Couldn’t save the card. Check your connection and retry.";
+    if (msg === "Too large") return "This card is too large. Go back and remove a photo.";
+    if (storePhotoCard && msg !== "Select and copy")
+      return "Copying saves an encrypted card for one year. Anyone with the link can open it.";
+    return <>
+      Save this link so you don't lose it
+      {storePhotoCard && " · Expires " + new Date(current.current.expires).toLocaleDateString(undefined, {dateStyle: "medium"})}
+    </>;
+  }
   async function copyLink() {
     if (sending.current) return;
     const controller = new AbortController();
@@ -1499,17 +1514,17 @@ function App({draft, open}) {
           {mailing && stage === 5 && (
             <div className="delivery">
               <div className="row">
-                <Button disabled={msg==="Preparing…"} onClick={copyLink} icon={msg === "Copied" ? <I.Check/> : <I.Link2/>}>
-                  {msg === "Copied" ? "Link copied" : ["Retry","Preparing…"].includes(msg) ? msg : "Copy link"}
-                </Button>
-                <Button disabled={creating || msg==="Preparing…"} onClick={makeCard} icon={<I.Plus/>}>Make new card</Button>
+                <IconButton variant="secondary" label="Copy link" title="Copy link"
+                  disabled={msg === "Preparing…"} aria-busy={msg === "Preparing…"} onClick={copyLink}>
+                  <IconSwap active={msg === "Copied"}
+                    from={<AnimatedIcon name="share" />} to={<AnimatedIcon name="check" />} />
+                </IconButton>
+                <IconButton variant="secondary" label="Make new card" title="Make new card"
+                  disabled={creating || msg==="Preparing…"} onClick={makeCard}>
+                  <AnimatedIcon name="add-card" />
+                </IconButton>
               </div>
-              <small role="status">
-                {!storePhotoCard ? "Save this link so you don't lose it" : msg==="Retry" ? "Couldn’t save the card. Check your connection and retry."
-                  : msg==="Too large" ? "This card is too large. Go back and remove a photo."
-                  : msg==="Copied" || msg==="Select and copy" ? "Save this link so you don't lose it. Expires "+new Date(current.current.expires).toLocaleDateString(undefined,{dateStyle:"medium"})+"."
-                  : "Copying saves an encrypted card for one year. Anyone with the link can open it."}
-              </small>
+              <small role="status">{deliveryStatus()}</small>
               {msg.startsWith("Couldn’t") && <small role="alert">{msg}</small>}
               {msg === "Select and copy" && (
                 <Input readOnly autoFocus aria-label="Card link"
@@ -1733,6 +1748,7 @@ function App({draft, open}) {
               <div key={g} className={g} />
             ))}
           </div>
+          {recipient && !stage && !reward && <Keepsake doc={doc} motif={motif} ready={ready}/>}
           {locked && !stage && (
             <Pressable className="flip-hint" onClick={flipCard}>Click to flip card</Pressable>
           )}
@@ -1894,7 +1910,6 @@ function App({draft, open}) {
           )}
         </>
       )}
-      {short && !stage && !reward && <Keepsake doc={doc} expires={draft.expires} ready={ready}/>}
       {mailing && (
         <>
           <div className="exitMail">

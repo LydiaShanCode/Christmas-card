@@ -141,9 +141,6 @@
   .draft .row {
     margin-left: 0;
   }
-  .delivery .b-button {
-    padding-inline: 9px;
-  }
 }
 .card-corner {
   position: absolute;
@@ -272,18 +269,16 @@
   width: max-content;
   max-width: 100%;
 }
+main .delivery {
+  gap: 20px;
+  --gift-gap: 24px;
+}
 .delivery > .row {
-  gap: 8px;
+  gap: 12px;
 }
 @media (max-width: 340px) {
   .pile-grid {
     grid-template-columns: repeat(2, 76px);
-  }
-  .delivery > .row {
-    gap: 4px;
-  }
-  .delivery .b-button {
-    padding-inline: 6px;
   }
 }
 .link-status,
@@ -300,26 +295,69 @@
 .link-status img {
   width: 100%;
 }
+/* Reserve space for the lace, flip hint and controls even in landscape. */
+main section.preview:has(.keepsake) {
+  --actions-gap: 20px;
+  --hint-height: 0px;
+  bottom: calc(64px + var(--hint-height) + env(safe-area-inset-bottom));
+}
+main section.preview:has(.keepsake):has(.flip-hint) {
+  --hint-height: 44px;
+}
+main section.preview:has(.keepsake) .holder {
+  max-width: min(69vw, calc((100dvh - 110px - var(--hint-height) - env(safe-area-inset-bottom)) / 1.42));
+}
+.holder:has(.keepsake) .flip-hint {
+  top: 106%;
+}
 .keepsake {
   position: absolute;
-  top: max(12px, env(safe-area-inset-top));
-  right: var(--edge);
-  left: var(--edge);
-  z-index: 5;
+  top: calc(106% + var(--actions-gap) + var(--hint-height));
+  left: 50%;
+  translate: -50% 0;
+  width: max-content;
+  max-width: 98vw;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 12px;
-  color: var(--text-secondary);
+  z-index: 5;
+}
+/* Let the paper show through both letterpress actions. */
+main :is(.keepsake, .delivery) .b-button--icon[data-variant="secondary"] {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: transparent;
+  border-color: transparent;
+  color: light-dark(var(--carbon), var(--porcelain));
+  --shadow-low: inset 1px 1px 1px light-dark(#fff9, #ffffff36),
+    inset -1px -1px 1px #25180b12, 0 1px 2px #25180b1a, 1px 3px 5px #47361b0e;
+}
+main :is(.keepsake, .delivery) .b-button--icon svg:is(.lucide, .b-motion-icon) {
+  width: 20px;
+  height: 20px;
+  stroke-width: 2;
+  color: inherit;
+}
+main :is(.keepsake, .delivery) .b-button--icon:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+@media (hover: hover) {
+  main :is(.keepsake, .delivery) .b-button--icon:hover:not(:disabled) {
+    box-shadow: var(--ql-inset);
+  }
 }
 .keepsake small {
+  position: absolute;
+  top: calc(100% + 6px);
+}
+main :is(.delivery, .keepsake) small {
+  color: light-dark(#585853, var(--chalk));
   font: var(--text-mini);
 }
-@media (max-width: 760px) {
-  .keepsake .b-button {
-    min-height: 44px;
-  }
-  .keepsake {
-    gap: 8px;
-  }
+@media (prefers-reduced-motion: no-preference) {
+  .video-spinner { animation: video-turn 1s linear infinite; }
 }
+@keyframes video-turn { to { transform: rotate(1turn); } }
