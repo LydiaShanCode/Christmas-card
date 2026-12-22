@@ -100,15 +100,15 @@ try {
   const stock = p.locator(".material-trigger");
   assert.equal(await stock.getAttribute("aria-label"), "Material: Scalloped cardstock");
   await stock.click();
-  assert.equal(await p.getByRole("menuitemradio", { name: "Carved pearl" }).count(), 0);
-  await p.getByRole("menuitemradio", { name: "Pearl", exact: true }).click();
+  assert.equal(await p.getByRole("menuitemradio", { name: "Pearl", exact: true }).count(), 0);
+  await p.getByRole("menuitemradio", { name: "Carved pearl", exact: true }).click();
   await p.waitForSelector(".card.ready.pearl");
   await stock.click();
   await p.getByRole("menuitemradio", { name: "Scalloped cardstock" }).click();
   await p.waitForSelector(".card.ready.cardstock");
   assert.ok(await redo.isDisabled());
   await undo.click();
-  assert.equal(await stock.getAttribute("aria-label"), "Material: Pearl");
+  assert.equal(await stock.getAttribute("aria-label"), "Material: Carved pearl");
   await redo.click();
   await p.waitForSelector(".card.ready.cardstock");
   assert.equal(await stock.getAttribute("aria-label"), "Material: Scalloped cardstock");

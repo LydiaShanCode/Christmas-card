@@ -325,9 +325,9 @@ function Icon({ title, icon: C, active, onClick, disabled }) {
     </IconButton>
   );
 }
-// Archived cards still need a distinct renderer and thumbnail.
+// Keep plain pearl (stock 5 without carved) available for existing cards only.
 const carvedStock = "Carved pearl";
-const stockOrder = [7, scallopedStock, embroideredStock, 2, 5, 4];
+const stockOrder = [7, scallopedStock, embroideredStock, 2, carvedStock, 4];
 const stockName = index => typeof index === "string" ? index : materials[index];
 const decorKinds = ["Stag", ...engravedKinds, "Border"];
 
@@ -1486,6 +1486,8 @@ function App({draft, open}) {
   );
   function material(index) {
     if (stockKey === index && !(metal && !ornateMetal)) return;
+    const ornate = index === carvedStock;
+    if (ornate) index = 5;
     const lace = index === embroideredStock;
     const scalloped = index === scallopedStock;
     if (lace || scalloped) index = 7;
@@ -1497,7 +1499,7 @@ function App({draft, open}) {
       .map((x) => parseInt(x, 16));
     const ink = r * 0.2126 + g * 0.7152 + b * 0.0722 < 128 ? "#faedcd" : red;
     change({
-      m: index, ornateMetal: index === 2 || undefined, carved: undefined, embroidered: lace || undefined,
+      m: index, ornateMetal: index === 2 || undefined, carved: ornate || undefined, embroidered: lace || undefined,
       scalloped: scalloped || undefined,
 
       pages: pages.map((page) =>
@@ -1880,7 +1882,7 @@ function App({draft, open}) {
                     aria-label={"Material: " + stockName(stockKey)}
                   >
                     <span className="stock-fan" aria-hidden="true">
-                      {[...stockOrder.filter((j) => j !== stockKey).slice(-3), stockKey].map((j) => (
+                      {[...stockOrder.filter((j) => j !== stockKey && j !== carvedStock).slice(-3), stockKey].map((j) => (
                         <span key={j} data-stock={stockName(j)}>
                           <Sample m={j} stacked={j !== stockKey || !ornateMetal} color={palette[j === scallopedStock ? 7 : j]} />
                         </span>
