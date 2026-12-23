@@ -340,7 +340,7 @@ main :is(.keepsake, .delivery) .b-button[data-variant="secondary"] {
   color: light-dark(#686660, #dedfd7);
 }
 main header .b-button[aria-label="Send"] svg { color: inherit; }
-main :is(.keepsake, .delivery) .b-button[data-variant="secondary"] {
+main .delivery .b-button[data-variant="secondary"] {
   background: transparent;
   border-color: transparent;
   --shadow-low: inset 1px 1px 1px light-dark(#fff9, #ffffff36),
@@ -393,14 +393,13 @@ main :is(.delivery, .keepsake) small {
   }
   .keepsake {
     top: calc(50% + 50cqh + var(--hint-height) + var(--bar-pad) + var(--alert-height));
-    --ql-stock: none;
-    --ql-bevel: none;
     max-width: 94vw;
     box-sizing: border-box;
     padding: 6px 10px;
-    border-radius: 40px;
-    background: light-dark(#ffffffde, #203526dd);
-    box-shadow: inset 0 1px 1px #ffffff40, 0 3px 18px #20180b12;
+    /* One pressed paper surface for the whole mobile action group. */
+    border-radius: 999px;
+    background: var(--ql-stock) 0 0 / 304px, var(--ql-bevel), var(--bg-raised);
+    box-shadow: var(--shadow-medium);
   }
   .keepsake .desktop-replay { display: none; }
   .keepsake .mobile-action,
@@ -415,10 +414,14 @@ main :is(.delivery, .keepsake) small {
     border-radius: 28px;
     font: 500 clamp(10px, 3vw, 12px)/1.2 Inter, sans-serif;
     color: light-dark(#494641, #f5f4ed);
+  }
+  main .keepsake button.b-button[data-variant="secondary"]:not(:active) {
+    background: transparent;
     box-shadow: none;
   }
-  main .keepsake .b-button[data-variant="secondary"]:active:not(:disabled) {
+  main .keepsake button.b-button[data-variant="secondary"]:active:not(:disabled) {
     background: light-dark(#3325150c, #ffffff17);
+    box-shadow: var(--ql-inset);
   }
   main .keepsake .b-button[data-variant="secondary"] svg {
     width: 23px;

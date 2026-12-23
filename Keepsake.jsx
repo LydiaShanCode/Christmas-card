@@ -167,7 +167,7 @@ export function Keepsake({ doc, motif, ready, onReplay }) {
     ? "Creating video…"
     : failed
       ? "Retry download"
-      : "Save as video";
+      : "Save video";
   useEffect(
     () => () => {
       if (video) URL.revokeObjectURL(video.url);
@@ -214,10 +214,10 @@ export function Keepsake({ doc, motif, ready, onReplay }) {
           {label}
         </Button>
       )}
-      <IconButton variant="secondary" label="Make your own" title="Make your own"
+      <IconButton variant="secondary" label="Create card" title="Create card"
         onClick={() => location.assign("/")}>
         <AnimatedIcon name="add-card" />
-        <span className="mobile-action">Make your own</span>
+        <span className="mobile-action">Create card</span>
       </IconButton>
       {failed && <small role="alert">Download failed. Try again.</small>}
     </div>

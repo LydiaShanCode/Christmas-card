@@ -80,18 +80,30 @@ try {
   await page.getByRole("button", { name: "Open card" }).waitFor();
   await page.reload();
   await page.getByRole("button", { name: "Open card" }).click();
-  const downloadButton = page.getByRole("button", { name: "Save as video" });
+  const downloadButton = page.getByRole("button", { name: "Save video" });
   await downloadButton.waitFor();
-  assert.equal(await page.getByRole("button", { name: "Make your own" }).getAttribute("data-variant"), "secondary");
+  assert.equal(await page.getByRole("button", { name: "Create card" }).getAttribute("data-variant"), "secondary");
   const replay = page.getByRole("button", { name: "Replay", exact: true });
   await replay.click();
   await page.getByRole("button", { name: "Open card" }).waitFor();
   await downloadButton.waitFor();
   assert.deepEqual(await page.locator(".keepsake button").evaluateAll(buttons =>
     buttons.map(button => button.getAttribute("aria-label") || button.innerText)
-  ), ["Replay", "Save as video", "Make your own"]);
+  ), ["Replay", "Save video", "Create card"]);
   assert.equal(await downloadButton.getAttribute("data-variant"), "secondary");
   assert.equal(await page.locator(".keepsake small").count(), 0);
+  assert.ok(await page.locator(".keepsake").evaluate(menu => {
+    const style = getComputedStyle(menu);
+    return style.backgroundImage.includes("url(") && style.boxShadow !== "none";
+  }), "The mobile menu carries the Letterpress texture and relief");
+  assert.ok(await page.locator(".keepsake button").evaluateAll(items =>
+    items.every(button => {
+      const style = getComputedStyle(button);
+      return button.dataset.variant === "secondary" &&
+        style.backgroundImage === "none" && style.boxShadow === "none" &&
+        style.backgroundColor === "rgba(0, 0, 0, 0)";
+    })
+  ), "Resting actions share one surface");
   const actions = await page.locator(".keepsake").boundingBox();
   const card = await page.locator(".card.ready").boundingBox();
   assert.ok(actions.y > card.y + card.height && actions.y + actions.height <= 844);
@@ -102,18 +114,18 @@ try {
   assert.equal(buttons[2].left - buttons[1].right, 12);
   assert.ok(buttons.every(b => b.width === buttons[1].width && b.height >= 44));
   assert.ok(Math.abs(buttons[1].x + buttons[1].width / 2 - (card.x + card.width / 2)) < 1);
-  assert.deepEqual(await page.locator(".keepsake button").allInnerTexts(), ["Replay", "Save as video", "Make your own"]);
+  assert.deepEqual(await page.locator(".keepsake button").allInnerTexts(), ["Replay", "Save video", "Create card"]);
   assert.ok(await replay.locator("svg.mobile-action").isVisible());
   assert.ok(Math.abs(actions.x + actions.width / 2 - 195) < 1);
   await page.screenshot({ path: "/tmp/short-open.jpg" });
   if (process.env.CHECK_VIDEO) {
     const download = page.waitForEvent("download", { timeout: 50000 });
-    await page.getByRole("button", { name: "Save as video" }).click();
+    await page.getByRole("button", { name: "Save video" }).click();
     const file = await download;
     await file.saveAs("/tmp/short-" + file.suggestedFilename());
     console.log(file.suggestedFilename());
   }
-  await page.getByRole("button", { name: "Make your own" }).click();
+  await page.getByRole("button", { name: "Create card" }).click();
   await page.locator(".editor-tools").waitFor();
   assert.equal(new URL(page.url()).pathname, "/");
   await page.goto(origin + "c/" + id);
