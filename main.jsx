@@ -451,28 +451,6 @@ function App({draft, open}) {
     save();
   }
   const mobile = React.useSyncExternalStore(watchScreen, () => narrowScreen.matches);
-  const [appearance] = use(() => {
-    try {
-      return localStorage.getItem("imprint-appearance") || "System";
-    } catch {
-      return "System";
-    }
-  });
-  React.useLayoutEffect(() => {
-    const media = matchMedia("(prefers-color-scheme: dark)");
-    const apply = () => {
-      document.documentElement.dataset.theme =
-        appearance === "Dark" || (appearance === "System" && media.matches)
-          ? "dark"
-          : "light";
-    };
-    apply();
-    media.addEventListener("change", apply);
-    try {
-      localStorage.setItem("imprint-appearance", appearance);
-    } catch {}
-    return () => media.removeEventListener("change", apply);
-  }, [appearance]);
 
   let [doc, set] = use(draft.doc),
     [side, page] = use(0),
