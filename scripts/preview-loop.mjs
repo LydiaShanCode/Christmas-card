@@ -20,22 +20,23 @@ const stock = execFileSync(
   { maxBuffer: width * height * 3 + 1024 },
 );
 
-// Hand-spaced degrees and pixel offsets, pivoting around the seal.
+// Start mid-rock. The first two exposures are 50 and 60 ms, then the
+// movement eases into the original stop-motion cadence. Times in centiseconds.
 const poses = [
-  [0, 0, 0],
-  [-1.1, -1, -2],
-  [-3.1, -3, -6],
-  [-3.9, -4, -9],
-  [-3.5, -4, -8],
-  [-1.2, -1, -4],
-  [1.6, 2, -5],
-  [3.35, 3, -7],
-  [3.1, 3, -6],
-  [1.2, 1, -3],
-  [-0.85, -1, -1],
-  [-0.45, 0, -1],
-  [0, 0, 0],
+  // degrees, dx, dy, onset
+  [-3.9, -4, -9, 0],
+  [-0.5, -1, -4, 5],
+  [2.5, 2, -6, 11],
+  [3.35, 3, -7, 19],
+  [2.75, 2, -5, 29],
+  [0.5, 1, -2, 39],
+  [-1.4, -1, -3, 49],
+  [-0.65, 0, -1, 59],
+  [0, 0, 0, 69],
+  [-1.25, -1, -3, 87],
+  [-3.2, -3, -7, 97],
 ];
+const timing = poses.map(([, , , time], i) => `${time}*eq(N,${i})`).join("+");
 const frames = poses.map(([degrees, dx, dy]) => {
   const frame = Buffer.from(stock);
   if (!degrees) return frame;
@@ -76,15 +77,17 @@ execFileSync(
     "-s",
     "1200x630",
     "-framerate",
-    "10",
+    "100",
     "-i",
     "pipe:0",
     "-filter_complex",
-    "split[a][b];[a]palettegen=reserve_transparent=0[p];[b][p]paletteuse=dither=none:diff_mode=rectangle",
+    `scale=800:420:flags=lanczos,split[a][b];[a]palettegen=max_colors=48[p];[b][p]paletteuse=dither=none:diff_mode=rectangle,setpts='${timing}'`,
+    "-fps_mode",
+    "vfr",
     "-loop",
     "0",
     "-final_delay",
-    "40",
+    "8",
     "public/sealed-envelope.gif",
   ],
   { input: Buffer.concat(frames) },
