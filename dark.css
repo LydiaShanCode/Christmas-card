@@ -1,0 +1,28 @@
+/* Keep the green desk and its controls distinct from light paper inserts. */
+html[data-brand="quiet-luxury"][data-theme="dark"] {
+  --text-primary: light-dark(var(--text-tertiary), #fffdf6);
+  --text-secondary: light-dark(var(--text-tertiary), #e8ede2);
+  --bg-surface: light-dark(var(--imprint-stock), #303c2f);
+  --bg-hover: light-dark(#eee, #40503e);
+  --bg-selected: light-dark(#dedede, #52644e);
+  --border-default: light-dark(#dedede, #60705b);
+}
+
+html[data-theme="dark"] header .watermark {
+  --ql-face: #e1e8d9;
+  --ql-cut: #1b301ec2;
+  --ql-rim: #ffffff24;
+}
+
+html[data-theme="dark"] header [aria-label="Sound"] svg {
+  color: var(--text-secondary);
+}
+
+html[data-theme="dark"] header .b-button:disabled {
+  opacity: 0.48;
+}
+
+html[data-theme="dark"] main :is(.delivery, .keepsake) .b-button[data-variant="secondary"],
+html[data-theme="dark"] main :is(.delivery, .keepsake) small {
+  color: #f5f6ed;
+}
