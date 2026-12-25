@@ -13,6 +13,7 @@
     "test": "node test.cjs",
     "sync-base": "node scripts/sync-base.mjs",
     "test:links": "node scripts/open-cards.mjs",
+    "test:opening": "node scripts/check-opening.mjs",
     "test:short": "node scripts/check-short.mjs",
     "start:links": "node server/start.js"
   },

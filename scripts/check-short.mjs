@@ -12,7 +12,7 @@ const photo =
 const sample = {
   ...fixture,
   gift: "https://example.org/test-redeem",
-  giftWin: true,
+  giftWin: false,
 };
 sample.pages[0].push({
   ...fixture.pages[0][0],
@@ -81,6 +81,10 @@ try {
   await page.reload();
   await page.getByRole("button", { name: "Open card" }).click();
   const downloadButton = page.getByRole("button", { name: "Save video" });
+  // Finish the guided opening so the actions appear.
+  await page.getByRole("button", { name: "Flip to see the back" }).click();
+  await page.getByRole("button", { name: "Reveal gift card" }).press("Enter");
+  await page.getByRole("button", { name: "Close gift" }).click();
   await downloadButton.waitFor();
   assert.equal(await page.getByRole("button", { name: "Create card" }).getAttribute("data-variant"), "secondary");
   const replay = page.getByRole("button", { name: "Replay", exact: true });

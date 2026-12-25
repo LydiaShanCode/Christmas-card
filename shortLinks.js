@@ -11,12 +11,6 @@ const decode = (key) =>
     c.charCodeAt(0),
   );
 
-export function recipientOrigin(origin = location.origin) {
-  const configured = import.meta.env?.VITE_RECIPIENT_ORIGIN;
-  return configured && origin === "https://christmas-card.lydiashan.com"
-    ? new URL(configured).origin : origin;
-}
-
 export function shortAddress(url) {
   const id = url.pathname.slice(3);
   const key = url.hash.slice(1);
@@ -63,7 +57,7 @@ export async function publish({ body, fragment }, signal) {
   const { id, expires } = await response.json();
   if (typeof id !== "string" || !validId.test(id))
     throw Error("Invalid response");
-  return { url: recipientOrigin() + "/c/" + id + "#" + fragment, expires };
+  return { url: location.origin + "/c/" + id + "#" + fragment, expires };
 }
 
 export async function unseal(body, fragment) {

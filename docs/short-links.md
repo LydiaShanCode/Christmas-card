@@ -2,7 +2,7 @@
 
 ## Cloudflare Pages rollout
 
-Both hostnames serve the same build. Copy link on christmas-card.lydiashan.com uses VITE_RECIPIENT_ORIGIN for both /c/ links and legacy #card= links. Other hosts stay on their own origin. Only photos require an upload. Each browser calls /api/cards on its own origin. The Pages Function reads and writes encrypted bytes through the private CARDS binding.
+Both hostnames serve the same build. Copied links stay on the origin where the card was made, so cards from christmas-card.lydiashan.com open there. Keep the pages.dev deployment online for links sent before this change. VITE_RECIPIENT_ORIGIN now only sets where link preview images load from. Only photos require an upload. Each browser calls /api/cards on its own origin. The Pages Function reads and writes encrypted bytes through the private CARDS binding.
 
 1. Create a private R2 Standard bucket matching wrangler.jsonc and configure lifecycle deletion after 367 days. The function rejects reads after one calendar year. Monitor storage and write usage. Local burst counters reset per isolate and do not cap total costs.
 2. Cloudflare assigned https://christmascard-37z.pages.dev to the christmascard project. Run npm run build:pages for this project. Use Node 22.13 or newer. Build with VITE_RECIPIENT_ORIGIN set to the assigned HTTPS origin without a trailing slash, then deploy dist from the repo root so functions/api/cards.js is included. Use a separate bucket if enabling remote previews.

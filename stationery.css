@@ -443,16 +443,6 @@ main { --letter-width: min(60vw, 31dvh, 740px); }
   visibility: hidden;
   transition: visibility 0s var(--flap-handoff);
 }
-.flip-hint {
-  position: absolute;
-  top: 108%;
-  left: 50%;
-  translate: -50% 0;
-  white-space: nowrap;
-  min-height: 44px;
-  font: var(--text-mini);
-  color: light-dark(var(--text-tertiary), var(--chalk));
-}
 section.preview:not(.mailing):has(.gift-carrier) { bottom: 74px; }
 .mailing .share-entry :is(.stationery, .card, .pocket-flap) {
   transition: none;
