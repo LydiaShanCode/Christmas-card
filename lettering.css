@@ -14,6 +14,7 @@
   width: max-content;
   pointer-events: auto;
   position: absolute;
+  transform-origin: 0 0;
 }
 .letter-field .b-rich-text {
   white-space: pre;

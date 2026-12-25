@@ -1213,3 +1213,10 @@ nav.editor-tools[data-page] {
 .card.metal.repousse { background: transparent; box-shadow: none; }
 .card.metal.repousse::before, .card.metal.repousse::after { content: none; }
 .card.metal.repousse > canvas:first-child { clip-path: var(--pearl-outline); }
+
+/* TODO(Lydia): stop iOS zooming in when someone taps a text input.
+   1. Target touch screens only, with the media query for a coarse pointer.
+   2. Inside it, select ".b-input .b-input__field" (two classes, so this beats
+      the 13px rule in base/components/Input.css).
+   3. Give it the smallest font size that iOS won't zoom.
+   Check it with: node focus-zoom-check.cjs */

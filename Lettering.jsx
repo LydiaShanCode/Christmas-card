@@ -17,6 +17,16 @@ import {
 } from "lucide-react";
 import "./lettering.css";
 
+// iOS zooms the page when a focused field's CSS font size is below 16px. It
+// ignores transforms, so enlarge the font and scale the field back down.
+// 180px is narrower than the card gets on a small phone.
+const NO_ZOOM_SIZE = 16,
+  NARROWEST_CARD = 180;
+function focusScale(size) {
+  if (!matchMedia("(pointer: coarse)").matches) return 1;
+  return Math.max(1, (NO_ZOOM_SIZE * W) / (NARROWEST_CARD * size));
+}
+
 export function Lettering({
   layer: o,
   edit,
@@ -35,6 +45,7 @@ export function Lettering({
   const [size, setSize] = useState(String(o.size));
   const [spacingDraft, setSpacingDraft] = useState(null);
   const shift = { left: 0, center: 50, right: 100 }[o.align];
+  const enlarge = focusScale(o.size);
   useInlineBar(field, bar);
   const toggle = (name) => setPanel((old) => (old === name ? "" : name));
   const Align = { left: AlignLeft, center: AlignCenter, right: AlignRight }[
@@ -58,13 +69,13 @@ export function Lettering({
                 className="letter-field"
                 ref={field}
                 style={{
-                  transform: "translate(-" + shift + "%,-50%)",
+                  transform: "scale(" + 1 / enlarge + ") translate(-" + shift + "%,-50%)",
                   fontFamily: fontFamily(o.font, o.variant),
                   fontWeight: o.variant?.weight || 400,
                   fontStyle: o.variant?.italic ? "italic" : "normal",
-                  fontSize: (100 * o.size) / W + "cqw",
+                  fontSize: (100 * o.size * enlarge) / W + "cqw",
                   lineHeight: o.line,
-                  letterSpacing: (100 * o.spacing) / W + "cqw",
+                  letterSpacing: (100 * o.spacing * enlarge) / W + "cqw",
                   wordSpacing:
                     o.font === "Correspondence" ? "0.17em" : "normal",
                   textAlign: o.align,
