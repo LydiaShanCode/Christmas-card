@@ -247,6 +247,10 @@ nav.editor-tools .b-button .tool-object {
 [aria-label="Games"] .tool-photo img {
   transform: scale(1.08);
 }
+/* The camera is wider than it is tall. Stand it on its side to match the other tools. */
+[aria-label="Upload photo"] .tool-photo img {
+  transform: rotate(-90deg);
+}
 nav.editor-tools > .b-button[data-variant="ghost"] {
   background: transparent;
   overflow: visible;
@@ -1058,7 +1062,7 @@ nav.editor-tools[data-page] {
   .editor-tools > [title="Draw"] { --span: .71; --size: 2.15; }
   .editor-tools > [title="Text"] { --span: 1.26; --size: 1.21; --offset: -.06; }
   .editor-tools > [title="Decorate"] { --span: 1.1; --size: 1.19; --offset: -.075; }
-  .editor-tools > [title="Upload photo"] { --span: 1.13; --size: 1.07; --offset: -.21; }
+  .editor-tools > [title="Upload photo"] { --span: .98; --size: 1.22; --offset: -.02; }
   .editor-tools > [title="Games"] { --span: 1.03; --size: 1.4; --offset: .01; }
   nav.editor-tools:not([data-page]) > .b-button .tool-object {
     --object: calc(var(--slot) * var(--size));
@@ -1116,15 +1120,13 @@ nav.editor-tools[data-page] {
     transform-origin: center;
   }
   .editor-tools > [title="Text"] { --offset: .03; }
-  .editor-tools > [title="Upload photo"] { --offset: .16; }
   nav.editor-tools:not([data-page]) > [title="Games"] .tool-object,
   nav.editor-tools:not([data-page]) > [title="Erase"] .tool-object {
     --object: calc(var(--slot) * 1.16);
   }
   nav.editor-tools:not([data-page]) > [title="Draw"],
   nav.editor-tools:not([data-page]) > [title="Erase"] { height: calc(.81 * var(--slot)); }
-  nav.editor-tools:not([data-page]) > [title="Text"],
-  nav.editor-tools:not([data-page]) > [title="Upload photo"] { height: calc(1.19 * var(--slot)); }
+  nav.editor-tools:not([data-page]) > [title="Text"] { height: calc(1.19 * var(--slot)); }
   nav.editor-tools:not([data-page]) > .b-button:is(.active,:active) .tool-object {
     transform: translateY(-24%) scale(1.32);
   }
