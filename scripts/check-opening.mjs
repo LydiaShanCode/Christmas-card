@@ -36,6 +36,7 @@ async function run([name, [change, next, skipFlip]]) {
   await page.goto(site + cardHash({ ...card, ...change }));
   await page.getByText("Click to open", { exact: true }).waitFor();
   assert.equal(await page.getByText("very special card").count(), 0);
+  assert.equal((await page.locator(".envelope").innerText()).trim(), "Click to open");
   await page.getByRole("button", { name: "Open card" }).click();
   await page.waitForSelector(".card.ready");
   const hint = page.locator(".opening-hint");

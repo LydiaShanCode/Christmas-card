@@ -103,7 +103,8 @@ const assert = require("node:assert/strict");
     const q = await browser.newPage({ viewport: { width: 390, height: 844 } });
     await q.goto(url);
     await q.locator('[aria-label="Bow wax seal"] .wax-die').waitFor();
-    assert.match(await q.locator(".envelope").innerText(), /Alex/);
+    // Names in older cards stay in the data but are never shown.
+    assert.doesNotMatch(await q.locator(".envelope").innerText(), /Alex|Jamie/);
     assert.equal(await q.locator(".recipient-gift").count(), 0);
     await q.locator(".envelope button").click();
     await q.locator(".unwrapping").waitFor({ state: "detached" });

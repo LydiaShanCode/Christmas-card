@@ -1625,12 +1625,6 @@ function App({draft, open}) {
               <>
                 {sealed && wax}
                 {stage !== 5 && <Stamp pressing={stage === 7} />}
-                <div className="mail-name">
-                  {doc.to}
-                  <br />
-                  {doc.address}
-                </div>
-                {doc.from && <small>From {doc.from}</small>}
               </>
             )}
           </div>
@@ -2006,13 +2000,6 @@ function App({draft, open}) {
           <div className="envelope ql-grain" data-loading={!ready || undefined}>
             <button
               style={{
-                "--address-ink":
-                  parseInt(doc.env.slice(1, 3), 16) * 0.299 +
-                    parseInt(doc.env.slice(3, 5), 16) * 0.587 +
-                    parseInt(doc.env.slice(5), 16) * 0.114 <
-                  145
-                    ? "#fff2dc"
-                    : "#252523",
                 backgroundColor: doc.env,
                 backgroundImage: envelopePaper,
                 "--stock": envelopePaper,
@@ -2024,12 +2011,6 @@ function App({draft, open}) {
               <div className="pocket-front" />
               <div className="pocket-flap" />
               {wax}
-              <div className="address">
-                {doc.to}
-                <br />
-                {doc.address}
-              </div>
-              <small>{doc.from && "From " + doc.from}</small>
             </button>
             <span className="open-hint" aria-hidden="true" onClick={ready ? openLetter : undefined}>Click to open</span>
           </div>

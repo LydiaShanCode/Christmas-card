@@ -359,33 +359,6 @@ main { --letter-width: min(60vw, 31dvh, 740px); }
     transform: translate(6%, -65%) scale(1.6);
   }
 }
-.stationery .mail-name,
-.stationery small {
-  position: absolute;
-  animation: address-letter var(--time) both;
-}
-@keyframes address-letter {
-  0%,
-  86% {
-    opacity: 0;
-  }
-  100% {
-    opacity: 1;
-  }
-}
-.mail-name {
-  inset: 76% 8% auto;
-  text-align: center;
-  overflow-wrap: anywhere;
-  font: 4.5cqw/1 "Mrs Saint Delafield";
-  max-height: 25%;
-  overflow: hidden;
-}
-.stationery small {
-  left: 4%;
-  bottom: 4%;
-  font-size: clamp(9px, 1.7cqw, 13px);
-}
 @media (prefers-reduced-motion: reduce) {
   .mailing .holder {
     --time: 0s;
