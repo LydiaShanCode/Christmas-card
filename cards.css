@@ -334,11 +334,12 @@ main section.preview:has(.keepsake) .holder {
   opacity: 0;
   filter: blur(8px);
 }
-/* TODO(Lydia): the menu currently snaps in. Make it blur in gently.
-   1. Inside a "prefers-reduced-motion: no-preference" media query, select
-      ".keepsake:not([data-waiting])".
-   2. Add a transition for opacity and filter. Try 600ms ease-out.
-   3. Add a delay of about 500ms so the card finishes turning first. */
+/* Blur the menu in once the card has finished turning. */
+@media (prefers-reduced-motion: no-preference) {
+  .keepsake:not([data-waiting]) {
+    transition: opacity 600ms 500ms ease-out, filter 600ms 500ms ease-out;
+  }
+}
 .keepsake {
   position: absolute;
   top: calc(106% + var(--actions-gap));
