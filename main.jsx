@@ -1574,7 +1574,7 @@ function App({draft, open}) {
           </div>
         </header>
       )}
-      {!preview && started && !library && !(mobile && panel === "Material") && <CardStack current={current} thumbnail={thumbnail}
+      {!preview && started && !library && <CardStack current={current} thumbnail={thumbnail}
         manage={()=>{keepCard();showLibrary(true);}} open={open} create={makeCard} />}
       {library && <MyCards current={current} template={initial}
         open={open} close={()=>showLibrary(false)}

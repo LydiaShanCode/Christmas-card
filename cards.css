@@ -239,7 +239,7 @@
   @keyframes unstack {
     from {
       opacity: 0;
-      transform: translateY(10px) scale(0.87);
+      transform: translateY(var(--unstack-from, 10px)) scale(0.87);
     }
   }
   .pile-grid span {
@@ -251,9 +251,24 @@
 }
 @media (max-width: 760px) {
   .card-corner {
-    --mini: 32px;
-    right: 14px;
-    bottom: calc(env(safe-area-inset-bottom) + clamp(52px, 18vw, 90px) + 12px);
+    /* Saved cards sit with the title, away from the tools that edit this one. */
+    --mini: 28px;
+    top: 6px;
+    right: auto;
+    bottom: auto;
+    left: 11px;
+  }
+  .card-corner .pile {
+    height: 48px;
+  }
+  .card-corner .pile-popover {
+    --unstack-from: -10px;
+    inset: 100% auto auto 0;
+    padding: 6px 0 0;
+    transform-origin: top left;
+  }
+  main:has(> .card-corner) .library-entry {
+    margin-left: 48px;
   }
   .pile-sheet .b-button {
     min-height: 44px;
@@ -475,5 +490,10 @@ main :is(.delivery, .keepsake) small {
   .keepsake small {
     top: auto;
     bottom: calc(100% + 8px);
+  }
+}
+@media (max-width: 350px) {
+  main:has(> .card-corner) .watermark {
+    display: none;
   }
 }
