@@ -42,6 +42,8 @@ import "@fontsource/pinyon-script/latin.css";
 import "@fontsource/caveat/latin.css";
 import { seal, publish, loadShort } from "./shortLinks";
 import { openingHint } from "./opening";
+import waxStag from "./wax-stag.png";
+import lace from "./round-lace.png";
 import { Keepsake } from "./Keepsake";
 import { cardHash, readCard, migrateLegacy } from "./sharedCard.js";
 import {
@@ -735,6 +737,12 @@ function App({draft, open}) {
         .map(o => document.fonts.load('100px ' + fontFamily(o.font, o.variant))),
       stagReady,
       plateReady,
+      // The sealed envelope appears once, so its images can't arrive late.
+      ...(recipient ? [waxStag, lace] : []).map(src => {
+        const image = new Image();
+        image.src = src;
+        return image.decode();
+      }),
       document.fonts.load('italic 100px "Exposure VAR"'),
       ...Object.values(fonts).map((f) =>
         document.fonts.load('100px "' + f + '"'),
@@ -1995,7 +2003,7 @@ function App({draft, open}) {
       )}
       {stage === 1 && (
         <>
-          <div className="envelope ql-grain">
+          <div className="envelope ql-grain" data-loading={!ready || undefined}>
             <button
               style={{
                 "--address-ink":
@@ -2023,7 +2031,7 @@ function App({draft, open}) {
               </div>
               <small>{doc.from && "From " + doc.from}</small>
             </button>
-            You’ve been sent a very special card
+            <span className="open-hint" aria-hidden="true" onClick={ready ? openLetter : undefined}>Click to open</span>
           </div>
         </>
       )}
@@ -2061,7 +2069,7 @@ function SharedCard() {
   },[]);
   if (result) return <App draft={result}/>;
   return <main className="ql-grain link-status">
-    {result===null ? <div role="status"><img src="/sealed-envelope.jpg" alt=""/>Opening your card…</div> :
+    {result===null ? <div role="status" aria-label="Opening your card" /> :
       <div role="alert">This card couldn’t be opened. Check the complete link. Shared cards expire after one year.
         <Button onClick={()=>location.reload()}>Retry</Button>
       </div>}

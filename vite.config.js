@@ -44,7 +44,7 @@ export default {
         const home = bundle["index.html"].source;
         this.emitFile({
           type: "asset", fileName: "open.html",
-          source: home.replaceAll("Best Christmas card maker", "You’ve been sent a very special card"),
+          source: home.replaceAll("Best Christmas card maker", "A special card awaits you"),
         });
       },
     },

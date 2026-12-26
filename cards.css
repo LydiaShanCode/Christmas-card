@@ -292,8 +292,21 @@ main .delivery {
 .link-status > div {
   width: min(340px, 85vw);
 }
-.link-status img {
-  width: 100%;
+/* Leave the paper empty while a card loads, then blur the envelope in once.
+   The background stays solid so the card behind it never shows. */
+.envelope[data-loading] > * {
+  opacity: 0;
+  filter: blur(12px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .envelope > * {
+    transition: opacity 700ms ease-out, filter 700ms ease-out;
+  }
+}
+.open-hint {
+  font: var(--text-large);
+  color: light-dark(#706f6a, #dce2d9);
+  cursor: pointer;
 }
 /* Reserve space for the lace and controls even in landscape. The opening hint
    borrows that space until the controls appear, so the card never shifts. */
