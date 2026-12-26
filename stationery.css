@@ -270,6 +270,24 @@ main { --letter-width: min(60vw, 31dvh, 740px); }
   mask: var(--impression) center / contain no-repeat;
   background: linear-gradient(145deg, #ffbead, #da5249 48%, #a72927);
 }
+/* The monogram is already lit, so show it as is. */
+.wax-monogram {
+  inset: 13.2% 13.4% 11% 10.8%; /* Reaches the ring, hiding the photographed stag. */
+  /* Clear, saturated wax like the photographed seal. */
+  background: radial-gradient(
+    ellipse at 34% 28%,
+    color-mix(in srgb, var(--seal-color), #b80000 50%),
+    color-mix(in srgb, var(--seal-color), #8c0000 55%) 55%,
+    color-mix(in srgb, var(--seal-color), #500000 55%)
+  );
+  box-shadow: inset 1px 2px 4px #2b000059;
+}
+.wax-monogram > span {
+  inset: 0;
+  background: var(--impression) center / contain no-repeat;
+  filter: none;
+}
+.wax-monogram > span::before { content: none; }
 .stationery .seal {
   animation: pool-wax var(--time) both;
 }

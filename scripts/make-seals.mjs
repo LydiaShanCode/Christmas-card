@@ -24,16 +24,12 @@ try {
   });
   await page.goto(site);
   await page.evaluate(async (names) => {
-    const { drawMonogram } = await import("/monogram.js");
+    const { waxMonogram } = await import("/monogram.js");
     await document.fonts.load('100px "Exposure VAR"');
     for (const name of names) {
-      const canvas = Object.assign(document.createElement("canvas"), { width: 256, height: 256 });
-      const c = canvas.getContext("2d");
-      c.translate(128, 128);
-      drawMonogram(c, name, 240);
       const cell = document.createElement("span");
       cell.className = "cell";
-      cell.innerHTML = `<span class="wax-face" style="--wax:transparent"><span class="wax-die" style="--seal-color:#921518"><span style="--impression:url(${canvas.toDataURL()})"></span></span></span>`;
+      cell.innerHTML = `<span class="wax-face" style="--wax:transparent"><span class="wax-die wax-monogram" style="--seal-color:#921518"><span style="--impression:url(${waxMonogram(name).toDataURL()})"></span></span></span>`;
       document.body.append(cell);
     }
     const wax = new Image();
