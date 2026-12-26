@@ -3,7 +3,7 @@ import { chromium } from "playwright";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
 const site = "http://seals.test/";
-const types = { css: "text/css", png: "image/png", jpg: "image/jpeg", ttf: "font/ttf", js: "text/javascript", svg: "image/svg+xml" };
+const types = { css: "text/css", png: "image/png", jpg: "image/jpeg", ttf: "font/ttf", woff2: "font/woff2", js: "text/javascript", svg: "image/svg+xml" };
 const alphabet = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"];
 const names = alphabet.flatMap((a) => [a, ...alphabet.map((b) => a + b)]);
 const browser = await chromium.launch();
@@ -15,7 +15,7 @@ try {
       return route.fulfill({
         contentType: "text/html",
         body: `<!doctype html><link rel="stylesheet" href="/stationery.css"><style>
-          @font-face { font-family: "Exposure VAR"; src: url("/fonts/ExposureTrialVAR.ttf"); }
+          @font-face { font-family: "Great Vibes"; src: url("/node_modules/@fontsource/great-vibes/files/great-vibes-latin-400-normal.woff2"); }
           body { margin: 0; background: transparent; display: grid; grid-template-columns: repeat(27, 120px); }
           span { display: block; } .cell { width: 120px; height: 120px; }
         </style>`,
@@ -25,7 +25,8 @@ try {
   await page.goto(site);
   await page.evaluate(async (names) => {
     const { waxMonogram } = await import("/monogram.js");
-    await document.fonts.load('100px "Exposure VAR"');
+    const [script] = await document.fonts.load('100px "Great Vibes"');
+    if (script?.status !== "loaded") throw Error("The seal's script font didn't load");
     for (const name of names) {
       const cell = document.createElement("span");
       cell.className = "cell";
