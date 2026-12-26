@@ -38,19 +38,23 @@ export function SenderStep({ name, seal }) {
         seal(value);
       }}
     >
-      <Input
-        value={value}
-        onChange={(e) => setValue(e.target.value)}
-        onBlur={() => setFinished(named)}
-        placeholder="Your name"
-        aria-label="Your name"
-        autoComplete="name"
-        autoCapitalize="words"
-        enterKeyHint="done"
-        maxLength={40}
-        autoFocus={matchMedia("(pointer: fine)").matches}
-      />
-      <Button type="submit" variant="secondary" data-shown={(named && finished) || undefined}>Seal envelope</Button>
+      {/* Phones only show their own cursor after a tap, so draw one until then. */}
+      <div className="sender-name" data-empty={!value || undefined}>
+        <Input
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          onBlur={() => setFinished(named)}
+          placeholder="Your name"
+          aria-label="Your name"
+          autoComplete="name"
+          autoCapitalize="words"
+          enterKeyHint="done"
+          maxLength={40}
+          autoFocus={matchMedia("(pointer: fine)").matches}
+        />
+        {!value && <span className="sender-prompt" aria-hidden="true">Your name</span>}
+      </div>
+      <Button type="submit" variant="secondary" className="seal-button" data-shown={(named && finished) || undefined}>Seal envelope</Button>
     </form>
   );
 }
