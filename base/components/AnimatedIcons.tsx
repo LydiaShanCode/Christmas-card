@@ -19,7 +19,7 @@ function ShareMark({ done, send }: { done: boolean; send: boolean }) {
     </g>}
     <g className="b-share-joint">
       <path d="M0 0h6.4" />
-      <path d="M0 0h6.4" />
+      <path d="M0 0h14.08" />
     </g>
   </g>
 }
