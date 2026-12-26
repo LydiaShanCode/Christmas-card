@@ -24,7 +24,7 @@ function blur(source, radius) {
 function letters(text) {
   const canvas = Object.assign(document.createElement("canvas"), { width: N, height: N });
   const c = canvas.getContext("2d", { willReadFrequently: true });
-  const family = 'px "Exposure VAR", Georgia, serif';
+  const family = 'px "Great Vibes", "Exposure VAR", Georgia, serif';
   c.fillStyle = c.strokeStyle = "white";
   c.lineJoin = "round";
   c.font = 100 + family;
@@ -32,13 +32,13 @@ function letters(text) {
   const width = box.actualBoundingBoxLeft + box.actualBoundingBoxRight;
   const height = box.actualBoundingBoxAscent + box.actualBoundingBoxDescent;
   // Fit the letters inside the round face.
-  const scale = Math.min((N * 0.68) / width, (N * 0.52) / height);
+  const scale = Math.min((N * 0.78) / width, (N * 0.6) / height);
   c.font = 100 * scale + family;
   box = c.measureText(text);
   const x = (N + box.actualBoundingBoxLeft - box.actualBoundingBoxRight) / 2;
   const y = (N + box.actualBoundingBoxAscent - box.actualBoundingBoxDescent) / 2;
-  // Molten wax can't hold hairlines, so round and thicken them.
-  c.lineWidth = N * 0.03;
+  // Molten wax can't hold the script's hairlines, so round and thicken them.
+  c.lineWidth = N * 0.02;
   c.strokeText(text, x, y);
   c.fillText(text, x, y);
   return c;
