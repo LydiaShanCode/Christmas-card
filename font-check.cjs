@@ -73,6 +73,7 @@ const assert = require("node:assert/strict");
     assert.equal(await state(), "local:Avenir Next");
     await button("Done editing").click();
     await button("Send").click();
+    await p.getByLabel("Your name").fill("Robin Lee");
     await button("Seal envelope").click();
     await p.locator(".delivery").waitFor();
     await p.locator(".delivery").waitFor();

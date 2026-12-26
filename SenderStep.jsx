@@ -1,5 +1,6 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Button, Input } from "./base";
+import { cleanName } from "./sender";
 
 const remembered = "imprint-sender";
 function lastName() {
@@ -13,11 +14,20 @@ function lastName() {
 // Ask who the card is from just before the wax is stamped with their initials.
 export function SenderStep({ name, seal }) {
   const [value, setValue] = useState(() => name ?? lastName());
+  const named = !!cleanName(value);
+  const [finished, setFinished] = useState(named);
+  // Offer the seal once typing pauses, then keep it while there is a name.
+  useEffect(() => {
+    if (!named) return setFinished(false);
+    const pause = setTimeout(() => setFinished(true), 700);
+    return () => clearTimeout(pause);
+  }, [value, named]);
   return (
     <form
       className="sender-step"
       onSubmit={(e) => {
         e.preventDefault();
+        if (!named) return;
         try {
           localStorage.setItem(remembered, value.trim());
         } catch {
@@ -28,20 +38,19 @@ export function SenderStep({ name, seal }) {
         seal(value);
       }}
     >
-      <label>
-        <span>From:</span>
-        <Input
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          placeholder="Your name"
-          autoComplete="name"
-          autoCapitalize="words"
-          enterKeyHint="done"
-          maxLength={40}
-          autoFocus={matchMedia("(pointer: fine)").matches}
-        />
-      </label>
-      <Button type="submit" variant="secondary">Seal envelope</Button>
+      <Input
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        onBlur={() => setFinished(named)}
+        placeholder="Your name"
+        aria-label="Your name"
+        autoComplete="name"
+        autoCapitalize="words"
+        enterKeyHint="done"
+        maxLength={40}
+        autoFocus={matchMedia("(pointer: fine)").matches}
+      />
+      <Button type="submit" variant="secondary" data-shown={(named && finished) || undefined}>Seal envelope</Button>
     </form>
   );
 }

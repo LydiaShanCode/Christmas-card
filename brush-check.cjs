@@ -76,6 +76,7 @@ const assert = require("node:assert/strict");
     const click = (name) =>
       p.getByRole("button", { name, exact: true }).click();
     await click("Send");
+    await p.getByLabel("Your name").fill("Robin Lee");
     await click("Seal envelope");
     await p.locator(".delivery").waitFor();
     await p.evaluate(()=>Object.defineProperty(navigator,"clipboard",{value:undefined}));

@@ -28,6 +28,7 @@ try {
   assert.equal(await p.locator(".material-trigger").getAttribute("aria-label"), "Material: Embroidered cardstock");
   assert.equal(await p.locator(".pile").count(), 0);
   await click("Send");
+  await p.getByLabel("Your name").fill("Robin Lee");
   await click("Seal envelope");
   await click("Copy link");
   await p.getByText("Link copied").waitFor();
@@ -45,6 +46,7 @@ try {
   await p.reload();
   await ready("Sarah");
   await click("Send");
+  await p.getByLabel("Your name").fill("Robin Lee");
   await click("Seal envelope");
   await click("Copy link");
   await p.getByText("Link copied").waitFor();
@@ -117,6 +119,7 @@ try {
   assert.equal(await stock.getAttribute("aria-label"), "Material: Scalloped cardstock");
   assert.ok(await redo.isDisabled());
   await click("Send");
+  await p.getByLabel("Your name").fill("Robin Lee");
   await click("Seal envelope");
   await click("Copy link");
   await p.getByText("Link copied").waitFor();

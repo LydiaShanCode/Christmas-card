@@ -537,30 +537,29 @@ section.mailing:not(.unwrapping) {
   gap: 16px;
   z-index: 6;
 }
-.sender-step label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font: 400 18px/28px var(--font-sans);
-  color: var(--text-primary);
-}
 .sender-step .b-input {
-  width: 180px;
+  width: 220px;
   height: 44px;
   padding: 0;
   border-width: 0 0 1px;
   border-radius: 0;
   background: none !important;
-  box-shadow: none;
+  box-shadow: none !important;
 }
-.sender-step .b-input .b-input__field { font: inherit; }
+.sender-step .b-input .b-input__field {
+  font: 400 18px/28px var(--font-sans);
+  color: var(--text-primary);
+  text-align: center;
+}
 .sender-step .b-input__field::placeholder { color: light-dark(#8b8a85, #a9aea6); }
+/* Hold the button's space so nothing moves when it appears. */
 .sender-step .b-button { min-height: 44px; }
+.sender-step .b-button:not([data-shown]) { visibility: hidden; opacity: 0; }
 @media (prefers-reduced-motion: no-preference) {
   .sender-step { animation: delivery-in .28s ease-out both; }
+  .sender-step .b-button[data-shown] { animation: delivery-in .28s ease-out both; }
 }
-/* With the phone keyboard open, keep the button beside the name. */
+/* Keep the button above the phone keyboard. */
 @container (max-height: 360px) {
-  .sender-step { grid-auto-flow: column; justify-content: center; gap: 12px; width: 94vw; }
-  .sender-step .b-input { width: 140px; }
+  .sender-step { gap: 6px; }
 }

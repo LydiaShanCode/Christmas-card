@@ -56,6 +56,7 @@ const assert = require("node:assert/strict");
     await click("Select");
     await check(() => card.click({ position: { x: 120, y: 60 } }));
     await click("Send");
+    await p.getByLabel("Your name").fill("Robin Lee");
     await click("Seal envelope");
     await check(async () => {
     await p.locator(".delivery").waitFor();

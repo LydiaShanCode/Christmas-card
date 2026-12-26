@@ -66,6 +66,7 @@ const assert = require("node:assert/strict");
       assert.ok(giftBox.x + giftBox.width > card.x + card.width + 12);
     }
     await click("Send");
+    await p.getByLabel("Your name").fill("Robin Lee");
     await click("Seal envelope");
     await click("Copy link");
     const link = await p.evaluate(() => window.copied);

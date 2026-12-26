@@ -37,6 +37,8 @@ const assert = require("node:assert/strict");
     await p.clock.fastForward(880);
     await p.waitForSelector(".packing");
     await p.clock.fastForward(1240);
+    await p.getByLabel("Your name").fill("Robin Lee");
+    await p.clock.fastForward(710);
     await p.getByRole("button", { name: "Seal envelope" }).evaluate(el=>el.click());
     await p.waitForFunction(
       () => document.querySelector(".stamp-tool canvas")?.width >= 480,
