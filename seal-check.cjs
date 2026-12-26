@@ -78,16 +78,18 @@ const assert = require("node:assert/strict");
         const a = back.getBoundingClientRect(), b = front.getBoundingClientRect();
         const visible = layer => getComputedStyle(layer.querySelector(".pocket-flap")).visibility === "visible";
         samples.push([b.width, Math.abs(a.top-b.top), visible(back), visible(front)]);
-      } while (!holder.classList.contains("stamped") && samples.length < 180);
+      } while (!document.querySelector(".sender-step") && samples.length < 180);
       return samples;
     });
     for (const [width, gap, back, front] of frames) {
       assert.ok(Math.abs(width-openWidth)<1 && gap<1, "Envelope shifted during sealing");
       assert.notEqual(back,front,"Exactly one flap should be visible");
     }
+    await p.getByLabel("Your name").fill("Robin Lee");
+    await click("Seal envelope");
     await p.waitForSelector(".delivery");
     await p.screenshot({ path: "/tmp/share-sealed.png" });
-    await p.locator('[aria-label="Bow wax seal"] .wax-die').waitFor();
+    await p.locator('[aria-label="RL wax seal"] .wax-die').waitFor();
     assert.equal(await p.evaluate(() => window.shared), undefined);
     assert.equal(await p.locator(".gift-editor, .gift-slot").count(), 0);
     await click("Share card");
@@ -102,8 +104,9 @@ const assert = require("node:assert/strict");
     await p.evaluate(() => delete navigator.share);
     const q = await browser.newPage({ viewport: { width: 390, height: 844 } });
     await q.goto(url);
-    await q.locator('[aria-label="Bow wax seal"] .wax-die').waitFor();
-    assert.match(await q.locator(".envelope").innerText(), /Alex/);
+    await q.locator('[aria-label="RL wax seal"] .wax-die').waitFor();
+    // Names in older cards stay in the data but are never shown.
+    assert.doesNotMatch(await q.locator(".envelope").innerText(), /Alex|Jamie/);
     assert.equal(await q.locator(".recipient-gift").count(), 0);
     await q.locator(".envelope button").click();
     await q.locator(".unwrapping").waitFor({ state: "detached" });
@@ -130,6 +133,8 @@ const assert = require("node:assert/strict");
     await p.getByRole("menuitem", { name: "Remove gift card" }).click();
     assert.equal(await p.locator(".gift-peek:visible").count(), 0);
     await click("Send");
+    await p.getByLabel("Your name").fill("Robin Lee");
+    await click("Seal envelope");
     await p.locator(".delivery").waitFor({ timeout: 1800 });
     assert.equal(await p.locator(".pocket .seal").isVisible(), true);
     await click("Back");
@@ -145,11 +150,13 @@ const assert = require("node:assert/strict");
     await p.reload();
     await p.waitForSelector(".card.ready");
     await click("Send");
+    await p.getByLabel("Your name").fill("Robin Lee");
+    await click("Seal envelope");
     await click("Share card");
     await p.getByRole("button",{name:"Copied"}).waitFor();
     await p.locator(".delivery").waitFor();
     await p.screenshot({ path: "/tmp/share-mobile.png" });
-    await p.getByLabel("Stag wax seal").waitFor();
+    await p.getByLabel("RL wax seal").waitFor();
     assert.deepEqual(errors, []);
     console.log(
       "Sealing, clipboard sharing, recipient link, mobile reduced motion and editing passed",

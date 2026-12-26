@@ -1,3 +1,4 @@
+import { drawMonogram } from "./monogram";
 import { cutScallops, embossScallops } from "./scalloped";
 import { cutLace, uptake } from "./embroidered";
 import { carvedStill, carving } from "./cartouche";
@@ -269,9 +270,13 @@ function printMotif(c, kind, size) {
 }
 
 // Use the same engraving plate as the artwork, at wax-stamp scale.
-export function waxImpression(kind) {
+export function waxImpression(kind, monogram) {
   const c = canvas(256, 256);
   c.translate(128, 128);
+  if (monogram) {
+    drawMonogram(c, monogram, 240);
+    return c.canvas.toDataURL();
+  }
   c.strokeStyle = "white";
   if (kind === "Border") frame(c, true);
   else if (plate) printMotif(c, kind, 240);

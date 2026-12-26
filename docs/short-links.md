@@ -4,6 +4,8 @@
 
 Both hostnames serve the same build. Copied links stay on the origin where the card was made, so cards from christmas-card.lydiashan.com open there. Keep the pages.dev deployment online for links sent before this change. VITE_RECIPIENT_ORIGIN now only sets where link preview images load from. Only photos require an upload. Each browser calls /api/cards on its own origin. The Pages Function reads and writes encrypted bytes through the private CARDS binding.
 
+The sender's name travels in the visible part of the link (`?from=Lydia`) because messaging apps never send anything after `#`. On Pages, [linkPreview.js](../linkPreview.js) uses it to write “Lydia sent you a card” and pick a photo from `/seals/`. `npm run build:pages` creates those photos with [make-seals.mjs](../scripts/make-seals.mjs). Links made before names were added, or with initials outside A–Z, the preview shows the stag seal.
+
 1. Create a private R2 Standard bucket matching wrangler.jsonc and configure lifecycle deletion after 367 days. The function rejects reads after one calendar year. Monitor storage and write usage. Local burst counters reset per isolate and do not cap total costs.
 2. Cloudflare assigned https://christmascard-37z.pages.dev to the christmascard project. Run npm run build:pages for this project. Use Node 22.13 or newer. Build with VITE_RECIPIENT_ORIGIN set to the assigned HTTPS origin without a trailing slash, then deploy dist from the repo root so functions/api/cards.js is included. Use a separate bucket if enabling remote previews.
 3. Verify a photo round trip on the Pages address. Add christmas-card.lydiashan.com under Pages custom domains and follow its DNS instructions for that subdomain only. Verify both types of copied links in a second browser. Keep previous deployments accessible for older links. Local drafts remain on their original browser origin.
@@ -32,7 +34,7 @@ The current `#card=` fragment carries the whole compressed card, including JPEGs
 1. Editing stays local. On Send, explain that sharing saves an encrypted copy and anyone with the complete link can open it. Start preparing the snapshot during sealing after the sender opts in.
 2. Enable Share card once storage confirms the save. If sealing finishes first, show “Preparing your link…” using Quiet Luxury controls. Keep the final tap available to invoke native sharing directly.
 3. Share only the URL. Where native sharing is unavailable, copy just the URL and offer manual copy if clipboard access fails. Cancelling the sheet leaves the link ready. Retry and repeat taps reuse the same snapshot.
-4. Opening the link shows the same red envelope and wax seal. Load the card in the background. Keep names, photos, messages and gift details out of preview metadata.
+4. Opening the link shows the same red envelope and wax seal. Load the card in the background. The preview may show only the sender's name and initials, which they type before sealing. Keep photos, messages and gift details out of preview metadata.
 5. Later edits produce a new link on the next send. Previously sent cards remain unchanged. No accounts, visible version numbers or changes to the editor tools.
 
 ## Proposed implementation

@@ -25,9 +25,11 @@ try {
   });
   await p.goto(server.resolvedUrls.local[0]);
   await p.waitForSelector(".card.ready");
-  assert.equal(await p.locator(".material-trigger").getAttribute("aria-label"), "Material: Scalloped cardstock");
+  assert.equal(await p.locator(".material-trigger").getAttribute("aria-label"), "Material: Embroidered cardstock");
   assert.equal(await p.locator(".pile").count(), 0);
   await click("Send");
+  await p.getByLabel("Your name").fill("Robin Lee");
+  await click("Seal envelope");
   await click("Copy link");
   await p.getByText("Link copied").waitFor();
   await click("Back");
@@ -44,6 +46,8 @@ try {
   await p.reload();
   await ready("Sarah");
   await click("Send");
+  await p.getByLabel("Your name").fill("Robin Lee");
+  await click("Seal envelope");
   await click("Copy link");
   await p.getByText("Link copied").waitFor();
   const link = await p.evaluate(() => navigator.clipboard.readText());
@@ -51,7 +55,7 @@ try {
   assert.ok(new URL(link).hash.startsWith("#card="));
   const doc = readCard(new URL(link).hash);
   assert.equal(doc.m, 7);
-  assert.equal(doc.scalloped, true);
+  assert.equal(doc.embroidered, true);
   assert.ok(doc.pages.flat().some((o) => o.kind === "Stag"));
   assert.ok(doc.pages.flat().every((o) => !o.text && !o.photo && !o.pts));
   assert.ok(!JSON.stringify(doc).includes("Sarah"));
@@ -89,7 +93,7 @@ try {
   await p.fill("dialog input", "Blank");
   await click("Create card");
   await ready("Blank");
-  assert.equal(await p.locator(".material-trigger").getAttribute("aria-label"), "Material: Scalloped cardstock");
+  assert.equal(await p.locator(".material-trigger").getAttribute("aria-label"), "Material: Embroidered cardstock");
   await click("My cards");
   await click("Manage cards");
   await click("Delete Blank");
@@ -99,7 +103,7 @@ try {
   const undo = p.getByRole("button", { name: "Undo", exact: true });
   const redo = p.getByRole("button", { name: "Redo", exact: true });
   const stock = p.locator(".material-trigger");
-  assert.equal(await stock.getAttribute("aria-label"), "Material: Scalloped cardstock");
+  assert.equal(await stock.getAttribute("aria-label"), "Material: Embroidered cardstock");
   await stock.click();
   assert.equal(await p.getByRole("menuitemradio", { name: "Pearl", exact: true }).count(), 0);
   await p.getByRole("menuitemradio", { name: "Carved pearl", exact: true }).click();
@@ -115,6 +119,8 @@ try {
   assert.equal(await stock.getAttribute("aria-label"), "Material: Scalloped cardstock");
   assert.ok(await redo.isDisabled());
   await click("Send");
+  await p.getByLabel("Your name").fill("Robin Lee");
+  await click("Seal envelope");
   await click("Copy link");
   await p.getByText("Link copied").waitFor();
   const scalloped = await p.evaluate(() => navigator.clipboard.readText());

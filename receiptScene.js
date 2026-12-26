@@ -1,5 +1,6 @@
 import { envelopeStock } from "./cardstock";
 import { waxImpression } from "./render";
+import { initials } from "./sender";
 import waxUrl from "./wax-stag.png";
 import laceUrl from "./round-lace.png";
 import giftUrl from "./tools/gift.png";
@@ -38,12 +39,13 @@ const ease = (t, start, end) => {
 // Use the editor's paper and wax artwork. Cache the folded pieces so a frame
 // only needs to move the flap, pocket and letter in their respective planes.
 export async function receiptScene(ctx, doc, motif) {
+  const monogram = initials(doc.sender);
   const [wax, lace, grain, gift, die] = await Promise.all([
     image(waxUrl),
     image(laceUrl),
     image(grainUrl),
     doc.gift && image(giftUrl),
-    motif !== "Stag" && image(waxImpression(motif)),
+    (monogram || motif !== "Stag") && image(waxImpression(motif, monogram)),
   ]);
   const bg = layer(ctx.canvas.width, ctx.canvas.height);
   bg.fillStyle = getComputedStyle(

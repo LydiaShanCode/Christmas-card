@@ -400,20 +400,6 @@ input[type="color"] {
   }
 }
 
-.envelope .address {
-  position: absolute;
-  inset: 62% 7% auto;
-  overflow-wrap: anywhere;
-  line-height: 1;
-  max-height: 29%;
-  overflow: auto;
-}
-.envelope button small {
-  position: absolute;
-  bottom: 5%;
-  left: 4%;
-  font: 500 11px var(--font-sans);
-}
 .grid .b-button {
   height: 72px;
 }
@@ -452,11 +438,6 @@ input[type="color"] {
 }
 .exitMail button {
   gap: 6px;
-}
-.envelope .address {
-  top: 76%;
-  font-size: min(4vw, 31px);
-  max-height: 21%;
 }
 .card.metal {
   border-radius: 5% / 4%;
@@ -514,10 +495,6 @@ input[type="color"] {
   cursor: grabbing !important;
 }
 
-.envelope .address,
-.envelope button small {
-  color: var(--address-ink);
-}
 @media (prefers-reduced-motion: reduce) {
   main {
     transition: none;

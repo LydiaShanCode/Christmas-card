@@ -52,6 +52,8 @@ const assert = require("node:assert/strict");
     await p.reload();
     await p.waitForSelector(".card.ready");
     await button("Send").click();
+    await p.getByLabel("Your name").fill("Robin Lee");
+    await button("Seal envelope").click();
     await p.waitForTimeout(3700);
     assert.equal(await pixels(), final);
     await p.locator(".delivery").waitFor();
