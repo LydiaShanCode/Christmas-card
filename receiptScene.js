@@ -110,13 +110,14 @@ export async function receiptScene(ctx, doc, motif) {
   );
   if (die) {
     const color = seal.createRadialGradient(75, 65, 6, 100, 100, 74);
-    color.addColorStop(0, doc.wax);
-    color.addColorStop(1, "#500404");
+    color.addColorStop(0, monogram && doc.wax === "#921518" ? "#a50b0c" : doc.wax);
+    color.addColorStop(1, monogram ? "#760608" : "#500404");
     seal.fillStyle = color;
     seal.beginPath();
-    seal.arc(100, 100, 72, 0, Math.PI * 2);
+    seal.arc(monogram ? 97.5 : 100, monogram ? 102.2 : 100, monogram ? 75.8 : 72, 0, Math.PI * 2);
     seal.fill();
-    seal.drawImage(tint(die, "#e68b79", "source-in"), 34, 34, 132, 132);
+    if (monogram) seal.drawImage(die, 21.7, 26.4, 151.6, 151.6);
+    else seal.drawImage(tint(die, "#e68b79", "source-in"), 34, 34, 132, 132);
   }
 
   function letter(drawCard) {

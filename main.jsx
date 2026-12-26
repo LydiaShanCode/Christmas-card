@@ -1479,7 +1479,7 @@ function App({draft, open}) {
         style={{ "--wax": doc.wax === red ? "transparent" : doc.wax }}
       >
         {impression && (
-          <span className="wax-die" style={{ "--seal-color": doc.wax }}>
+          <span className={monogram ? "wax-die wax-monogram" : "wax-die"} style={{ "--seal-color": doc.wax }}>
             <span style={{ "--impression": "url(" + impression + ")" }} />
           </span>
         )}
