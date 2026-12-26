@@ -295,24 +295,54 @@ main .delivery {
 .link-status img {
   width: 100%;
 }
-/* Reserve space for the lace, flip hint and controls even in landscape. */
+/* Reserve space for the lace and controls even in landscape. The opening hint
+   borrows that space until the controls appear, so the card never shifts. */
 main section.preview:has(.keepsake) {
   --actions-gap: 20px;
-  --hint-height: 0px;
-  bottom: calc(64px + var(--hint-height) + env(safe-area-inset-bottom));
-}
-main section.preview:has(.keepsake):has(.flip-hint) {
-  --hint-height: 44px;
+  bottom: calc(64px + env(safe-area-inset-bottom));
 }
 main section.preview:has(.keepsake) .holder {
-  max-width: min(69vw, calc((100dvh - 110px - var(--hint-height) - env(safe-area-inset-bottom)) / 1.42));
+  max-width: min(69vw, calc((100dvh - 110px - env(safe-area-inset-bottom)) / 1.42));
 }
-.holder:has(.keepsake) .flip-hint {
-  top: 106%;
+.opening-hint {
+  position: absolute;
+  /* 106% clears the lace. */
+  top: calc(106% + var(--actions-gap));
+  left: 50%;
+  translate: -50% 0;
+  white-space: nowrap;
+  font: var(--text-large);
+  color: light-dark(#706f6a, #dce2d9);
+}
+.opening-hint > * {
+  display: block;
+  font: inherit;
+  color: inherit;
+  /* Wait for the card to settle or finish turning. */
+  animation: hint-in 500ms 450ms ease-out backwards;
+}
+/* Keep a comfortable tap target without moving the words. */
+.opening-hint > button {
+  padding: 10px 16px;
+  margin: -10px -16px;
+}
+@keyframes hint-in {
+  from { opacity: 0; filter: blur(4px); }
+}
+.keepsake[data-waiting] {
+  visibility: hidden;
+  opacity: 0;
+  filter: blur(8px);
+}
+/* Blur the menu in once the card has finished turning. */
+@media (prefers-reduced-motion: no-preference) {
+  .keepsake:not([data-waiting]) {
+    transition: opacity 600ms 500ms ease-out, filter 600ms 500ms ease-out;
+  }
 }
 .keepsake {
   position: absolute;
-  top: calc(106% + var(--actions-gap) + var(--hint-height));
+  top: calc(106% + var(--actions-gap));
   left: 50%;
   translate: -50% 0;
   width: max-content;
@@ -382,7 +412,7 @@ main :is(.delivery, .keepsake) small {
     --bar-pad: clamp(12px, 2.5dvh, 24px);
     --action-height: 68px;
     --alert-height: 0px;
-    bottom: calc(var(--hint-height) + var(--action-height) + 2 * var(--bar-pad)
+    bottom: calc(var(--action-height) + 2 * var(--bar-pad)
       + var(--alert-height) + env(safe-area-inset-bottom));
   }
   main section.preview:not(.mailing):has(.keepsake [role="alert"]) {
@@ -392,7 +422,7 @@ main :is(.delivery, .keepsake) small {
     max-width: min(69vw, calc((100cqh - 20px) / 1.42));
   }
   .keepsake {
-    top: calc(50% + 50cqh + var(--hint-height) + var(--bar-pad) + var(--alert-height));
+    top: calc(50% + 50cqh + var(--bar-pad) + var(--alert-height));
     max-width: 94vw;
     box-sizing: border-box;
     padding: 6px 10px;

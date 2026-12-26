@@ -1213,3 +1213,10 @@ nav.editor-tools[data-page] {
 .card.metal.repousse { background: transparent; box-shadow: none; }
 .card.metal.repousse::before, .card.metal.repousse::after { content: none; }
 .card.metal.repousse > canvas:first-child { clip-path: var(--pearl-outline); }
+
+/* iOS zooms the page when a focused input's text is below 16px. */
+@media (pointer: coarse) {
+  .b-input .b-input__field {
+    font-size: 16px;
+  }
+}

@@ -40,7 +40,8 @@ import * as I from "lucide-react";
 import "@fontsource/great-vibes/latin.css";
 import "@fontsource/pinyon-script/latin.css";
 import "@fontsource/caveat/latin.css";
-import { seal, publish, loadShort, recipientOrigin } from "./shortLinks";
+import { seal, publish, loadShort } from "./shortLinks";
+import { openingHint } from "./opening";
 import { Keepsake } from "./Keepsake";
 import { cardHash, readCard, migrateLegacy } from "./sharedCard.js";
 import {
@@ -470,6 +471,8 @@ function App({draft, open}) {
     giftTarget = useRef(null),
     [unlocked, unlock] = use(false),
     [reward, showReward] = use(false),
+    [flipped, setFlipped] = use(false),
+    [giftSeen, setGiftSeen] = use(false),
     [link, U] = use(""),
     [msg, M] = use(""),
     [saved, A] = use(true),
@@ -1171,6 +1174,14 @@ function App({draft, open}) {
     const timer = setTimeout(() => showReward(true), 1200);
     return () => clearTimeout(timer);
   }, [unlocked]);
+  useEffect(() => { if (recipient && !stage && side) setFlipped(true); }, [stage, side]);
+  useEffect(() => { if (reward) setGiftSeen(true); }, [reward]);
+  const hint = openingHint({
+    // There is nothing to turn over for when the back is blank.
+    flipped: flipped || !pages[1].length,
+    gift: destination, locked, won: unlocked, giftSeen,
+    gameHere: list.some(isGame),
+  });
   function openGift(element, angle) {
     const {x,y,width,height} = element.getBoundingClientRect();
     setGiftOrigin({x,y,width,height,angle});
@@ -1195,9 +1206,9 @@ function App({draft, open}) {
   }
   const storePhotoCard = useShortLinks && pages.some(face => face.some(item => item.kind === "Photo"));
   async function linkForCard(signal) {
-    if (!storePhotoCard) return {url:recipientOrigin()+"/open"+cardHash(cardPayload())};
+    if (!storePhotoCard) return {url:location.origin+"/open"+cardHash(cardPayload())};
     const last = current.current;
-    if (!last.edited && last.url?.startsWith(recipientOrigin()+"/c/") && last.expires>Date.now()) return last;
+    if (!last.edited && last.url?.startsWith(location.origin+"/c/") && last.expires>Date.now()) return last;
     if (snapshot.current?.doc !== doc || snapshot.current.expires <= Date.now()) {
       snapshot.current = {doc, ...await seal(cardPayload())};
     }
@@ -1804,9 +1815,14 @@ function App({draft, open}) {
               <div key={g} className={g} />
             ))}
           </div>
-          {recipient && !stage && !reward && <Keepsake onReplay={replayLetter} doc={doc} motif={motif} ready={ready}/>}
-          {locked && !stage && (
-            <Pressable className="flip-hint" onClick={flipCard}>Click to flip card</Pressable>
+          {recipient && !stage && <Keepsake waiting={hint !== null || reward} onReplay={replayLetter} doc={doc} motif={motif} ready={ready}/>}
+          {recipient && !stage && (
+            <div className="opening-hint" role="status">
+              {/* A new key replays the fade each time the words change. */}
+              {!reward && hint && (hint.startsWith("Flip")
+                ? <Pressable key={hint} onClick={flipCard}>{hint}</Pressable>
+                : <span key={hint}>{hint}</span>)}
+            </div>
           )}
         </div>
       </section>

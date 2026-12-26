@@ -159,7 +159,7 @@ async function record(doc, motif) {
     gpu?.dispose();
   }
 }
-export function Keepsake({ doc, motif, ready, onReplay }) {
+export function Keepsake({ doc, motif, ready, onReplay, waiting }) {
   const [busy, setBusy] = useState(false);
   const [failed, fail] = useState(false);
   const [video, setVideo] = useState(null);
@@ -199,7 +199,7 @@ export function Keepsake({ doc, motif, ready, onReplay }) {
     }
   }
   return (
-    <div className="keepsake" role="group" aria-label="Card actions">
+    <div className="keepsake" data-waiting={waiting || undefined} role="group" aria-label="Card actions">
       <IconButton variant="secondary" label="Replay" title="Replay" disabled={busy} onClick={onReplay}>
         <RotateCcw className="desktop-replay" />
         <svg className="mobile-action" aria-hidden="true" viewBox="0 0 24 24" fill="none"
