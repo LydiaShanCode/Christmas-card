@@ -70,6 +70,7 @@ const assert = require("node:assert/strict");
     assert.equal((await state()).text, "Hello\nSa");
     await btn("Done editing").click();
     await btn("Send").click();
+    await btn("Seal envelope").click();
     await p.locator(".delivery").waitFor();
     await p.evaluate(()=>Object.defineProperty(navigator,"clipboard",{value:undefined}));
     await p.locator(".delivery").waitFor();

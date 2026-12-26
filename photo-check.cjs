@@ -76,6 +76,7 @@ const { chromium } = require("playwright"),
     await p.reload();
     await card.waitFor();
     await click("Send");
+    await click("Seal envelope");
     await p.locator(".delivery").waitFor();
     await p.locator(".delivery").waitFor();
     await click("Share card");

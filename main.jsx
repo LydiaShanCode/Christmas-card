@@ -42,6 +42,8 @@ import "@fontsource/pinyon-script/latin.css";
 import "@fontsource/caveat/latin.css";
 import { seal, publish, loadShort } from "./shortLinks";
 import { openingHint } from "./opening";
+import { cleanName, initials, withSender } from "./sender";
+import { SenderStep } from "./SenderStep";
 import waxStag from "./wax-stag.png";
 import lace from "./round-lace.png";
 import { Keepsake } from "./Keepsake";
@@ -223,7 +225,7 @@ const metalStarter = {
   ],
 };
 const carvedStarter = { ...metalStarter, m: 5, carved: true };
-const initial = { ...metalStarter, m: 7, scalloped: true };
+const initial = { ...metalStarter, m: 7, embroidered: true };
 function defaultBack(items, offset = 0) {
   return items.length === 2 && items.every((o, i) => {
     const source = initial.pages[1][i];
@@ -1214,14 +1216,17 @@ function App({draft, open}) {
   }
   const storePhotoCard = useShortLinks && pages.some(face => face.some(item => item.kind === "Photo"));
   async function linkForCard(signal) {
-    if (!storePhotoCard) return {url:location.origin+"/open"+cardHash(cardPayload())};
+    if (!storePhotoCard) return {url:withSender(location.origin+"/open"+cardHash(cardPayload()), doc.sender)};
     const last = current.current;
     if (!last.edited && last.url?.startsWith(location.origin+"/c/") && last.expires>Date.now()) return last;
     if (snapshot.current?.doc !== doc || snapshot.current.expires <= Date.now()) {
       snapshot.current = {doc, ...await seal(cardPayload())};
     }
     const next = snapshot.current;
-    if (!next.url) Object.assign(next, await publish(next,signal));
+    if (!next.url) {
+      const saved = await publish(next,signal);
+      Object.assign(next, saved, {url: withSender(saved.url, doc.sender)});
+    }
     return next;
   }
   function deliveryStatus() {
@@ -1348,16 +1353,26 @@ function App({draft, open}) {
     };
   }, [mailing]);
   const packing = stage >= 4;
-  // 0 interactive, 1 sealed, 2 presenting, 3 opening, 4 closing, 7 stamping, 5 delivery.
+  // 0 interactive, 1 sealed, 2 presenting, 3 opening, 4 closing, 6 naming the sender,
+  // 7 stamping, 5 delivery.
   const sealed = stage === 7 || stage === 5;
   // Later layers sit above earlier layers. Prefer the front of the card.
   const motif = pages.find(page => page.some(o => decorKinds.includes(o.kind)))
     ?.findLast(o => decorKinds.includes(o.kind))?.kind ?? "Stag";
+  const monogram = initials(doc.sender);
   const impression = React.useMemo(
-    () => ready && motif !== "Stag" && (stage === 1 || sealed)
-      ? waxImpression(motif) : null,
-    [motif, ready, stage === 1 || sealed],
+    () => ready && (monogram || motif !== "Stag") && (stage === 1 || sealed)
+      ? waxImpression(motif, monogram) : null,
+    [motif, monogram, ready, stage === 1 || sealed],
   );
+  function sealFrom(value) {
+    const sender = cleanName(value) || undefined;
+    if (sender !== doc.sender) {
+      set({ ...doc, sender });
+      U("");
+    }
+    E(7);
+  }
   const revealRect = useRef(null);
   const replayOpening = useRef(false);
   function replayLetter() {
@@ -1417,7 +1432,7 @@ function App({draft, open}) {
     go(0);
     M("");
     U("");
-    E(matchMedia("(prefers-reduced-motion: reduce)").matches ? 5 : 2);
+    E(matchMedia("(prefers-reduced-motion: reduce)").matches ? 6 : 2);
     V(true);
     fx("paper");
   }
@@ -1444,7 +1459,7 @@ function App({draft, open}) {
     );
     const done = setTimeout(
       () => {
-        E(stamp ? 5 : 7);
+        E(stamp ? 5 : 6);
       },
       reduced ? 0 : stamp ? 1360 : 1240,
     );
@@ -1457,7 +1472,7 @@ function App({draft, open}) {
     <span
       className="seal"
       role="img"
-      aria-label={motif + " wax seal"}
+      aria-label={(monogram || motif) + " wax seal"}
     >
       <span
         className="wax-face"
@@ -1581,6 +1596,7 @@ function App({draft, open}) {
             "holder" + (packing ? " packing" : "") + (sealed ? " stamped" : "")
           }
         >
+          {mailing && stage === 6 && <SenderStep name={doc.sender} seal={sealFrom} />}
           {mailing && stage === 5 && (
             <div className="delivery">
               <div className="row">

@@ -142,6 +142,7 @@ const assert = require("node:assert/strict");
     await button(p, "Play game").waitFor({timeout: 3000});
     assert.equal(await p.locator(".flight-result").count(), 0);
     await button(p, "Send").click();
+    await button(p, "Seal envelope").click();
     await p.locator(".delivery").waitFor();
     await p.evaluate(()=>Object.defineProperty(navigator,"clipboard",{value:undefined}));
     await button(p, "Share card").click();

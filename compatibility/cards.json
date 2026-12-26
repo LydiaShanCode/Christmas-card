@@ -596,5 +596,78 @@
       "gift": "https://example.org/gift",
       "giftWin": true
     }
+  },
+  "5-1-sender": {
+    "hash": "#card=eJy9UjtOAzEQvUo0aS20XsgKUoKgoKCAMoqQsx4HC69n5XV+ROm4BifgGNyEk/AcKiRa2Gbe/N++8Z4keY7ZZC+RptRLysn4TIo6mk4U9SZwzkzTGY0bW7E2SI2dc+yOqK3bs3ZSUD0541NbkDWW7XddxY1dHNG5a/iYRS8+mitykjqTsfUmwCjKAvxgOkCXBPvpVoCNtYmHAS4cjmuAsbGnVV0Gb8y2+Be1nuhz+EM2XY/InUSG25slo3M22xOMVoTqpqoU7WBr2CQgANtKkPRjkvPRD08IXXcLwXpFlvuMAKYM2ecWsClwFyAPeGcfUfTsoy1ulM3ChDC6lFVsmQ7qFwZa/wkFJ7GoeiUJuvUSLRcGqPMvKNPVBTQNflnu3eL2nEquN62PyyOR4KHdVJ/U4LRKa2AEM2/L0FvZ8Wo7upOP9zD6fHulw1z9v7jZLLEYT2hg/F0ZfS8LH0fXW1wfHYoe8Uz04QunKdhe",
+    "expected": {
+      "orientation": "portrait",
+      "m": 5,
+      "palette": [
+        "#6d0e1a",
+        "#fffefa",
+        "#c2c4c5",
+        "#254e3d",
+        "#dadeda",
+        "#f0e6db",
+        "#f8f6ed",
+        "#ffffff"
+      ],
+      "format": "Flat",
+      "to": "Sam",
+      "from": "Jo",
+      "address": "",
+      "env": "#ad302b",
+      "wax": "#921518",
+      "stamp": "None",
+      "pages": [
+        [
+          {
+            "s": 1,
+            "x": 600,
+            "y": 620,
+            "rot": 0,
+            "color": "#921518",
+            "finish": "Emboss",
+            "depth": 1,
+            "stitch": 6,
+            "style": "Satin",
+            "kind": "Snowball Bounce"
+          },
+          {
+            "s": 1,
+            "x": 600,
+            "y": 1120,
+            "rot": 0,
+            "color": "#921518",
+            "finish": "Emboss",
+            "depth": 1,
+            "stitch": 6,
+            "style": "Satin",
+            "font": "Correspondence",
+            "size": 109,
+            "align": "center",
+            "spacing": 0,
+            "line": 1.2,
+            "curve": 0,
+            "text": "Joyeux Noël ❄"
+          }
+        ],
+        [
+          {
+            "s": 1,
+            "x": 600,
+            "y": 620,
+            "rot": 0,
+            "color": "#921518",
+            "finish": "Emboss",
+            "depth": 1,
+            "stitch": 6,
+            "style": "Satin",
+            "kind": "Stag"
+          }
+        ]
+      ],
+      "sender": "Robin Example"
+    }
   }
 }

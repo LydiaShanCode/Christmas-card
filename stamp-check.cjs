@@ -36,13 +36,13 @@ const assert = require("node:assert/strict");
     await p.getByRole("button", { name: "Send" }).evaluate(el=>el.click());
     await p.clock.fastForward(880);
     await p.waitForSelector(".packing");
-    await p.clock.fastForward(900);
+    await p.clock.fastForward(1240);
+    await p.getByRole("button", { name: "Seal envelope" }).evaluate(el=>el.click());
     await p.waitForFunction(
       () => document.querySelector(".stamp-tool canvas")?.width >= 480,
       null,
       { polling: 100 },
     );
-    await p.clock.fastForward(340);
     await p.waitForSelector(".stamp-ready");
     const frames = await p.evaluate(() => {
       const el = document.querySelector(".stamp-ready"),

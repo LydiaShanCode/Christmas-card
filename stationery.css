@@ -524,3 +524,43 @@ section.mailing:not(.unwrapping) {
     transition: translate .48s ease-out;
   }
 }
+/* The name sits directly beneath the envelope, like writing on paper. */
+.sender-step {
+  position: absolute;
+  pointer-events: auto;
+  top: calc(93% + var(--gift-gap));
+  left: 50%;
+  translate: -50% 0;
+  width: min(340px, 90vw);
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  z-index: 6;
+}
+.sender-step label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 400 18px/28px var(--font-sans);
+  color: var(--text-primary);
+}
+.sender-step .b-input {
+  width: 180px;
+  height: 44px;
+  padding: 0;
+  border-width: 0 0 1px;
+  border-radius: 0;
+  background: none !important;
+  box-shadow: none;
+}
+.sender-step .b-input .b-input__field { font: inherit; }
+.sender-step .b-input__field::placeholder { color: light-dark(#8b8a85, #a9aea6); }
+.sender-step .b-button { min-height: 44px; }
+@media (prefers-reduced-motion: no-preference) {
+  .sender-step { animation: delivery-in .28s ease-out both; }
+}
+/* With the phone keyboard open, keep the button beside the name. */
+@container (max-height: 360px) {
+  .sender-step { grid-auto-flow: column; justify-content: center; gap: 12px; width: 94vw; }
+  .sender-step .b-input { width: 140px; }
+}
