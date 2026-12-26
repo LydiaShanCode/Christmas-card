@@ -577,37 +577,7 @@ section.mailing:not(.unwrapping) {
 .sender-step .b-button.seal-button {
   min-height: 44px;
   padding: 0 24px;
-  position: relative;
-  border: 1.5px solid transparent !important;
-  border-radius: 999px;
-  color: #fff4e6 !important;
-  text-shadow: 0 1px 1px #4a0508b0;
-  /* Glossy red enamel poured inside a fine brass rim. */
-  background:
-    radial-gradient(120% 90% at 50% 112%, #d93a3d66, transparent 60%) padding-box,
-    linear-gradient(#b3202a, #9a141c 70%, #a2181f) padding-box,
-    linear-gradient(160deg, #f8e3ac, #b98a3f 42%, #7d5722 62%, #ecca83) border-box !important;
-  box-shadow:
-    inset 0 1px 2px #56060bb0,
-    inset 0 -1px 1px #ff9a8c59,
-    0 1px 1px #3b140d40,
-    0 4px 9px -2px #5a100f59 !important;
-}
-.sender-step .seal-button::after {
-  content: "";
-  position: absolute;
-  inset: 3px 16px auto;
-  height: 4px;
-  border-radius: 999px;
-  background: linear-gradient(90deg, transparent, #ffffffb8 18% 70%, transparent);
-  filter: blur(1.2px);
-  pointer-events: none;
-}
-.sender-step .b-button.seal-button:hover { filter: brightness(1.07); }
-.sender-step .b-button.seal-button:active { filter: brightness(.94); }
-.sender-step .b-button.seal-button:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 3px;
+  border-radius: var(--radius-full);
 }
 .sender-step .b-button:not([data-shown]) { visibility: hidden; opacity: 0; }
 @media (prefers-reduced-motion: no-preference) {
